@@ -62,6 +62,30 @@ def test_f24_plain_text_is_split_into_sentences_without_times() -> None:
     assert all(c.start is None and c.end is None for c in cues)
 
 
+def test_f24_text_with_time_ranges_keeps_the_times_and_drops_the_titles() -> None:
+    # The layout some course sites use when you copy a transcript: a numbered title, "mm:ss - mm:ss", a paragraph.
+    cues = parse(sample("iam_timed_paragraphs.txt"), "text")
+    assert cues[:2] == [
+        Cue(0.0, 20.0, "IAM decides who can do what in your AWS account."),
+        Cue(0.0, 20.0, "You create users, groups and roles."),
+    ]
+    assert Cue(20.0, 65.0, "Attach it to a group, and every user in that group gets it.") in cues  # lines joined
+    assert cues[-1] == Cue(65.0, 3690.0, "Lock it away and use it only for the few tasks that need it.")  # h:mm:ss
+    text = " ".join(c.text for c in cues)
+    assert "Policies" not in text and "3. The root user" not in text  # titles removed
+    assert "00:20" not in text and "Identity and Access Management" not in text  # and the time lines
+
+
+def test_f24_text_with_time_ranges_is_split_by_time() -> None:
+    cues = parse(sample("iam_timed_paragraphs.txt"), "text")
+    assert all(c.start is not None for c in cues)  # so segments are ~5 minutes, not ~700 words
+
+
+def test_f24_a_time_range_in_the_middle_of_a_sentence_is_not_mistaken_for_one() -> None:
+    cues = parse("We met from 10:00 - 11:30 to plan the migration.", "text")
+    assert cues == [Cue(None, None, "We met from 10:00 - 11:30 to plan the migration.")]
+
+
 def test_f24_docx_paragraphs_are_read() -> None:
     document = Document()
     document.add_paragraph("Amazon RDS is a managed relational database.")

@@ -8,6 +8,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 from pydantic import ValidationError
 
@@ -24,6 +25,11 @@ class ClaudeCLIProvider:
         path = shutil.which(self.executable)
         if path is None:
             raise LLMError(f"{self.executable!r} CLI not found on PATH")
+        # The system prompt goes in a file, not on the command line: on Windows `claude` is an npm .CMD shim, and
+        # cmd.exe cuts the command line at a line break, silently dropping every later argument (--json-schema
+        # included). Found in M2c, when prompts first had several lines.
+        with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False) as prompt_file:
+            prompt_file.write(system)
         command = [
             path,
             "-p",  # print the answer and exit (non-interactive)
@@ -35,11 +41,13 @@ class ClaudeCLIProvider:
             "json",
             "--model",
             model,
-            "--system-prompt",
-            system,
+            "--system-prompt-file",
+            prompt_file.name,
             "--json-schema",
-            json.dumps(schema.model_json_schema()),  # the reply must match the Pydantic schema
+            json.dumps(schema.model_json_schema()),  # the reply must match the Pydantic schema (one line)
         ]
+        if any("\n" in argument for argument in command):
+            raise LLMError("a claude CLI argument contains a line break, which Windows would cut short")
         try:
             completed = subprocess.run(
                 command,
@@ -52,6 +60,8 @@ class ClaudeCLIProvider:
             )
         except subprocess.TimeoutExpired as e:
             raise LLMError(f"claude CLI timed out after {self.timeout_seconds:.0f}s") from e
+        finally:
+            Path(prompt_file.name).unlink(missing_ok=True)
 
         try:
             data = json.loads(completed.stdout)

@@ -1,0 +1,14 @@
+. Identity and Access Management
+00:00 - 00:20
+IAM decides who can do what in your AWS account. You create users, groups and roles.
+
+
+2. Policies
+00:20 - 01:05
+A policy is a JSON document that allows or denies actions.
+Attach it to a group, and every user in that group gets it.
+
+
+3. The root user
+01:05 - 1:01:30
+The root user can do anything. Lock it away and use it only for the few tasks that need it.

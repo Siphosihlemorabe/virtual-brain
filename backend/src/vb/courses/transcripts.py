@@ -18,6 +18,10 @@ _TIME = r"(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{3})"  # [hh:]mm:ss.mmm (VTT) or hh
 _TIMING = re.compile(rf"^\s*{_TIME}\s*-->\s*{_TIME}")
 _TAG = re.compile(r"<[^>]+>")  # VTT/SRT markup such as <v Speaker>, <i>, <c.colour>, <00:00:01.000>
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+# A line that is only a time range, "00:14 - 00:39" or "1:01:05 - 1:01:30": how some course sites lay out a
+# transcript when you copy it (a title line, the range, then a paragraph). Only whole lines count.
+_RANGE_TIME = r"(?:(\d+):)?(\d{1,2}):(\d{2})"
+_RANGE = re.compile(rf"^\s*{_RANGE_TIME}\s*[-–—]\s*{_RANGE_TIME}\s*$")
 
 
 class TranscriptError(ValueError):
@@ -93,11 +97,54 @@ def _parse_captions(text: str) -> list[Cue]:
 
 
 def _parse_text(text: str) -> list[Cue]:
+    lines = text.split("\n")
+    if any(_RANGE.match(line) for line in lines):
+        return _parse_timed_paragraphs(lines)
     cues: list[Cue] = []
     for paragraph in re.split(r"\n\s*\n", text):
         flat = " ".join(paragraph.split())
         cues.extend(Cue(None, None, sentence) for sentence in _SENTENCE_END.split(flat) if sentence)
     return cues
+
+
+def _parse_timed_paragraphs(lines: list[str]) -> list[Cue]:
+    """Text laid out as title, time range, paragraph. Each sentence gets its paragraph's times (no finer times
+    exist, and inventing them would point a question at the wrong moment). Titles are dropped: they weren't said.
+    """
+    ranges = {i for i, line in enumerate(lines) if _RANGE.match(line)}
+    titles = set()
+    for i in ranges:  # a part's title: the line just before its range, standing on its own
+        j = i - 1
+        while j >= 0 and not lines[j].strip():
+            j -= 1
+        if j >= 0 and j not in ranges and (j == 0 or not lines[j - 1].strip()):
+            titles.add(j)
+
+    cues: list[Cue] = []
+    first = _RANGE.match(lines[min(ranges)])
+    assert first is not None
+    start, end = 0.0, _range_seconds(first.groups()[:3])  # any words before the first range
+    words: list[str] = []
+
+    def close_part() -> None:
+        flat = _clean(" ".join(words))
+        cues.extend(Cue(start, end, sentence) for sentence in _SENTENCE_END.split(flat) if sentence)
+
+    for i, line in enumerate(lines):
+        match = _RANGE.match(line)
+        if match:
+            close_part()
+            words = []
+            start, end = _range_seconds(match.groups()[:3]), _range_seconds(match.groups()[3:])
+        elif i not in titles:
+            words.append(line)
+    close_part()
+    return cues
+
+
+def _range_seconds(match: tuple[str | None, ...]) -> float:
+    hours, minutes, seconds = (int(part) if part else 0 for part in match)
+    return float(hours * 3600 + minutes * 60 + seconds)
 
 
 def _parse_docx(data: bytes) -> list[Cue]:
