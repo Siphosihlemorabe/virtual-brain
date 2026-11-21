@@ -3,6 +3,13 @@
 Date: 17 November 2026. Status: design, for review before building.
 Research behind every choice: `docs/research/brain-research.md` (cited below as **R§n**).
 
+**Changed 21 November (agreed):** the milestones in §13 are re-ordered. **Transcript import (F24) comes first** and
+browser capture last, so the whole learning loop works end to end before the hardest part (tab audio). New order:
+M1 courses and import (F24, F18 data) · M2 agents and Reviewer gate (F4–F6) · M3 quiz and report an error (F7, F20)
+· M4 the Brain (F8–F11) · M5 reviews and Brain page (F12–F14) · M6 browser capture (F1–F3) · M7 evaluation.
+Imported transcripts are split into ~5-minute segments when timed, ~700 words when not. The quiz lives in the web
+app first and moves into the extension side panel in M6.
+
 ## 1. Goal and success check
 
 **Goal.** While I watch one lecture of my DataCamp AWS course, the plugin turns what I hear into a transcript,

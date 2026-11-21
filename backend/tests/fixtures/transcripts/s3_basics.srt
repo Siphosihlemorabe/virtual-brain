@@ -1,0 +1,12 @@
+﻿1
+00:00:00,000 --> 00:00:05,000
+Amazon S3 stores objects in buckets.
+
+2
+00:00:05,000 --> 00:00:11,500
+Each object can be up to five terabytes,
+and S3 is designed for high durability.
+
+3
+00:00:11,500 --> 00:00:15,000
+

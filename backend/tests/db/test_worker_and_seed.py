@@ -43,7 +43,9 @@ def test_one_worker_cycle_runs_a_queued_job(connection: Connection) -> None:
         assert [line.message for line in repository.logs_for(session, job.id)] == ["hello Sipho"]
 
 
-def test_seeding_twice_gives_exactly_one_dev_learner(session: Session) -> None:
+def test_seeding_twice_duplicates_nothing(session: Session) -> None:
     settings = Settings(dev_learner_email="seed-test@localhost")
+    seed(session, settings)  # the exam outline may or may not exist before this
     first, second = seed(session, settings), seed(session, settings)
-    assert first == second  # same learner, same id: nothing duplicated
+    assert first[0] == second[0]  # the same dev learner, same id
+    assert "exam outline CLF-C02: already there" in second  # not added a second time

@@ -77,16 +77,19 @@ Not per learner.
 | Column | Type | Notes |
 |---|---|---|
 | `course_id` | Uuid → course | |
-| `title` | String | Typed by the learner in the side panel |
+| `title` | String | Typed by the learner |
+| `source` | String | How it arrived: `text`, `vtt`, `srt`, `docx` (later: capture) (added in M1) |
+| `permission_confirmed_at` | Timestamp | When the learner confirmed permission to use the transcript (F24, added in M1) |
 
-**`segment`**: one captured stretch of a lecture.
+**`segment`**: one stretch of a lecture (~5 minutes when timed, ~700 words when not).
 
 | Column | Type | Notes |
 |---|---|---|
 | `lecture_id` | Uuid → lecture | |
-| `start_s`, `end_s` | Float | Seconds from the lecture start |
+| `position` | Integer | 0, 1, 2… in lecture order (added in M1) |
+| `start_s`, `end_s` | Float, nullable | Seconds from the lecture start; null for transcripts without timestamps |
 | `transcript` | JSON | List of `{start, end, text}` lines. **The audio is never stored.** |
-| `transcriber` | String | e.g. `faster-whisper/small`, for quality tracking |
+| `transcriber` | String | e.g. `import:vtt`, later `faster-whisper/small`, for quality tracking |
 
 **`concept`**
 

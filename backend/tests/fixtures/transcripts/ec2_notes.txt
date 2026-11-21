@@ -1,0 +1,3 @@
+Amazon EC2 gives you virtual servers in the cloud. You choose an instance type.
+
+Compute optimised instances suit batch processing! Do you need lots of memory? Then pick a memory optimised type.

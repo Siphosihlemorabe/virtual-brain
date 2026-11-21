@@ -173,6 +173,31 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your tests pass. Then think about (no code needed): what happens to the unique email rule if one
   learner signs up as `A@x.com` and another as `a@x.com`, with and without your type?
 
+## Slice 1, M1: courses and transcript import
+
+### Exercise 14 ★★: Read a new transcript format
+- **Practise:** parsing, pure functions, test-first (§3.1, §3.4)
+- **Look at:** `backend/src/vb/courses/transcripts.py` (`_parse_captions`, `_parse_text`), `tests/unit/test_f24_transcripts.py`
+- **Do:** add support for **Markdown notes** (`.md`): headings (`# …`) are skipped, bullet points (`- …`) become
+  sentences, everything else is read like plain text. Write the tests first with a small sample in
+  `tests/fixtures/transcripts/`, then the parser, then add `md` to `detect_format`.
+- **Done when:** your new tests pass and all the existing transcript tests still pass.
+
+### Exercise 15 ★★: A "rename lecture" endpoint
+- **Practise:** routes with path parameters, ownership checks, partial updates (§3.2)
+- **Look at:** `courses/api.py` (`_own_course`, `list_segments`), `tests/api/test_f24_import.py`
+- **Do:** `PATCH /v1/lectures/{lecture_id}` with body `{"title": "..."}` renames a lecture. It must return 404 for
+  another learner's lecture and 422 for an empty title. Add a repository function for it (the repository is the
+  only place that touches the tables).
+- **Done when:** API tests prove all three behaviours (renamed, 404, 422).
+
+### Exercise 16 ★★: Show a course's exam domains
+- **Practise:** React components, `useQuery`, regenerating the client (§3.9)
+- **Look at:** `frontend/apps/web/src/courses/CoursesPanel.tsx`, `ImportForm.test.tsx`
+- **Do:** when a course follows an exam, show its domains with their weights ("Security and Compliance · 30%")
+  under the course list, using `GET /v1/exams`. Write a component test with a fake server.
+- **Done when:** your test passes and you can see the domains at http://localhost:5173.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

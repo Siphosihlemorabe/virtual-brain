@@ -1,0 +1,70 @@
+"""What the courses module hands out, and what its endpoints accept."""
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class TaskStatement(BaseModel):
+    code: str
+    text: str
+
+
+class ExamDomain(BaseModel):
+    code: str
+    name: str
+    weight: float
+    task_statements: list[TaskStatement]
+
+
+class ExamSkeleton(BaseModel):
+    code: str
+    name: str
+    guide_version: str
+    domains: list[ExamDomain]
+
+
+class Course(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    name: str
+    platform: str | None
+    exam_code: str | None  # None means dynamic mode, shown as "less certain" (F18)
+
+
+class CourseIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    platform: str | None = Field(default=None, max_length=100)
+    exam_code: str | None = None
+
+
+class Lecture(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    course_id: uuid.UUID
+    title: str
+    source: str
+    segment_count: int
+
+
+class PastedLectureIn(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    text: str = Field(min_length=1)
+    permission_confirmed: bool
+
+
+class TranscriptLine(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    start: float | None
+    end: float | None
+    text: str
+
+
+class Segment(BaseModel):
+    id: uuid.UUID
+    position: int
+    start_s: float | None
+    end_s: float | None
+    lines: list[TranscriptLine]

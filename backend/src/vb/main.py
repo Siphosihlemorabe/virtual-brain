@@ -7,6 +7,7 @@ from vb.accounts import api as accounts_api
 from vb.accounts.auth import check_auth_config
 from vb.core import health
 from vb.core.config import Settings, get_settings
+from vb.courses import api as courses_api
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -22,6 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(health.router, prefix="/v1")
     app.include_router(accounts_api.router, prefix="/v1")
+    app.include_router(courses_api.router, prefix="/v1")
     return app
 
 

@@ -5,6 +5,9 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 export type Learner = components["schemas"]["Learner"];
+export type Course = components["schemas"]["Course"];
+export type Lecture = components["schemas"]["Lecture"];
+export type Segment = components["schemas"]["Segment"];
 
 export function createApiClient(baseUrl: string, fetchImpl?: typeof fetch) {
   // fetchImpl lets tests answer requests without a real server.

@@ -11,6 +11,8 @@ dependencies = [
     "alembic>=1.13",
     "psycopg[binary]>=3.2",   # the PostgreSQL driver SQLAlchemy uses
     "anthropic>=1.0",
+    "python-multipart>=0.0.34",
+    "python-docx>=1.2.0",
 ]
 
 [dependency-groups]
@@ -43,3 +45,7 @@ select = ["E", "F", "I", "B", "UP"]
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
+# Name modules by their folder path (tests/api/conftest.py -> tests.api.conftest), so files with the same
+# name in different test folders don't clash.
+explicit_package_bases = true
+mypy_path = ["src", "."]
