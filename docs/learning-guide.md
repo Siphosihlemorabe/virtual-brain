@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 21 November 2026 (slice 1, M2b). Updated after every step.
+Last updated: 21 November 2026 (slice 1, M2c-1). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -46,6 +46,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M1** | Courses, the CLF-C02 exam outline (F18), importing transcripts (F24): paste or upload VTT, SRT, TXT, DOCX; split into ~5-minute segments; web screens | `courses/` (`transcripts.py`, `models.py`, `repository.py`, `api.py`, `skeletons/clf-c02.json`), migrations 0007–0013, `frontend/apps/web/src/courses/` | Parsing text formats, pure functions, file uploads (multipart), ownership checks, reference data, component tests with forms |
 | **Slice 1, M2a** | The plain-code half of F4, F6 and F18: concept names normalised and reused, prerequisite links that can never loop, the quote and option checks the Reviewer will run; tables `concept`, `prerequisite`, `item` | `agents/checks.py`, `courses/models.py`, `courses/repository.py`, `quiz/models.py`, migrations 0014–0017 | Graph search (cycles), text normalisation, structural typing (`Protocol`), unique constraints as a safety net |
 | **Slice 1, M2b** | The agents: importing a lecture queues one job per segment; the Planner proposes concepts and links, the Tutor writes 2–3 questions, the Reviewer checks in code and solves blind, a flagged question is fixed once and re-checked, then stored live or dropped | `agents/` (`planner.py`, `tutor.py`, `reviewer.py`, `pipeline.py`, `calls.py`, `schemas.py`), `llm/prompts/*.v1.md`, `quiz/repository.py`, `core/jobs/runner.py` (`JobContext`) | Orchestration, structured output, blind evaluation, shuffling, idempotent jobs, scripted test doubles |
+| **Slice 1, M2c-1** | Measuring the Reviewer: an evaluation set of 24 questions (12 good, 12 with planted faults), a scorer, a tool for real runs on a throwaway database; text transcripts with time ranges keep their times (F24); the claude CLI fix for multi-line prompts on Windows | `agents/evaluation.py`, `tests/eval/`, `tools/validation/run_agents.py`, `courses/transcripts.py`, `llm/claude_cli_provider.py`, `docs/evaluation/m2-reviewer.md` | Evaluation (catch rate vs false alarms), test data that proves something, command lines and shells |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -145,6 +146,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **"AI proposes, code decides"** | Marking, scheduling and the Brain are plain code; the AI only writes and reads text | `product-spec.md` §6.2 |
 | **Checks that explain** | Every AI suggestion passes a plain-code check that returns its problems in words; an empty list means it passed | `agents/checks.py` |
 | **Blind evaluation** | The checker never sees the answer it is checking; agreement then means something | `agents/reviewer.py` (`_blind_solve`), `llm/prompts/reviewer_blind.v1.md` |
+| **Evaluating a checker** | Plant known faults among good items; measure how many faults it catches (misses reach learners) and how many good items it flags (false alarms waste work). Improving one often worsens the other | `agents/evaluation.py`, `tests/eval/reviewer_cases.json` |
+| **Test data that proves something** | Each planted fault says in advance which check must catch it, and a cheap test proves the data itself is right before the expensive run | `FAULTS` in `evaluation.py`, `tests/eval/test_f6_eval_set.py` |
 | **Shuffling and mapping back** | Show options in a random order to remove position bias, then translate the answer back to the original numbering | `agents/reviewer.py` (`random_order`, `order[...]`) |
 
 ### 3.7 Testing
@@ -157,6 +160,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Test doubles** | A fake that behaves like the real thing (fake model, fake server) | `llm/fake.py`, `MeCard.test.tsx` |
 | **Scripted test doubles** | A fake that plays the other side of a whole conversation in order, so a complex flow is tested without the real AI | `llm/fake.py`, `scripted_run()` in `test_f6_pipeline.py` |
 | **Contract tests** | One suite every implementation must pass | `tests/contract/test_llm_provider_contract.py` |
+| **Command lines go through a shell** | On Windows an npm tool is a `.CMD` file run by `cmd.exe`, which cuts a command line at a line break: pass long or multi-line text in a file or on stdin, never as an argument | `llm/claude_cli_provider.py`, `tests/unit/test_claude_cli_command.py` |
 | **Opt-in expensive tests** | Real-model tests only run when you allow them | `VB_RUN_CLI_TESTS`, `VB_RUN_PAID_TESTS` |
 | **Tests from the spec** | Acceptance criteria become tests, named after the feature (`test_f15_…`) | `tests/db/test_f15_jobs.py` |
 
@@ -246,6 +250,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | Dropped questions are stored (status `dropped`), with their review story | Throwing them away | They are the evidence for the Reviewer's quality bar (M2c) | — |
 | 21 Nov | Agent output schemas have no length limits; code checks them | Limits in the schema | A limit in the schema makes a bad answer a failed call; in code it is a flag the Tutor can fix, and not every provider supports every limit | — |
 | 21 Nov | `job_log.seq` numbers each job's lines | Relying on `created_at` | The Windows clock gave only 62 distinct values in 200,000 readings, so lines could swap | — |
+| 21 Nov | Text with "mm:ss - mm:ss" lines keeps those times; each sentence gets its paragraph's range; titles are dropped | Treating it as plain text; spreading times across words | F24 says times are kept when the file has them; finer times would be invented | A format where titles were spoken |
+| 21 Nov | The evaluation set is written in our own words, 24 questions, each planted fault twice | Using course questions; one example per fault | Committable; one example could pass by luck | The real run shows a fault type we didn't plan for |
+| 21 Nov | The evaluation scores the Reviewer's first verdict, without the fix step | Scoring the whole pipeline | Measures the checker itself; the fix step is tested by the lecture runs | — |
+| 21 Nov | The claude CLI gets its system prompt in a file (`--system-prompt-file`) | Removing line breaks from prompts; putting the system prompt in the user message | Keeps prompts as written; works on every platform | — |
 
 Planned but not yet decided: deployment option (A serverless / B one server / C containers), DSQL vs RDS,
 cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
@@ -274,6 +282,8 @@ Real mistakes from this project, kept because each one is a lesson.
 | Rows written in a fast loop got the same `created_at`, so "order by time" was not a real order | Measure assumptions (here: the clock's resolution); order by an explicit number when order matters |
 | A test file had been committed with Windows line endings, so an edit that looked for `\n` silently matched nothing | Check that an edit really happened (the test failed, which caught it); `git ls-files --eol` |
 | A failed AI call's record would have been rolled back with the failed job | When a failure must leave a trace, commit the trace before re-raising (`agents/calls.py`) |
+| The first real run got prose instead of JSON. It wasn't the model or the prompt: Windows cut the command at the system prompt's first line break, dropping `--json-schema`. Hidden since step 5 because the only prompt was one line | Change one thing at a time to find the cause (model → prompt → one-line prompt); a passing test can hide a bug when its input is too simple |
+| Scripted edits with backslashes lost them (`\n` became a real line break) three times | Use a direct file edit for code with escapes, and run the tests after every edit |
 
 ## 6. A study order and good sources
 

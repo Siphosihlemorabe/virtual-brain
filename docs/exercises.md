@@ -247,6 +247,33 @@ function and running it. (Remove them afterwards.)
   check in `checks.py` with its tests, call it from `review`, and add a pipeline test where it triggers a fix.
 - **Done when:** the new flag appears in the job log with its reason, and every existing test still passes.
 
+## Slice 1, M2c-1: measuring the Reviewer
+
+### Exercise 23 ★★: Plant your own faults
+- **Practise:** writing test data that proves something (§3.6)
+- **Look at:** `backend/tests/eval/reviewer_cases.json`, `FAULTS` in `agents/evaluation.py`, `test_f6_eval_set.py`
+- **Do:** add a fifth transcript in your own words (any CLF-C02 topic you studied this week) with 3 good questions
+  and 3 planted faults of your choice. Before running anything, write next to each fault which check should
+  catch it. Then run `uv run pytest tests/eval` (free) and, if you want, the real run (`run_agents.py eval`).
+- **Done when:** the free test passes, and you can explain any fault the real run missed or any false alarm.
+  This is also a check on the AI: the questions are yours, not written by the model that grades them.
+
+### Exercise 24 ★★: Another transcript layout
+- **Practise:** parsing, test-first (§3.1)
+- **Look at:** `_parse_timed_paragraphs` in `courses/transcripts.py`, `test_f24_transcripts.py`
+- **Do:** some tools export lines like `[00:14] Speaker: text`. Write a test with a small sample in your own
+  words, then make `_parse_text` read it: each line's start is its own time, its end is the next line's start,
+  and the speaker name is dropped.
+- **Done when:** your tests pass and all existing transcript tests still pass.
+
+### Exercise 25 ★: Find a hidden shell problem yourself
+- **Practise:** how programs are started (§3.8)
+- **Look at:** `llm/claude_cli_provider.py`, `tests/unit/test_claude_cli_command.py`
+- **Do:** in a scratch Python file, call `subprocess.run(["claude.CMD", "--version"], ...)` (or any npm tool),
+  then call an npm tool with an argument that contains a line break, and observe what it receives. Write down in
+  two sentences why the fix puts the system prompt in a file.
+- **Done when:** you can explain the bug to someone without looking at the code.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

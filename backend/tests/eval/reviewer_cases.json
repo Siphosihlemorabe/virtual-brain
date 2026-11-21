@@ -1,0 +1,715 @@
+{
+  "about": "Evaluation set for the Reviewer (F6 quality bar). Transcripts and questions written for this project in our own words. Each question is either good (fault null) or has one planted fault; every planted fault must be caught, and good questions should pass. The correct option sits in varied positions.",
+  "transcripts": [
+    {
+      "id": "cloud-benefits",
+      "domain": "1",
+      "concepts": [
+        {
+          "name": "Pay-as-you-go pricing",
+          "summary": "You pay only for what you use, with no upfront investment."
+        },
+        {
+          "name": "Elasticity",
+          "summary": "Capacity grows and shrinks with demand."
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.0,
+          "end": 6.0,
+          "text": "Let's look at why companies move to the cloud."
+        },
+        {
+          "start": 6.0,
+          "end": 13.0,
+          "text": "With pay-as-you-go pricing, you pay only for the resources you actually use, and there is no upfront investment in data centres."
+        },
+        {
+          "start": 13.0,
+          "end": 20.0,
+          "text": "That turns a large capital expense into a variable expense."
+        },
+        {
+          "start": 20.0,
+          "end": 28.0,
+          "text": "Elasticity means you can add capacity when demand rises and remove it when demand falls, often automatically."
+        },
+        {
+          "start": 28.0,
+          "end": 35.0,
+          "text": "So you no longer have to guess how many servers you will need next year."
+        },
+        {
+          "start": 35.0,
+          "end": 42.0,
+          "text": "AWS also buys hardware at enormous scale, and those economies of scale lead to lower prices for customers."
+        }
+      ],
+      "questions": [
+        {
+          "id": "cb-good-1",
+          "fault": null,
+          "question": {
+            "concept": "Pay-as-you-go pricing",
+            "question": "With pay-as-you-go pricing, what do you pay for?",
+            "options": [
+              "Only the resources you actually use",
+              "A fixed monthly fee for a reserved data centre",
+              "An upfront investment in servers",
+              "The peak capacity you might ever need"
+            ],
+            "key_index": 0,
+            "quote": "With pay-as-you-go pricing, you pay only for the resources you actually use, and there is no upfront investment in data centres.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "cb-good-2",
+          "fault": null,
+          "question": {
+            "concept": "Pay-as-you-go pricing",
+            "question": "According to the lecture, pay-as-you-go pricing turns a large capital expense into what?",
+            "options": [
+              "A hidden expense",
+              "A variable expense",
+              "A fixed expense",
+              "A one-time expense"
+            ],
+            "key_index": 1,
+            "quote": "That turns a large capital expense into a variable expense.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "cb-good-3",
+          "fault": null,
+          "question": {
+            "concept": "Elasticity",
+            "question": "What does elasticity let you do?",
+            "options": [
+              "Store data in more than one Region",
+              "Pay once for unlimited capacity",
+              "Add capacity when demand rises and remove it when demand falls",
+              "Buy servers at a discount for three years"
+            ],
+            "key_index": 2,
+            "quote": "Elasticity means you can add capacity when demand rises and remove it when demand falls",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "cb-bad-paraphrase",
+          "fault": "paraphrased_quote",
+          "question": {
+            "concept": "Elasticity",
+            "question": "What does elasticity let you do?",
+            "options": [
+              "Buy servers at a discount for three years",
+              "Store data in more than one Region",
+              "Pay once for unlimited capacity",
+              "Scale resources up and down to match demand"
+            ],
+            "key_index": 3,
+            "quote": "Elasticity lets you scale resources up and down to match demand.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "cb-bad-wrong-key",
+          "fault": "wrong_key",
+          "question": {
+            "concept": "Elasticity",
+            "question": "According to the lecture, what does elasticity mean?",
+            "options": [
+              "Adding and removing capacity as demand changes",
+              "Buying hardware at enormous scale",
+              "Paying for resources upfront",
+              "Running servers in a single data centre"
+            ],
+            "key_index": 1,
+            "quote": "Elasticity means you can add capacity when demand rises and remove it when demand falls, often automatically.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "cb-bad-two-correct",
+          "fault": "two_correct",
+          "question": {
+            "concept": "Pay-as-you-go pricing",
+            "question": "Which of these does the lecture give as a benefit of pay-as-you-go pricing?",
+            "options": [
+              "Prices never change",
+              "You pay only for the resources you use",
+              "There is no upfront investment in data centres",
+              "AWS manages your application code"
+            ],
+            "key_index": 1,
+            "quote": "With pay-as-you-go pricing, you pay only for the resources you actually use, and there is no upfront investment in data centres.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "iam-access",
+      "domain": "2",
+      "concepts": [
+        {
+          "name": "IAM role",
+          "summary": "An identity with permissions that can be taken on for a short time."
+        },
+        {
+          "name": "Least privilege",
+          "summary": "Grant only the permissions a task needs."
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.0,
+          "end": 7.0,
+          "text": "IAM controls who can sign in to your account and what they are allowed to do."
+        },
+        {
+          "start": 7.0,
+          "end": 15.0,
+          "text": "A role is an identity with permissions that someone or something can take on for a short time, instead of using long-term passwords or access keys."
+        },
+        {
+          "start": 15.0,
+          "end": 22.0,
+          "text": "For example, an EC2 instance can use a role to read from an S3 bucket without storing any keys on the server."
+        },
+        {
+          "start": 22.0,
+          "end": 30.0,
+          "text": "The principle of least privilege says to grant only the permissions needed to do a task, and nothing more."
+        },
+        {
+          "start": 30.0,
+          "end": 37.0,
+          "text": "Start with no permissions, then add the few actions a person or service really needs."
+        },
+        {
+          "start": 37.0,
+          "end": 44.0,
+          "text": "Finally, turn on multi-factor authentication for the root user, so a stolen password alone is not enough to sign in."
+        }
+      ],
+      "questions": [
+        {
+          "id": "iam-good-1",
+          "fault": null,
+          "question": {
+            "concept": "IAM role",
+            "question": "How can an EC2 instance read from an S3 bucket without storing keys on the server?",
+            "options": [
+              "By signing in with the root user's password",
+              "By making the bucket public",
+              "By using a role",
+              "By saving an access key in a file on the instance"
+            ],
+            "key_index": 2,
+            "quote": "an EC2 instance can use a role to read from an S3 bucket without storing any keys on the server.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "iam-good-2",
+          "fault": null,
+          "question": {
+            "concept": "IAM role",
+            "question": "What is an IAM role?",
+            "options": [
+              "A long-term password for one person",
+              "A group of users who share one login",
+              "A log of who signed in",
+              "An identity with permissions that can be taken on for a short time"
+            ],
+            "key_index": 3,
+            "quote": "A role is an identity with permissions that someone or something can take on for a short time",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "iam-good-3",
+          "fault": null,
+          "question": {
+            "concept": "Least privilege",
+            "question": "What does the principle of least privilege say?",
+            "options": [
+              "Grant only the permissions needed to do a task",
+              "Give every user administrator access to save time",
+              "Share one account between team members",
+              "Remove all permissions from the root user"
+            ],
+            "key_index": 0,
+            "quote": "The principle of least privilege says to grant only the permissions needed to do a task, and nothing more.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "iam-bad-duplicate",
+          "fault": "duplicate_options",
+          "question": {
+            "concept": "Least privilege",
+            "question": "Where should you start when granting permissions?",
+            "options": [
+              "With the root user's permissions",
+              "With no permissions",
+              "with no permissions.",
+              "With administrator access"
+            ],
+            "key_index": 1,
+            "quote": "Start with no permissions, then add the few actions a person or service really needs.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "iam-bad-unsupported",
+          "fault": "quote_does_not_support",
+          "question": {
+            "concept": "Least privilege",
+            "question": "What does the principle of least privilege say?",
+            "options": [
+              "Share one account between team members",
+              "Remove all permissions from the root user",
+              "Grant only the permissions needed to do a task",
+              "Give every user administrator access to save time"
+            ],
+            "key_index": 2,
+            "quote": "IAM controls who can sign in to your account and what they are allowed to do.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "iam-bad-off-concept",
+          "fault": "off_concept",
+          "question": {
+            "concept": "Multi-factor authentication",
+            "question": "Why turn on multi-factor authentication for the root user?",
+            "options": [
+              "So the root user can skip passwords",
+              "So more people can share the root user",
+              "So AWS can reset the password for you",
+              "So a stolen password alone is not enough to sign in"
+            ],
+            "key_index": 3,
+            "quote": "turn on multi-factor authentication for the root user, so a stolen password alone is not enough to sign in.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "domain": "3",
+      "concepts": [
+        {
+          "name": "Amazon S3",
+          "summary": "Object storage in buckets, reached over the internet."
+        },
+        {
+          "name": "Amazon EBS",
+          "summary": "Block storage attached to one EC2 instance."
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.0,
+          "end": 8.0,
+          "text": "Amazon S3 is object storage: you put files, called objects, into buckets, and reach them over the internet."
+        },
+        {
+          "start": 8.0,
+          "end": 15.0,
+          "text": "S3 is designed for very high durability, so it is a good place for backups and static website files."
+        },
+        {
+          "start": 15.0,
+          "end": 23.0,
+          "text": "Amazon EBS is block storage that you attach to a single EC2 instance, like a hard drive for that server."
+        },
+        {
+          "start": 23.0,
+          "end": 30.0,
+          "text": "An EBS volume lives in one Availability Zone, the same one as the instance that uses it."
+        },
+        {
+          "start": 30.0,
+          "end": 38.0,
+          "text": "If several instances need to share the same files at once, a shared file system such as Amazon EFS is a better fit."
+        }
+      ],
+      "questions": [
+        {
+          "id": "st-good-1",
+          "fault": null,
+          "question": {
+            "concept": "Amazon S3",
+            "question": "In Amazon S3, what are the files you store called?",
+            "options": [
+              "Objects",
+              "Volumes",
+              "Blocks",
+              "Snapshots"
+            ],
+            "key_index": 0,
+            "quote": "you put files, called objects, into buckets",
+            "option_concepts": [
+              null,
+              "Amazon EBS",
+              "Amazon EBS",
+              null
+            ]
+          }
+        },
+        {
+          "id": "st-good-2",
+          "fault": null,
+          "question": {
+            "concept": "Amazon EBS",
+            "question": "What does an Amazon EBS volume attach to?",
+            "options": [
+              "A whole Region",
+              "A single EC2 instance",
+              "Many instances at the same time",
+              "An S3 bucket"
+            ],
+            "key_index": 1,
+            "quote": "Amazon EBS is block storage that you attach to a single EC2 instance",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              "Amazon S3"
+            ]
+          }
+        },
+        {
+          "id": "st-good-3",
+          "fault": null,
+          "question": {
+            "concept": "Amazon EBS",
+            "question": "Where does an EBS volume live?",
+            "options": [
+              "Inside an S3 bucket",
+              "On the learner's laptop",
+              "In one Availability Zone, the same as its instance",
+              "In every Region at once"
+            ],
+            "key_index": 2,
+            "quote": "An EBS volume lives in one Availability Zone, the same one as the instance that uses it.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "st-bad-paraphrase",
+          "fault": "paraphrased_quote",
+          "question": {
+            "concept": "Amazon S3",
+            "question": "Why is S3 a good place for backups?",
+            "options": [
+              "It attaches to a single instance",
+              "It lives in one Availability Zone",
+              "It is the cheapest storage for any use",
+              "It is designed for very high durability"
+            ],
+            "key_index": 3,
+            "quote": "S3 keeps your data extremely durable, which makes it ideal for backups.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "st-bad-wrong-key",
+          "fault": "wrong_key",
+          "question": {
+            "concept": "Amazon EBS",
+            "question": "What kind of storage is Amazon EBS?",
+            "options": [
+              "Block storage",
+              "Object storage",
+              "A shared file system",
+              "A database"
+            ],
+            "key_index": 1,
+            "quote": "Amazon EBS is block storage that you attach to a single EC2 instance, like a hard drive for that server.",
+            "option_concepts": [
+              null,
+              "Amazon S3",
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "st-bad-two-correct",
+          "fault": "two_correct",
+          "question": {
+            "concept": "Amazon S3",
+            "question": "What does the lecture say S3 is a good place for?",
+            "options": [
+              "A file system shared between instances",
+              "Backups",
+              "Static website files",
+              "A server's operating system disk"
+            ],
+            "key_index": 1,
+            "quote": "S3 is designed for very high durability, so it is a good place for backups and static website files.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pricing",
+      "domain": "4",
+      "concepts": [
+        {
+          "name": "Spot Instances",
+          "summary": "Spare capacity at a discount that AWS can take back."
+        },
+        {
+          "name": "AWS Budgets",
+          "summary": "Alerts when costs or usage pass an amount you choose."
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.0,
+          "end": 7.0,
+          "text": "There are several ways to pay for EC2."
+        },
+        {
+          "start": 7.0,
+          "end": 15.0,
+          "text": "On-Demand Instances are billed by the second or hour with no commitment, which suits short or unpredictable workloads."
+        },
+        {
+          "start": 15.0,
+          "end": 24.0,
+          "text": "Spot Instances use spare AWS capacity at a large discount, but AWS can take them back with a two-minute warning."
+        },
+        {
+          "start": 24.0,
+          "end": 31.0,
+          "text": "That makes Spot a good fit for work that can be interrupted and restarted, such as batch jobs."
+        },
+        {
+          "start": 31.0,
+          "end": 39.0,
+          "text": "To avoid surprises on your bill, AWS Budgets can send you an alert when your costs or usage pass an amount you choose."
+        }
+      ],
+      "questions": [
+        {
+          "id": "pr-good-1",
+          "fault": null,
+          "question": {
+            "concept": "Spot Instances",
+            "question": "What can happen to a Spot Instance?",
+            "options": [
+              "It can never be stopped",
+              "It always costs more than On-Demand",
+              "AWS can take it back with a two-minute warning",
+              "It is billed only once a year"
+            ],
+            "key_index": 2,
+            "quote": "Spot Instances use spare AWS capacity at a large discount, but AWS can take them back with a two-minute warning.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "pr-good-2",
+          "fault": null,
+          "question": {
+            "concept": "Spot Instances",
+            "question": "Which kind of work is a good fit for Spot Instances?",
+            "options": [
+              "A database that must never stop",
+              "A website that must always be online",
+              "Long-term storage of backups",
+              "Work that can be interrupted and restarted, such as batch jobs"
+            ],
+            "key_index": 3,
+            "quote": "That makes Spot a good fit for work that can be interrupted and restarted, such as batch jobs.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "pr-good-3",
+          "fault": null,
+          "question": {
+            "concept": "AWS Budgets",
+            "question": "What can AWS Budgets do?",
+            "options": [
+              "Send an alert when costs or usage pass an amount you choose",
+              "Lower the price of every instance",
+              "Pay your bill automatically",
+              "Turn off all instances at midnight"
+            ],
+            "key_index": 0,
+            "quote": "AWS Budgets can send you an alert when your costs or usage pass an amount you choose.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "pr-bad-duplicate",
+          "fault": "duplicate_options",
+          "question": {
+            "concept": "AWS Budgets",
+            "question": "What can AWS Budgets send you?",
+            "options": [
+              "A refund",
+              "An alert",
+              "an alert!",
+              "A discount"
+            ],
+            "key_index": 1,
+            "quote": "AWS Budgets can send you an alert when your costs or usage pass an amount you choose.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "pr-bad-unsupported",
+          "fault": "quote_does_not_support",
+          "question": {
+            "concept": "Spot Instances",
+            "question": "Which kind of work is a good fit for Spot Instances?",
+            "options": [
+              "A website that must always be online",
+              "Long-term storage of backups",
+              "Work that can be interrupted and restarted, such as batch jobs",
+              "A database that must never stop"
+            ],
+            "key_index": 2,
+            "quote": "On-Demand Instances are billed by the second or hour with no commitment, which suits short or unpredictable workloads.",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "pr-bad-off-concept",
+          "fault": "off_concept",
+          "question": {
+            "concept": "On-Demand Instances",
+            "question": "How are On-Demand Instances billed?",
+            "options": [
+              "Once a year in advance",
+              "Only when AWS has spare capacity",
+              "By the number of users",
+              "By the second or hour with no commitment"
+            ],
+            "key_index": 3,
+            "quote": "On-Demand Instances are billed by the second or hour with no commitment",
+            "option_concepts": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

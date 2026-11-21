@@ -37,6 +37,7 @@ class Review:
     span: CitedSpan | None  # where the quote is in the transcript, with its times
     concept_id: uuid.UUID | None  # the segment concept the question tests
     option_concept_ids: list[uuid.UUID | None]  # per option, for confusions (F11); always None for the key
+    solved_blind: bool = False  # False when the code checks already failed it, so no model call was made
 
     @property
     def passed(self) -> bool:
@@ -63,13 +64,15 @@ def review(
     if len(question.option_concepts) != len(question.options):
         problems.append(f"needs one option concept per option, got {len(question.option_concepts)}")
 
-    if not problems:  # only a question that passes in code is worth a model call
+    solved_blind = not problems  # only a question that passes in code is worth a model call
+    if solved_blind:
         problems += _blind_solve(ctx, provider, question, shuffle)
     return Review(
         problems=problems,
         span=span,
         concept_id=concept.id if concept else None,
         option_concept_ids=_option_concepts(question, course_concepts),
+        solved_blind=solved_blind,
     )
 
 
