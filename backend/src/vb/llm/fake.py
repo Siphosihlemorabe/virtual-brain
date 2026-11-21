@@ -6,16 +6,23 @@ from vb.llm.provider import LLMError, ProviderResult, T
 
 
 class FakeProvider:
-    def __init__(self, replies: dict[type[BaseModel], str]) -> None:
+    def __init__(self, replies: dict[type[BaseModel], str | list[str]]) -> None:
         # Recorded replies, keyed by the output schema: "when asked for a HealthCheckReply, answer this JSON".
-        self.replies = replies
+        # One string: the same reply every time. A list: a script, one reply per call, in order.
+        self.replies = {schema: reply if isinstance(reply, str) else list(reply) for schema, reply in replies.items()}
         self.calls: list[tuple[str, str]] = []  # (system, user) of every call, so tests can check what was sent
 
     def complete(self, system: str, user: str, schema: type[T], model: str, max_tokens: int) -> ProviderResult[T]:
         self.calls.append((system, user))
-        reply = self.replies.get(schema)
-        if reply is None:
+        recorded = self.replies.get(schema)
+        if recorded is None:
             raise LLMError(f"no recorded reply for {schema.__name__}")
+        if isinstance(recorded, list):
+            if not recorded:
+                raise LLMError(f"no more recorded replies for {schema.__name__}")
+            reply = recorded.pop(0)
+        else:
+            reply = recorded
         try:
             parsed = schema.model_validate_json(reply)
         except ValidationError as e:

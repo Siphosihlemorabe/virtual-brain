@@ -21,6 +21,7 @@ from vb.courses.models import (
 from vb.courses.schemas import (
     Concept,
     Course,
+    CourseTaskStatement,
     ExamDomain,
     ExamSkeleton,
     Lecture,
@@ -86,6 +87,18 @@ def _skeleton(session: Session, record: ExamSkeletonRecord) -> ExamSkeleton:
 
 def skeleton_id_for(session: Session, exam_code: str) -> uuid.UUID | None:
     return session.scalars(select(ExamSkeletonRecord.id).where(ExamSkeletonRecord.code == exam_code)).first()
+
+
+def task_statements_for_course(session: Session, course_id: uuid.UUID) -> list[CourseTaskStatement]:
+    """The task statements of the course's exam outline, in order; empty for a course in dynamic mode."""
+    stmt = (
+        select(TaskStatementRecord)
+        .join(ExamDomainRecord, TaskStatementRecord.domain_id == ExamDomainRecord.id)
+        .join(CourseRecord, CourseRecord.skeleton_id == ExamDomainRecord.skeleton_id)
+        .where(CourseRecord.id == course_id)
+        .order_by(ExamDomainRecord.code, TaskStatementRecord.code)
+    )
+    return [CourseTaskStatement(id=t.id, code=t.code, text=t.text) for t in session.scalars(stmt)]
 
 
 # ---------------------------------------------------------------- courses
@@ -156,18 +169,31 @@ def lecture_course_id(session: Session, lecture_id: uuid.UUID) -> uuid.UUID | No
     return record.course_id if record else None
 
 
+def get_segment(session: Session, segment_id: uuid.UUID) -> tuple[Course, Segment] | None:
+    """A segment with the course it belongs to, or None if there is no such segment."""
+    record = session.get(SegmentRecord, segment_id)
+    if record is None:
+        return None
+    lecture = session.get(LectureRecord, record.lecture_id)
+    course = session.get(CourseRecord, lecture.course_id) if lecture else None
+    if course is None:
+        return None
+    return _course(session, course), _segment(record)
+
+
 def segments_for(session: Session, lecture_id: uuid.UUID) -> list[Segment]:
     stmt = select(SegmentRecord).where(SegmentRecord.lecture_id == lecture_id).order_by(SegmentRecord.position)
-    return [
-        Segment(
-            id=r.id,
-            position=r.position,
-            start_s=r.start_s,
-            end_s=r.end_s,
-            lines=[TranscriptLine(**line) for line in r.transcript],
-        )
-        for r in session.scalars(stmt)
-    ]
+    return [_segment(r) for r in session.scalars(stmt)]
+
+
+def _segment(record: SegmentRecord) -> Segment:
+    return Segment(
+        id=record.id,
+        position=record.position,
+        start_s=record.start_s,
+        end_s=record.end_s,
+        lines=[TranscriptLine(**line) for line in record.transcript],
+    )
 
 
 def _lecture(session: Session, record: LectureRecord) -> Lecture:

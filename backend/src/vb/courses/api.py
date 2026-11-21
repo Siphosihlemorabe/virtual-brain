@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
 from vb.core.db import get_session
+from vb.core.jobs import repository as jobs
 from vb.courses import repository
 from vb.courses.schemas import Course, CourseIn, ExamSkeleton, Lecture, PastedLectureIn, Segment
 from vb.courses.transcripts import TranscriptError, detect_format, parse, split_into_segments
@@ -101,4 +102,9 @@ def _store(session: Session, course_id: uuid.UUID, title: str, fmt: str, content
         cues = parse(content, fmt)
     except TranscriptError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from e
-    return repository.create_lecture(session, course_id, title, fmt, split_into_segments(cues))
+    lecture = repository.create_lecture(session, course_id, title, fmt, split_into_segments(cues))
+    # The agents prepare each segment's concepts and questions in the background (F4-F6). Queued in the same
+    # transaction, so a lecture is never stored without its jobs, or the other way round.
+    for segment in repository.segments_for(session, lecture.id):
+        jobs.enqueue(session, "process_segment", {"segment_id": str(segment.id)})
+    return lecture

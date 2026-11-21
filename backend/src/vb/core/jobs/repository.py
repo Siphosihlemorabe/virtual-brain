@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
@@ -82,10 +82,12 @@ def requeue_stale(session: Session, started_before: datetime) -> int:
 
 
 def add_log(session: Session, job_id: uuid.UUID, agent: str, kind: str, message: str) -> None:
-    session.add(JobLogRecord(job_id=job_id, agent=agent, kind=kind, message=message))
+    # Only the job's own runner writes its log, so counting the lines so far gives the next number safely.
+    count = session.scalar(select(func.count()).select_from(JobLogRecord).where(JobLogRecord.job_id == job_id))
+    session.add(JobLogRecord(job_id=job_id, agent=agent, kind=kind, message=message, seq=(count or 0) + 1))
     session.flush()
 
 
 def logs_for(session: Session, job_id: uuid.UUID) -> list[JobLogLine]:
-    stmt = select(JobLogRecord).where(JobLogRecord.job_id == job_id).order_by(JobLogRecord.created_at)
+    stmt = select(JobLogRecord).where(JobLogRecord.job_id == job_id).order_by(JobLogRecord.created_at, JobLogRecord.seq)
     return [JobLogLine.model_validate(r) for r in session.scalars(stmt)]

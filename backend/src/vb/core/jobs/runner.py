@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -10,9 +11,20 @@ from sqlalchemy.orm import Session
 from vb.core.db import utcnow
 from vb.core.jobs import repository
 
-# A handler gets the job's payload and a log function: log(agent, kind, message).
+# log(agent, kind, message) adds a line to the job's log, committed straight away.
 Log = Callable[[str, str, str], None]
-Handler = Callable[[dict[str, Any], Log], None]
+
+
+@dataclass(frozen=True)
+class JobContext:
+    """What a handler gets besides its payload: the session to save work in, its job's ID and the log."""
+
+    session: Session
+    job_id: uuid.UUID  # e.g. to link each language-model call to the job (llm_call.job_id)
+    log: Log
+
+
+Handler = Callable[[dict[str, Any], JobContext], None]
 
 STALE_AFTER = timedelta(minutes=30)  # a 'running' job older than this is assumed crashed
 
@@ -35,7 +47,7 @@ def run_job(session: Session, job_id: uuid.UUID, handlers: dict[str, Handler]) -
     try:
         if handler is None:
             raise LookupError(f"no handler registered for job kind {job.kind!r}")
-        handler(job.payload, log)
+        handler(job.payload, JobContext(session=session, job_id=job_id, log=log))
     except Exception as e:  # any failure is recorded on the job, never lost
         session.rollback()
         log("Orchestrator", "error", f"{type(e).__name__}: {e}")

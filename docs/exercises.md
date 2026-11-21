@@ -222,6 +222,31 @@ function and running it. (Remove them afterwards.)
   concept → task_statement → exam_domain; concepts with no task statement count as `"outside"`.
 - **Done when:** a database test with concepts in two domains and one outside passes on SQLite.
 
+## Slice 1, M2b: the agents
+
+### Exercise 20 ★★: Script a conversation with the fake AI
+- **Practise:** scripted test doubles, reading a pipeline through its tests (§3.4)
+- **Look at:** `tests/agents/test_f6_pipeline.py` (`scripted_run`, `reverse`), `agents/pipeline.py`
+- **Do:** write a new pipeline test where the Tutor writes **two** questions: the first has two options that are
+  the same (fixed on the first try), the second's quote supports two options (still failing after its fix).
+  Work out first, on paper, which model calls happen and in what order, then write the script.
+- **Done when:** your test checks the statuses, the summary line and the exact number of `reviewer_blind` calls.
+
+### Exercise 21 ★★: A second version of a prompt
+- **Practise:** versioned prompts, what gets recorded (§3.6)
+- **Look at:** `llm/prompts/tutor.v1.md`, `llm/prompts.py` (`load_prompt`), `agents/calls.py` (`made_by`)
+- **Do:** write `tutor.v2.md` that also asks for one question that applies the idea to a new situation. Don't
+  delete v1. Write a test that a newly stored question records `tutor.v2`, and explain in a comment why the old
+  questions keep `tutor.v1`.
+- **Done when:** the test passes, and you can say which questions came from which prompt by querying `item`.
+
+### Exercise 22 ★★★: Let the Reviewer check something new
+- **Practise:** adding a rule end to end: check, test, log (§3.1, §3.4)
+- **Look at:** `agents/reviewer.py` (`review`), `agents/checks.py`
+- **Do:** flag a question whose correct option is much longer than every wrong one (a giveaway). Write the pure
+  check in `checks.py` with its tests, call it from `review`, and add a pipeline test where it triggers a fix.
+- **Done when:** the new flag appears in the job log with its reason, and every existing test still passes.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

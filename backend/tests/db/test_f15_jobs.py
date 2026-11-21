@@ -7,15 +7,15 @@ from sqlalchemy.orm import Session
 
 from vb.core.db import utcnow
 from vb.core.jobs import repository
-from vb.core.jobs.runner import Handler, Log, run_job, run_pending
+from vb.core.jobs.runner import Handler, JobContext, run_job, run_pending
 
 
-def echo(payload: dict[str, Any], log: Log) -> None:
-    log("Planner", "info", f"got {payload['word']}")
+def echo(payload: dict[str, Any], ctx: JobContext) -> None:
+    ctx.log("Planner", "info", f"got {payload['word']}")
 
 
-def broken(payload: dict[str, Any], log: Log) -> None:
-    log("Tutor", "info", "starting")
+def broken(payload: dict[str, Any], ctx: JobContext) -> None:
+    ctx.log("Tutor", "info", "starting")
     raise ValueError("model reply was not JSON")
 
 
@@ -66,3 +66,21 @@ def test_unknown_job_kind_fails_with_a_clear_error(session: Session) -> None:
     result = repository.get_job(session, job.id)
     assert result is not None and result.status == "failed"
     assert result.error is not None and "no handler registered" in result.error
+
+
+def test_f15_a_handler_gets_the_session_and_its_job_id(session: Session) -> None:
+    seen: list[object] = []
+
+    def inspect_context(payload: dict[str, Any], ctx: JobContext) -> None:
+        seen.extend([ctx.session, ctx.job_id])
+
+    job = repository.enqueue(session, "inspect", {})
+    run_job(session, job.id, {"inspect": inspect_context})
+    assert seen == [session, job.id]  # so agents can save their work and link each AI call to the job
+
+
+def test_f15_log_lines_keep_their_order_even_within_one_clock_tick(session: Session) -> None:
+    job = repository.enqueue(session, "demo", {})
+    for n in range(30):  # far faster than the clock ticks on Windows, so many lines share a timestamp
+        repository.add_log(session, job.id, "Reviewer", "info", f"line {n}")
+    assert [line.message for line in repository.logs_for(session, job.id)] == [f"line {n}" for n in range(30)]

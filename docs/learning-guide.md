@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 21 November 2026 (slice 1, M2a). Updated after every step.
+Last updated: 21 November 2026 (slice 1, M2b). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -45,6 +45,7 @@ learning features (import a transcript → concepts → questions checked by the
 | 9 | CI: every check on every push, on PostgreSQL **and** SQLite; API drift check; time-zone-safe timestamps | `.github/workflows/ci.yml`, `core/db.py` (`UTCDateTime`, `create_db_engine`), `tests/conftest.py` | Continuous integration, custom column types, database differences |
 | **Slice 1, M1** | Courses, the CLF-C02 exam outline (F18), importing transcripts (F24): paste or upload VTT, SRT, TXT, DOCX; split into ~5-minute segments; web screens | `courses/` (`transcripts.py`, `models.py`, `repository.py`, `api.py`, `skeletons/clf-c02.json`), migrations 0007–0013, `frontend/apps/web/src/courses/` | Parsing text formats, pure functions, file uploads (multipart), ownership checks, reference data, component tests with forms |
 | **Slice 1, M2a** | The plain-code half of F4, F6 and F18: concept names normalised and reused, prerequisite links that can never loop, the quote and option checks the Reviewer will run; tables `concept`, `prerequisite`, `item` | `agents/checks.py`, `courses/models.py`, `courses/repository.py`, `quiz/models.py`, migrations 0014–0017 | Graph search (cycles), text normalisation, structural typing (`Protocol`), unique constraints as a safety net |
+| **Slice 1, M2b** | The agents: importing a lecture queues one job per segment; the Planner proposes concepts and links, the Tutor writes 2–3 questions, the Reviewer checks in code and solves blind, a flagged question is fixed once and re-checked, then stored live or dropped | `agents/` (`planner.py`, `tutor.py`, `reviewer.py`, `pipeline.py`, `calls.py`, `schemas.py`), `llm/prompts/*.v1.md`, `quiz/repository.py`, `core/jobs/runner.py` (`JobContext`) | Orchestration, structured output, blind evaluation, shuffling, idempotent jobs, scripted test doubles |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -112,10 +113,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Pure functions** | Same input, same output, no database or network: easy to test thoroughly | `courses/transcripts.py` |
 | **Parsing** | Turning a text format into structured data; real files are messy (byte-order marks, Windows line endings, markup, repeated captions) | `courses/transcripts.py`, `tests/fixtures/transcripts/` |
 | **Reference data** | Shared, read-only facts (the exam outline) kept as a data file and loaded by the seed | `courses/skeletons/clf-c02.json`, `seed.py` |
-| **The model proposes, code decides** | Every AI suggestion passes a plain-code check that returns its problems in words; an empty list means it passed | `agents/checks.py` |
 | **Graphs and cycle detection** | Prerequisites form a directed graph; a depth-first search from the new link's target tells whether it leads back (a loop) | `agents/checks.py` (`would_create_cycle`) |
 | **Text normalisation** | Reduce text to a comparable form (case, spacing, punctuation, plurals) before comparing | `agents/checks.py` (`normalize_name`, `_words`) |
 | **Structural typing (`Protocol`)** | "Anything with `start`, `end` and `text`" fits, without importing or inheriting a class; keeps agents independent of courses | `agents/checks.py` (`Line`) |
+| **Orchestration** | One function runs the steps in order and decides what happens next from plain-code results; each agent stays small | `agents/pipeline.py` (`process_segment`, `_review_and_fix`) |
 | **Unique constraints as a safety net** | The repository avoids duplicates; the database refuses them anyway if a bug slips through | `courses/models.py` (`uq_concept_course_id_normalized_name`), `tests/db/test_f4_concepts.py` |
 | **Configuration from the environment** | Behaviour set by `VB_*` variables or `.env`, not code changes | `core/config.py` |
 | **Secrets handling** | Keys never in git (`.env` is ignored) or in logs (`SecretStr`) | `.gitignore`, `core/config.py` |
@@ -131,6 +132,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Retries and giving up** | Try up to 3 times, then mark failed with the error | `core/jobs/repository.py` (`fail`) |
 | **Crash recovery** | Jobs stuck in `running` too long go back to the queue | `requeue_stale`, `runner.py` |
 | **Commit per step** | Save progress as you go, so a crash loses almost nothing | `runner.py` (the `log` function) |
+| **Idempotent jobs** | Running a job twice gives the same result: reuse what exists, write the final result last, skip if done | `agents/pipeline.py`, `tests/agents/test_f6_pipeline.py` |
 
 ### 3.6 The AI layer
 
@@ -141,6 +143,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Provider abstraction** | The app talks to "a provider", never to a vendor directly | `llm/service.py` |
 | **Cost and quality tracking** | Every call logged: tokens, time, cost, errors | `llm_call` table, `llm/pricing.py` |
 | **"AI proposes, code decides"** | Marking, scheduling and the Brain are plain code; the AI only writes and reads text | `product-spec.md` §6.2 |
+| **Checks that explain** | Every AI suggestion passes a plain-code check that returns its problems in words; an empty list means it passed | `agents/checks.py` |
+| **Blind evaluation** | The checker never sees the answer it is checking; agreement then means something | `agents/reviewer.py` (`_blind_solve`), `llm/prompts/reviewer_blind.v1.md` |
+| **Shuffling and mapping back** | Show options in a random order to remove position bias, then translate the answer back to the original numbering | `agents/reviewer.py` (`random_order`, `order[...]`) |
 
 ### 3.7 Testing
 
@@ -150,6 +155,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Fixtures** | Reusable test setup (`engine`, `session`, `client`) | `tests/conftest.py`, `tests/api/test_me.py` |
 | **Test isolation** | Each test runs in a transaction that's rolled back, so tests never affect each other | `tests/conftest.py` |
 | **Test doubles** | A fake that behaves like the real thing (fake model, fake server) | `llm/fake.py`, `MeCard.test.tsx` |
+| **Scripted test doubles** | A fake that plays the other side of a whole conversation in order, so a complex flow is tested without the real AI | `llm/fake.py`, `scripted_run()` in `test_f6_pipeline.py` |
 | **Contract tests** | One suite every implementation must pass | `tests/contract/test_llm_provider_contract.py` |
 | **Opt-in expensive tests** | Real-model tests only run when you allow them | `VB_RUN_CLI_TESTS`, `VB_RUN_PAID_TESTS` |
 | **Tests from the spec** | Acceptance criteria become tests, named after the feature (`test_f15_…`) | `tests/db/test_f15_jobs.py` |
@@ -233,6 +239,13 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | Quotes match whole words, ignoring case, spacing and punctuation | Exact characters; fuzzy matching | Exact is too strict for small model slips; fuzzy could accept words never said | — |
 | 21 Nov | Checks return a list of problems in plain words | True/False; raising an error | The Reviewer can log the reason and send it back to the Tutor for the fix | — |
 | 21 Nov | `distractor_concepts` has one entry per option (null for the key) | One entry per wrong option only | A wrong answer looks up its concept directly by the chosen option's number | — |
+| 21 Nov | One job per segment, queued in the same transaction as the lecture | One job per lecture; queue after commit | A failure retries one segment only; a lecture never exists without its jobs | — |
+| 21 Nov | Handlers get a `JobContext` (session, job ID, log) | Passing more arguments one by one; a global session | One object that can grow; agents can save work and link AI calls to the job | — |
+| 21 Nov | The blind solve uses the same model as the Tutor, in a separate call with shuffled options | A cheaper model; seeing the options in the Tutor's order | A weak solver drops good questions; order could leak the key's position | The M2c run shows the solver is too lenient or too strict |
+| 21 Nov | Code checks run before the blind solve, which is skipped if they fail | Always calling the model | Saves a call on questions that can't pass anyway | — |
+| 21 Nov | Dropped questions are stored (status `dropped`), with their review story | Throwing them away | They are the evidence for the Reviewer's quality bar (M2c) | — |
+| 21 Nov | Agent output schemas have no length limits; code checks them | Limits in the schema | A limit in the schema makes a bad answer a failed call; in code it is a flag the Tutor can fix, and not every provider supports every limit | — |
+| 21 Nov | `job_log.seq` numbers each job's lines | Relying on `created_at` | The Windows clock gave only 62 distinct values in 200,000 readings, so lines could swap | — |
 
 Planned but not yet decided: deployment option (A serverless / B one server / C containers), DSQL vs RDS,
 cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
@@ -258,6 +271,9 @@ Real mistakes from this project, kept because each one is a lesson.
 | The test browser renamed an uploaded file to "blob" | Test what matters (the contents), and know the limits of a simulated browser |
 | A small edit showed up as the whole file changed: Python on Windows had written Windows line endings (CRLF) | Check `git diff --stat` before reviewing; `git ls-files --eol` shows each file's line endings |
 | My first tests numbered options from 1 in some messages and from 0 in others | Pick one convention (here: from 0, like `key_index`) and test it everywhere |
+| Rows written in a fast loop got the same `created_at`, so "order by time" was not a real order | Measure assumptions (here: the clock's resolution); order by an explicit number when order matters |
+| A test file had been committed with Windows line endings, so an edit that looked for `\n` silently matched nothing | Check that an edit really happened (the test failed, which caught it); `git ls-files --eol` |
+| A failed AI call's record would have been rolled back with the failed job | When a failure must leave a trace, commit the trace before re-raising (`agents/calls.py`) |
 
 ## 6. A study order and good sources
 

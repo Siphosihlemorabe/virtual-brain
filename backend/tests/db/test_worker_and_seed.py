@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from vb.core.config import Settings
 from vb.core.jobs import repository
-from vb.core.jobs.runner import Handler, Log
+from vb.core.jobs.runner import Handler, JobContext
 from vb.core.jobs.worker import serve
 from vb.seed import seed
 
@@ -23,8 +23,8 @@ def connection(engine: Engine) -> Iterator[Connection]:
 
 
 def test_one_worker_cycle_runs_a_queued_job(connection: Connection) -> None:
-    def greet(payload: dict[str, Any], log: Log) -> None:
-        log("Planner", "info", f"hello {payload['name']}")
+    def greet(payload: dict[str, Any], ctx: JobContext) -> None:
+        ctx.log("Planner", "info", f"hello {payload['name']}")
 
     handlers: dict[str, Handler] = {"greet": greet}
 

@@ -1,0 +1,79 @@
+"""What each agent prompt must return (structured output). The provider checks replies against these.
+
+Deliberately loose: no length limits or ranges here. Code checks those afterwards (agents/checks.py) and says what
+was wrong, so a bad answer becomes a logged flag the Tutor can fix, not a failed model call.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Letter = Literal["A", "B", "C", "D"]
+
+
+class ProposedConcept(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(description="Short name, as the lecture says it. Reuse a known concept's exact name if same.")
+    summary: str = Field(description="One sentence: what the segment teaches about it.")
+    lines: list[int] = Field(description="Numbers of the transcript lines that teach it.")
+    task_statement: str | None = Field(description="Code of the one task statement it belongs to, e.g. 2.1, or null.")
+
+
+class ProposedLink(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    concept: str = Field(description="Concept name.")
+    requires: str = Field(description="Name of the concept that must be understood first.")
+
+
+class PlannerReply(BaseModel):
+    """prompts/planner: the concepts a segment teaches, and prerequisite links between concepts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    concepts: list[ProposedConcept]
+    prerequisites: list[ProposedLink]
+
+
+class DraftQuestion(BaseModel):
+    """A question as the Tutor writes it, before the Reviewer's checks."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    concept: str = Field(description="The name of the one segment concept it tests.")
+    question: str
+    options: list[str] = Field(description="Exactly 4 options.")
+    key_index: int = Field(description="Which option is correct, 0-3.")
+    quote: str = Field(description="Words copied exactly from the transcript that show the correct answer.")
+    option_concepts: list[str | None] = Field(
+        description="One per option: the name of the course concept a wrong option describes, or null. Null for "
+        "the correct option."
+    )
+
+
+class TutorReply(BaseModel):
+    """prompts/tutor: 2-3 questions for a segment."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[DraftQuestion]
+
+
+class TutorFixReply(BaseModel):
+    """prompts/tutor_fix: a corrected question, after the Reviewer flagged it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: DraftQuestion
+    what_changed: str = Field(description="One sentence: what was changed and why.")
+
+
+class BlindSolveReply(BaseModel):
+    """prompts/reviewer_blind: an answer from the quote alone, without the key."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    answer: Letter = Field(description="The option the quote shows is correct.")
+    supported: list[Letter] = Field(description="Every option the quote shows to be correct.")
+    reason: str = Field(description="One sentence, from the quote only.")

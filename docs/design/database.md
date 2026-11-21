@@ -208,6 +208,7 @@ runner's update can change the row, so no database-specific locking is needed (r
 | `agent` | String | Planner, Tutor, Reviewer… |
 | `kind` | String | `info`, `flag`, `fix`, `recheck`, `error` |
 | `message` | Text | |
+| `seq` | Integer, nullable | 1, 2, 3… within the job; keeps the order when lines share a timestamp (the clock ticks only every ~0.5 ms on Windows) (added in M2b) |
 
 **`llm_call`**: every language-model call, for cost and quality tracking.
 
@@ -232,7 +233,7 @@ runner's update can change the row, so no database-specific locking is needed (r
 | `item` | (`concept_id`, `status`) | Live items for a concept |
 | `concept_state` | unique (`learner_id`, `concept_id`) | Brain reads |
 | `job` | (`status`, `created_at`) | Picking up work |
-| `job_log` | (`job_id`, `created_at`) | Showing progress |
+| `job_log` | (`job_id`, `created_at`) | Showing progress, in `seq` order |
 
 ## 5. Delete my data (F16)
 

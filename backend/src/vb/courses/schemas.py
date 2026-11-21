@@ -84,3 +84,11 @@ class Prerequisite(BaseModel):
     concept_id: uuid.UUID
     requires_id: uuid.UUID  # "concept_id requires requires_id"
     status: str  # proposed | verified
+
+
+class CourseTaskStatement(BaseModel):
+    """A task statement of the course's exam outline, with its ID, for mapping concepts to it (F18)."""
+
+    id: uuid.UUID
+    code: str  # e.g. "2.1"
+    text: str

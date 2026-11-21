@@ -7,9 +7,11 @@ from typing import Any
 import pytest
 from docx import Document
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vb.accounts.repository import create_learner
+from vb.core.jobs.models import JobRecord
 from vb.courses import repository, skeletons
 
 SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "transcripts"
@@ -139,3 +141,21 @@ def test_f24_another_learners_course_is_not_found(client: TestClient, session: S
         json={"title": "x", "text": "Hi.", "permission_confirmed": True},
     )
     assert paste.status_code == 404
+
+
+# ---------------------------------------------------------------- after import: questions are prepared (F4-F6)
+
+
+def test_f24_an_import_queues_one_question_job_per_segment(client: TestClient, session: Session) -> None:
+    course_id = make_course(client)
+    words = " ".join(f"Sentence number {n} about Amazon S3 storage." for n in range(250))  # ~1,750 words
+    lecture = client.post(
+        f"/v1/courses/{course_id}/lectures/paste",
+        json={"title": "S3", "text": words, "permission_confirmed": True},
+    ).json()
+    segments = client.get(f"/v1/lectures/{lecture['id']}/segments").json()
+    assert len(segments) == lecture["segment_count"] > 1
+
+    queued = session.scalars(select(JobRecord).where(JobRecord.kind == "process_segment")).all()
+    assert sorted(job.payload["segment_id"] for job in queued) == sorted(s["id"] for s in segments)
+    assert {job.status for job in queued} == {"queued"}

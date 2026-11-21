@@ -31,3 +31,6 @@ class JobLogRecord(Entity):
     agent: Mapped[str] = mapped_column(String(50))  # Planner, Tutor, Reviewer, …
     kind: Mapped[str] = mapped_column(String(20))  # info | flag | fix | recheck | error
     message: Mapped[str] = mapped_column(Text)
+    # 1, 2, 3… within the job. The clock can give several lines the same created_at (it ticks only every ~0.5 ms
+    # on Windows), so this keeps the order. Null on lines written before it existed (added in M2b).
+    seq: Mapped[int | None] = mapped_column(Integer)
