@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 21 November 2026 (slice 1, milestone M1). Updated after every step.
+Last updated: 21 November 2026 (slice 1, M2a). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -44,6 +44,7 @@ learning features (import a transcript → concepts → questions checked by the
 | 8 | One command to run everything; worker loop; seed data | `tools/dev.py`, `core/jobs/worker.py`, `seed.py` | Processes and subprocesses, polling, idempotent seeding |
 | 9 | CI: every check on every push, on PostgreSQL **and** SQLite; API drift check; time-zone-safe timestamps | `.github/workflows/ci.yml`, `core/db.py` (`UTCDateTime`, `create_db_engine`), `tests/conftest.py` | Continuous integration, custom column types, database differences |
 | **Slice 1, M1** | Courses, the CLF-C02 exam outline (F18), importing transcripts (F24): paste or upload VTT, SRT, TXT, DOCX; split into ~5-minute segments; web screens | `courses/` (`transcripts.py`, `models.py`, `repository.py`, `api.py`, `skeletons/clf-c02.json`), migrations 0007–0013, `frontend/apps/web/src/courses/` | Parsing text formats, pure functions, file uploads (multipart), ownership checks, reference data, component tests with forms |
+| **Slice 1, M2a** | The plain-code half of F4, F6 and F18: concept names normalised and reused, prerequisite links that can never loop, the quote and option checks the Reviewer will run; tables `concept`, `prerequisite`, `item` | `agents/checks.py`, `courses/models.py`, `courses/repository.py`, `quiz/models.py`, migrations 0014–0017 | Graph search (cycles), text normalisation, structural typing (`Protocol`), unique constraints as a safety net |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -111,6 +112,11 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Pure functions** | Same input, same output, no database or network: easy to test thoroughly | `courses/transcripts.py` |
 | **Parsing** | Turning a text format into structured data; real files are messy (byte-order marks, Windows line endings, markup, repeated captions) | `courses/transcripts.py`, `tests/fixtures/transcripts/` |
 | **Reference data** | Shared, read-only facts (the exam outline) kept as a data file and loaded by the seed | `courses/skeletons/clf-c02.json`, `seed.py` |
+| **The model proposes, code decides** | Every AI suggestion passes a plain-code check that returns its problems in words; an empty list means it passed | `agents/checks.py` |
+| **Graphs and cycle detection** | Prerequisites form a directed graph; a depth-first search from the new link's target tells whether it leads back (a loop) | `agents/checks.py` (`would_create_cycle`) |
+| **Text normalisation** | Reduce text to a comparable form (case, spacing, punctuation, plurals) before comparing | `agents/checks.py` (`normalize_name`, `_words`) |
+| **Structural typing (`Protocol`)** | "Anything with `start`, `end` and `text`" fits, without importing or inheriting a class; keeps agents independent of courses | `agents/checks.py` (`Line`) |
+| **Unique constraints as a safety net** | The repository avoids duplicates; the database refuses them anyway if a bug slips through | `courses/models.py` (`uq_concept_course_id_normalized_name`), `tests/db/test_f4_concepts.py` |
 | **Configuration from the environment** | Behaviour set by `VB_*` variables or `.env`, not code changes | `core/config.py` |
 | **Secrets handling** | Keys never in git (`.env` is ignored) or in logs (`SecretStr`) | `.gitignore`, `core/config.py` |
 | **Fail-safe defaults** | The app refuses to start in an unsafe setup (prod plus dev login) | `accounts/auth.py` (`check_auth_config`) |
@@ -222,6 +228,11 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | Exam outline stored as a JSON data file, typed from AWS's official documentation | Hard-coded in Python; fetched live | Reviewable, versioned, no network at runtime | AWS publishes a new exam version |
 | 21 Nov | Two import endpoints: paste (JSON) and upload (multipart) | One endpoint taking both | Each is simple to read and test | — |
 | 21 Nov | Another learner's course answers 404, not 403 | 403 Forbidden | Doesn't reveal that the course exists | — |
+| 21 Nov | A question's timestamps come from finding its quote in the transcript | Trusting the times the model writes | The model can't point at the wrong moment; one less thing to check | — |
+| 21 Nov | Concept names matched by simple rules (case, spacing, plurals) | A synonym list; asking the model; embeddings | Explainable and testable; enough until real lectures show duplicates | The M2c real run shows duplicates such as "EC2" vs "Elastic Compute Cloud" |
+| 21 Nov | Quotes match whole words, ignoring case, spacing and punctuation | Exact characters; fuzzy matching | Exact is too strict for small model slips; fuzzy could accept words never said | — |
+| 21 Nov | Checks return a list of problems in plain words | True/False; raising an error | The Reviewer can log the reason and send it back to the Tutor for the fix | — |
+| 21 Nov | `distractor_concepts` has one entry per option (null for the key) | One entry per wrong option only | A wrong answer looks up its concept directly by the chosen option's number | — |
 
 Planned but not yet decided: deployment option (A serverless / B one server / C containers), DSQL vs RDS,
 cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
@@ -245,6 +256,8 @@ Real mistakes from this project, kept because each one is a lesson.
 | Two `conftest.py` files confused mypy ("duplicate module") | Name modules by folder path (`explicit_package_bases`) when files share a name |
 | Frontend tests found "multiple elements": earlier tests' components were still on the page | Clean up after each test; check the test setup before blaming the code |
 | The test browser renamed an uploaded file to "blob" | Test what matters (the contents), and know the limits of a simulated browser |
+| A small edit showed up as the whole file changed: Python on Windows had written Windows line endings (CRLF) | Check `git diff --stat` before reviewing; `git ls-files --eol` shows each file's line endings |
+| My first tests numbered options from 1 in some messages and from 0 in others | Pick one convention (here: from 0, like `key_index`) and test it everywhere |
 
 ## 6. A study order and good sources
 

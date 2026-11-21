@@ -1,21 +1,34 @@
 """The only code that reads or writes the courses tables (rule P2). Functions never commit."""
 
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from vb.agents.checks import normalize_name, would_create_cycle
 from vb.core.db import utcnow
 from vb.courses.models import (
+    ConceptRecord,
     CourseRecord,
     ExamDomainRecord,
     ExamSkeletonRecord,
     LectureRecord,
+    PrerequisiteRecord,
     SegmentRecord,
     TaskStatementRecord,
 )
-from vb.courses.schemas import Course, ExamDomain, ExamSkeleton, Lecture, Segment, TaskStatement, TranscriptLine
+from vb.courses.schemas import (
+    Concept,
+    Course,
+    ExamDomain,
+    ExamSkeleton,
+    Lecture,
+    Prerequisite,
+    Segment,
+    TaskStatement,
+    TranscriptLine,
+)
 from vb.courses.transcripts import Cue
 
 # ---------------------------------------------------------------- exam skeletons (F18)
@@ -166,4 +179,87 @@ def _lecture(session: Session, record: LectureRecord) -> Lecture:
         title=record.title,
         source=record.source,
         segment_count=count or 0,
+    )
+
+
+# ---------------------------------------------------------------- concepts and prerequisites (F4)
+
+
+def find_or_create_concept(
+    session: Session,
+    course_id: uuid.UUID,
+    name: str,
+    summary: str,
+    first_segment_id: uuid.UUID,
+    task_statement_id: uuid.UUID | None = None,
+) -> tuple[Concept, bool]:
+    """The course's concept with this name, reusing an existing one ("S3 buckets" = "s3 bucket").
+
+    Returns (concept, True) if it was created. A reused concept keeps its first name, summary and segment.
+    """
+    normalized = normalize_name(name)
+    existing = session.scalars(
+        select(ConceptRecord).where(ConceptRecord.course_id == course_id, ConceptRecord.normalized_name == normalized)
+    ).first()
+    if existing:
+        return _concept(existing), False
+    record = ConceptRecord(
+        course_id=course_id,
+        name=name,
+        normalized_name=normalized,
+        summary=summary,
+        first_segment_id=first_segment_id,
+        task_statement_id=task_statement_id,
+    )
+    session.add(record)
+    session.flush()
+    return _concept(record), True
+
+
+def concepts_for(session: Session, course_id: uuid.UUID) -> list[Concept]:
+    stmt = select(ConceptRecord).where(ConceptRecord.course_id == course_id).order_by(ConceptRecord.created_at)
+    return [_concept(r) for r in session.scalars(stmt)]
+
+
+def propose_prerequisite(
+    session: Session, concept_id: uuid.UUID, requires_id: uuid.UUID
+) -> Literal["added", "duplicate", "cycle", "unknown"]:
+    """Add "concept requires `requires`" as a proposed link, unless it would break the course's prerequisite graph.
+
+    "unknown": either concept doesn't exist, or they are in different courses. "cycle": the link would create a loop.
+    """
+    concept, requires = session.get(ConceptRecord, concept_id), session.get(ConceptRecord, requires_id)
+    if concept is None or requires is None or concept.course_id != requires.course_id:
+        return "unknown"
+    links = [(link.concept_id, link.requires_id) for link in prerequisites_for(session, concept.course_id)]
+    if (concept_id, requires_id) in links:
+        return "duplicate"
+    if would_create_cycle(links, concept=concept_id, requires=requires_id):
+        return "cycle"
+    session.add(PrerequisiteRecord(concept_id=concept_id, requires_id=requires_id, status="proposed"))
+    session.flush()
+    return "added"
+
+
+def prerequisites_for(session: Session, course_id: uuid.UUID) -> list[Prerequisite]:
+    stmt = (
+        select(PrerequisiteRecord)
+        .join(ConceptRecord, PrerequisiteRecord.concept_id == ConceptRecord.id)
+        .where(ConceptRecord.course_id == course_id)
+        .order_by(PrerequisiteRecord.created_at)
+    )
+    return [
+        Prerequisite(concept_id=r.concept_id, requires_id=r.requires_id, status=r.status) for r in session.scalars(stmt)
+    ]
+
+
+def _concept(record: ConceptRecord) -> Concept:
+    return Concept(
+        id=record.id,
+        course_id=record.course_id,
+        name=record.name,
+        normalized_name=record.normalized_name,
+        summary=record.summary,
+        first_segment_id=record.first_segment_id,
+        task_statement_id=record.task_statement_id,
     )

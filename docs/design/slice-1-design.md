@@ -80,19 +80,12 @@ course name, lecture title (typed once per lecture in the side panel), and segme
 **Consent screen (first run):** what is captured (tab audio only, after Start), where it goes (this computer), what
 is kept (transcript only), and that it is for personal study. A red badge shows while capturing.
 
-## 6. Data model (SQLite, `data/brain.db`, Python stdlib `sqlite3`)
+## 6. Data model
 
-| Table | Key fields |
-|---|---|
-| `course` | id, name (e.g. "AWS Cloud Practitioner"), platform (free text) |
-| `lecture` | id, course_id, title, created |
-| `segment` | id, lecture_id, start_s, end_s, transcript (JSON list of `{start, end, text}` lines) |
-| `concept` | id, course_id, name, summary, first_segment_id |
-| `prereq` | concept_id, requires_id, status (`proposed` / `verified`) |
-| `item` | id, concept_id, segment_id, question, options (JSON, 4), key, cited span (start_s, end_s, quote), distractor_concepts (JSON), status (`live` / `dropped`), review log |
-| `attempt` | id, item_id, chosen, correct, confidence, seconds_taken, at |
-| `concept_state` | concept_id, p_mastery, fsrs_card (JSON from `Card.to_json()`), conf_sum, attempts, correct |
-| `confusion` | concept_id, confused_with_id, count, evidence (JSON) |
+**Superseded 21 November:** the tables are designed in `docs/design/database.md` (SQLAlchemy and Alembic, on
+PostgreSQL and SQLite), which replaced this section's first sketch (stdlib `sqlite3`, `data/brain.db`). The
+concepts are the same: course → lecture → segment → concept and prerequisite → item → attempt, with
+`concept_state` and `confusion` rebuilt from the attempts.
 
 ## 7. The pipeline, per segment
 
@@ -251,6 +244,9 @@ practises recall rather than remembering one question.
 3. **Calibration trend:** does my overconfidence gap shrink over the week?
 
 ## 13. Milestones (each one is a commit and a demo)
+
+**Re-ordered 21 November** (see the note at the top): the table below is the original order. The "done when"
+checks still apply to each milestone under its new number; M1's capture checks now belong to M6.
 
 | | Milestone | Done when |
 |---|---|---|

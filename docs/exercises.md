@@ -198,6 +198,30 @@ function and running it. (Remove them afterwards.)
   under the course list, using `GET /v1/exams`. Write a component test with a fake server.
 - **Done when:** your test passes and you can see the domains at http://localhost:5173.
 
+## Slice 1, M2a: the plain-code checks
+
+### Exercise 17 ★★: Find the cycle, not just whether there is one
+- **Practise:** graphs, depth-first search, test-first (§3.1)
+- **Look at:** `backend/src/vb/agents/checks.py` (`would_create_cycle`), `tests/unit/test_f4_concept_checks.py`
+- **Do:** write `cycle_path(links, concept, requires)` that returns the loop the new link would close, as a list
+  (e.g. `["cloud", "ec2", "vpc", "region", "cloud"]`), or `None`. The Planner's log will be able to say *why* a link
+  was rejected. Hint: remember how you reached each node.
+- **Done when:** tests for no loop, a self-link, a two-step and a four-step loop pass.
+
+### Exercise 18 ★: A check for the question text
+- **Practise:** pure functions returning problems in words (§3.1)
+- **Look at:** `check_options` and `check_cited_lines` in `agents/checks.py`
+- **Do:** write `check_question(question, options)`: the question must not be empty, must end with "?" or ":", and
+  must not contain the text of any option word for word (that gives the answer away). Tests first.
+- **Done when:** each rule has a passing test and a clean question returns `[]`.
+
+### Exercise 19 ★★: Count a course's concepts per exam domain
+- **Practise:** SQLAlchemy joins and grouping, repository functions (§3.3)
+- **Look at:** `prerequisites_for` in `courses/repository.py` (a join), `tests/db/test_f4_concepts.py`
+- **Do:** `concept_counts_by_domain(session, course_id) -> dict[str, int]`, e.g. `{"2": 3, "outside": 1}`. Join
+  concept → task_statement → exam_domain; concepts with no task statement count as `"outside"`.
+- **Done when:** a database test with concepts in two domains and one outside passes on SQLite.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

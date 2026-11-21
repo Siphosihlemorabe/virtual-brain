@@ -1,5 +1,6 @@
 """F18: the CLF-C02 exam outline is stored as data, matching the official exam guide."""
 
+from vb.agents.checks import check_task_statement
 from vb.courses import skeletons
 
 
@@ -32,3 +33,24 @@ def test_f18_all_nineteen_official_task_statements_are_present() -> None:
     statements = [t for d in clf_c02()["domains"] for t in d["task_statements"]]
     assert len(statements) == 19  # 4 + 4 + 8 + 3, as in the official guide
     assert {"code": "2.1", "text": "Understand the AWS shared responsibility model."} in statements
+
+
+# ---------------------------------------------------------------- mapping a concept to the outline (no invented ones)
+
+ALLOWED = {"1.1", "2.1", "2.3"}
+
+
+def test_f18_a_concept_may_map_to_a_task_statement_in_the_outline() -> None:
+    assert check_task_statement("2.1", ALLOWED) == []
+
+
+def test_f18_a_concept_may_be_outside_the_exam() -> None:
+    assert check_task_statement(None, ALLOWED) == []
+
+
+def test_f18_an_invented_task_statement_is_rejected() -> None:
+    assert check_task_statement("2.9", ALLOWED) == ["task statement 2.9 is not in the exam outline"]
+
+
+def test_f18_a_course_without_an_outline_accepts_no_task_statement() -> None:
+    assert check_task_statement("2.1", set()) == ["task statement 2.1 is not in the exam outline"]

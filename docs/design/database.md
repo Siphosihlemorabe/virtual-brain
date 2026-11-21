@@ -97,7 +97,7 @@ Not per learner.
 |---|---|---|
 | `course_id` | Uuid → course | |
 | `name` | String | As the lecture says it |
-| `normalized_name` | String | Lower-case, singular; **unique per course** so concepts aren't duplicated (F4) |
+| `normalized_name` | String | Lower-case, singular (`agents/checks.py` `normalize_name`); **unique per course** so concepts aren't duplicated (F4) |
 | `summary` | Text | |
 | `first_segment_id` | Uuid → segment | Where it was first taught |
 | `task_statement_id` | Uuid → task_statement, nullable | F18 mapping; null = outside the exam or dynamic mode |
@@ -106,7 +106,7 @@ Not per learner.
 
 | Column | Type | Notes |
 |---|---|---|
-| `concept_id`, `requires_id` | Uuid → concept | "concept requires requires_id"; no cycles (checked in code, F4) |
+| `concept_id`, `requires_id` | Uuid → concept; **unique together** | "concept requires requires_id"; same course only; no cycles (checked in code, F4) |
 | `status` | String | `proposed` or `verified` |
 
 ### 3.3 quiz
@@ -120,9 +120,9 @@ Not per learner.
 | `question` | Text | |
 | `options` | JSON | List of 4 strings |
 | `key_index` | Integer | 0–3 |
-| `cited_start_s`, `cited_end_s` | Float | Timestamp of the evidence |
+| `cited_start_s`, `cited_end_s` | Float, nullable | Timestamp of the evidence, **found by code** from the quote (not taken from the model); null for untimed transcripts (M2a) |
 | `cited_quote` | Text | Exact transcript text; checked in code (F6) |
-| `distractor_concepts` | JSON | Concept ID (or null) per wrong option, for confusions (F11) |
+| `distractor_concepts` | JSON | One entry per option: the concept a wrong option belongs to, or null (always null for the key), for confusions (F11) |
 | `status` | String | `pending`, `live`, `dropped` (failed review), `retired` (F20, AI was wrong) |
 | `review_log` | JSON | Reviewer flags, fixes and re-checks |
 | `prompt_version`, `model` | String | Who made it (architecture §3) |
@@ -228,6 +228,7 @@ runner's update can change the row, so no database-specific locking is needed (r
 | `attempt` | (`learner_id`, `answered_at`) | Rebuilding a Brain; history |
 | `attempt` | (`item_id`) | Item quality |
 | `concept` | unique (`course_id`, `normalized_name`) | No duplicate concepts |
+| `prerequisite` | unique (`concept_id`, `requires_id`) | No duplicate links (M2a) |
 | `item` | (`concept_id`, `status`) | Live items for a concept |
 | `concept_state` | unique (`learner_id`, `concept_id`) | Brain reads |
 | `job` | (`status`, `created_at`) | Picking up work |

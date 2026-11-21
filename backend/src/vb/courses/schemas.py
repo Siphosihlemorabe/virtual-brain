@@ -68,3 +68,19 @@ class Segment(BaseModel):
     start_s: float | None
     end_s: float | None
     lines: list[TranscriptLine]
+
+
+class Concept(BaseModel):
+    id: uuid.UUID
+    course_id: uuid.UUID
+    name: str
+    normalized_name: str
+    summary: str
+    first_segment_id: uuid.UUID
+    task_statement_id: uuid.UUID | None  # None = outside the exam, or a course in dynamic mode (F18)
+
+
+class Prerequisite(BaseModel):
+    concept_id: uuid.UUID
+    requires_id: uuid.UUID  # "concept_id requires requires_id"
+    status: str  # proposed | verified

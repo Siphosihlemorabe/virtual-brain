@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vb.core.db import Entity, UTCDateTime
@@ -65,3 +65,28 @@ class SegmentRecord(Entity):
     end_s: Mapped[float | None] = mapped_column(Float)
     transcript: Mapped[list[dict[str, Any]]] = mapped_column(JSON)  # [{start, end, text}, ...]; never the audio
     transcriber: Mapped[str] = mapped_column(String(50))  # e.g. "import:vtt", later "faster-whisper/small"
+
+
+class ConceptRecord(Entity):
+    """An idea a lecture teaches (F4). One per course per normalised name, so concepts are reused, not duplicated."""
+
+    __tablename__ = "concept"
+    __table_args__ = (UniqueConstraint("course_id", "normalized_name", name="uq_concept_course_id_normalized_name"),)
+
+    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("course.id"))
+    name: Mapped[str] = mapped_column(String(200))  # as the lecture says it
+    normalized_name: Mapped[str] = mapped_column(String(200))  # agents.checks.normalize_name: "s3 bucket"
+    summary: Mapped[str] = mapped_column(Text)
+    first_segment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("segment.id"))  # where it was first taught
+    task_statement_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("task_statement.id"))  # null = outside
+
+
+class PrerequisiteRecord(Entity):
+    """A link: "concept requires `requires`" (F4). Never forms a cycle: checked in code before it is added."""
+
+    __tablename__ = "prerequisite"
+    __table_args__ = (UniqueConstraint("concept_id", "requires_id", name="uq_prerequisite_concept_id_requires_id"),)
+
+    concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
+    requires_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
+    status: Mapped[str] = mapped_column(String(20))  # proposed (by the model) | verified (by learner evidence)
