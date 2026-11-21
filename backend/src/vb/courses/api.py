@@ -106,5 +106,5 @@ def _store(session: Session, course_id: uuid.UUID, title: str, fmt: str, content
     # The agents prepare each segment's concepts and questions in the background (F4-F6). Queued in the same
     # transaction, so a lecture is never stored without its jobs, or the other way round.
     for segment in repository.segments_for(session, lecture.id):
-        jobs.enqueue(session, "process_segment", {"segment_id": str(segment.id)})
+        jobs.enqueue(session, "process_segment", {"segment_id": str(segment.id)}, subject=f"segment:{segment.id}")
     return lecture

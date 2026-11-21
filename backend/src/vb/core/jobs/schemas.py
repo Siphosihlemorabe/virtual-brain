@@ -15,6 +15,7 @@ class Job(BaseModel):
     id: uuid.UUID
     created_at: datetime
     kind: str
+    subject: str | None
     status: JobStatus
     payload: dict[str, Any]
     attempts: int

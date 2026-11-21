@@ -15,11 +15,33 @@ from vb.core.jobs.schemas import Job, JobLogLine
 MAX_ATTEMPTS = 3
 
 
-def enqueue(session: Session, kind: str, payload: dict[str, Any]) -> Job:
-    record = JobRecord(kind=kind, status="queued", payload=payload, attempts=0)
+def enqueue(session: Session, kind: str, payload: dict[str, Any], subject: str | None = None) -> Job:
+    record = JobRecord(kind=kind, subject=subject, status="queued", payload=payload, attempts=0)
     session.add(record)
     session.flush()
     return Job.model_validate(record)
+
+
+def job_for_subject(session: Session, subject: str) -> Job | None:
+    """The job about this subject (e.g. "segment:<id>"): the most recent one if there are several."""
+    stmt = select(JobRecord).where(JobRecord.subject == subject).order_by(JobRecord.created_at.desc()).limit(1)
+    record = session.scalars(stmt).first()
+    return Job.model_validate(record) if record else None
+
+
+def retry_failed(session: Session, job_id: uuid.UUID) -> bool:
+    """Put a failed job back in the queue with a fresh set of attempts. False if it hadn't failed.
+
+    The last error is kept until a run succeeds, so the learner can still see what went wrong.
+    """
+    stmt = (
+        update(JobRecord)
+        .where(JobRecord.id == job_id, JobRecord.status == "failed")
+        .values(status="queued", attempts=0, started_at=None, finished_at=None)
+    )
+    result: CursorResult[Any] = session.execute(stmt)  # type: ignore[assignment]
+    session.expire_all()
+    return result.rowcount == 1
 
 
 def get_job(session: Session, job_id: uuid.UUID) -> Job | None:

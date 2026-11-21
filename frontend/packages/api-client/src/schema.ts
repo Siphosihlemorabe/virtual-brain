@@ -147,6 +147,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/lectures/{lecture_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lecture Progress
+         * @description Per segment: queued, running, done or failed; questions live and dropped; the agents' log.
+         */
+        get: operations["lecture_progress_v1_lectures__lecture_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lectures/{lecture_id}/concepts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lecture Concepts
+         * @description Concepts first taught in this lecture, with their exam task and prerequisites.
+         */
+        get: operations["lecture_concepts_v1_lectures__lecture_id__concepts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/segments/{segment_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Segment
+         * @description Try a failed segment again, with a fresh set of attempts. 202: queued, the worker will pick it up.
+         */
+        post: operations["retry_segment_v1_segments__segment_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -259,6 +319,36 @@ export interface components {
             /** Segment Count */
             segment_count: number;
         };
+        /**
+         * LectureConcept
+         * @description A concept first taught in this lecture (F4), with its exam task (F18).
+         */
+        LectureConcept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Task Statement */
+            task_statement: string | null;
+            /** Live Questions */
+            live_questions: number;
+            /** Requires */
+            requires: string[];
+        };
+        /** LogLine */
+        LogLine: {
+            /** Agent */
+            agent: string;
+            /** Kind */
+            kind: string;
+            /** Message */
+            message: string;
+        };
         /** PastedLectureIn */
         PastedLectureIn: {
             /** Title */
@@ -283,6 +373,34 @@ export interface components {
             end_s: number | null;
             /** Lines */
             lines: components["schemas"]["TranscriptLine"][];
+        };
+        /**
+         * SegmentProgress
+         * @description How far the agents are with one segment. Counts only: the questions stay hidden until the quiz (M3).
+         */
+        SegmentProgress: {
+            /**
+             * Segment Id
+             * Format: uuid
+             */
+            segment_id: string;
+            /** Position */
+            position: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not queued" | "queued" | "running" | "done" | "failed";
+            /** Attempts */
+            attempts: number;
+            /** Error */
+            error: string | null;
+            /** Live */
+            live: number;
+            /** Dropped */
+            dropped: number;
+            /** Log */
+            log: components["schemas"]["LogLine"][];
         };
         /** TaskStatement */
         TaskStatement: {
@@ -556,6 +674,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Segment"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lecture_progress_v1_lectures__lecture_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentProgress"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lecture_concepts_v1_lectures__lecture_id__concepts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureConcept"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_segment_v1_segments__segment_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                segment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentProgress"];
                 };
             };
             /** @description Validation Error */

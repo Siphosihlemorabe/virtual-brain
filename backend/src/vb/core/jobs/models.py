@@ -12,9 +12,15 @@ from vb.core.db import Entity, UTCDateTime
 
 class JobRecord(Entity):
     __tablename__ = "job"
-    __table_args__ = (Index("ix_job_status_created_at", "status", "created_at"),)
+    __table_args__ = (
+        Index("ix_job_status_created_at", "status", "created_at"),
+        Index("ix_job_subject", "subject"),
+    )
 
     kind: Mapped[str] = mapped_column(String(100))  # which handler runs it, e.g. "process_segment"
+    # What the job is about, e.g. "segment:<id>", to find it without searching inside the JSON payload (whose query
+    # syntax differs between databases, rule P6). Null for jobs before M2c-2 and jobs about nothing in particular.
+    subject: Mapped[str | None] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(20))  # queued | running | done | failed
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)  # the handler's inputs
     attempts: Mapped[int] = mapped_column(Integer)  # how many times it has been started

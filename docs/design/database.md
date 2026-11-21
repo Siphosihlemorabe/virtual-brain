@@ -190,6 +190,7 @@ reading the Brain is fast; the attempts log stays the source of truth.
 | Column | Type | Notes |
 |---|---|---|
 | `kind` | String | e.g. `process_segment` |
+| `subject` | String, nullable | What the job is about, e.g. `segment:<id>`, to find a segment's job without searching JSON (added in M2c-2) |
 | `status` | String | `queued`, `running`, `done`, `failed` |
 | `payload` | JSON | Inputs |
 | `attempts` | Integer | Times started; failed for good after 3 (added in stage 0 step 4) |
@@ -233,6 +234,7 @@ runner's update can change the row, so no database-specific locking is needed (r
 | `item` | (`concept_id`, `status`) | Live items for a concept |
 | `concept_state` | unique (`learner_id`, `concept_id`) | Brain reads |
 | `job` | (`status`, `created_at`) | Picking up work |
+| `job` | (`subject`) | A segment's progress and retry (M2c-2) |
 | `job_log` | (`job_id`, `created_at`) | Showing progress, in `seq` order |
 
 ## 5. Delete my data (F16)

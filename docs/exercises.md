@@ -274,6 +274,22 @@ function and running it. (Remove them afterwards.)
   two sentences why the fix puts the system prompt in a file.
 - **Done when:** you can explain the bug to someone without looking at the code.
 
+## Slice 1, M2c-2: following the agents in the web app
+
+### Exercise 26 ★★: A "Try again" for the whole lecture
+- **Practise:** endpoints, status codes, test-first (§3.2)
+- **Look at:** `agents/api.py` (`retry_segment`), `tests/api/test_f6_progress.py`
+- **Do:** `POST /v1/lectures/{id}/retry` re-queues every failed segment of the lecture and returns how many it
+  queued. 404 for someone else's lecture; 409 if none had failed.
+- **Done when:** API tests prove all three answers.
+
+### Exercise 27 ★★: Stop polling when the tab is hidden
+- **Practise:** TanStack Query options, component tests (§3.9)
+- **Look at:** `pollEvery` and `useQuery` in `frontend/apps/web/src/agents/ProgressPanel.tsx`
+- **Do:** read TanStack Query's docs for `refetchIntervalInBackground`, decide what it should be here and why,
+  then add a counter under the log: "checked N times" (increments on each fetch). Test the text appears.
+- **Done when:** you can explain in one sentence what your choice saves, and your test passes.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

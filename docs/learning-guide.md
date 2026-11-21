@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 21 November 2026 (slice 1, M2c-1). Updated after every step.
+Last updated: 21 November 2026 (slice 1, M2c-2). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -47,6 +47,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M2a** | The plain-code half of F4, F6 and F18: concept names normalised and reused, prerequisite links that can never loop, the quote and option checks the Reviewer will run; tables `concept`, `prerequisite`, `item` | `agents/checks.py`, `courses/models.py`, `courses/repository.py`, `quiz/models.py`, migrations 0014–0017 | Graph search (cycles), text normalisation, structural typing (`Protocol`), unique constraints as a safety net |
 | **Slice 1, M2b** | The agents: importing a lecture queues one job per segment; the Planner proposes concepts and links, the Tutor writes 2–3 questions, the Reviewer checks in code and solves blind, a flagged question is fixed once and re-checked, then stored live or dropped | `agents/` (`planner.py`, `tutor.py`, `reviewer.py`, `pipeline.py`, `calls.py`, `schemas.py`), `llm/prompts/*.v1.md`, `quiz/repository.py`, `core/jobs/runner.py` (`JobContext`) | Orchestration, structured output, blind evaluation, shuffling, idempotent jobs, scripted test doubles |
 | **Slice 1, M2c-1** | Measuring the Reviewer: an evaluation set of 24 questions (12 good, 12 with planted faults), a scorer, a tool for real runs on a throwaway database; text transcripts with time ranges keep their times (F24); the claude CLI fix for multi-line prompts on Windows | `agents/evaluation.py`, `tests/eval/`, `tools/validation/run_agents.py`, `courses/transcripts.py`, `llm/claude_cli_provider.py`, `docs/evaluation/m2-reviewer.md` | Evaluation (catch rate vs false alarms), test data that proves something, command lines and shells |
+| **Slice 1, M2c-2** | Following the agents in the web app: per-segment progress ("Preparing questions…", ready, failed), the agents' log with flags marked, a lecture's concepts with their exam task and prerequisites, and **Try again** for a failed segment | `agents/api.py`, `agents/progress.py`, `core/jobs/` (`subject`, `retry_failed`), migrations 0019–0020, `frontend/apps/web/src/agents/` | Polling, read-only views, hiding answers from the client, 202 and 409 status codes |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -80,6 +81,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **CORS** | Browsers block cross-site calls unless the API allows that site | `main.py`, `tests/api/test_cors.py` |
 | **File uploads (multipart/form-data)** | A form body that carries fields and files together; FastAPI reads it with `Form()` and `UploadFile` | `courses/api.py` (`import_uploaded`), `ImportForm.tsx` |
 | **Status codes that explain** | 201 created, 404 not found (also for "not yours"), 413 too large, 422 can't process (with a readable `detail`) | `courses/api.py` |
+| **202 Accepted and 409 Conflict** | 202: "queued, it will happen soon" (the retry); 409: "not possible in the current state" (retrying a segment that didn't fail) | `agents/api.py` |
+| **Shaping what the client sees** | The API returns counts and a log, never question text or keys, so the quiz can't be spoiled from the browser | `agents/schemas.py` (`SegmentProgress`), `tests/api/test_f6_progress.py` |
 | **Ownership checks** | Every request for a course checks it belongs to the current learner; someone else's answers 404 so its existence isn't revealed | `courses/api.py` (`_own_course`) |
 
 ### 3.3 Databases
@@ -192,6 +195,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Code generation** | Types written by a script from the API, so frontend and backend can't drift apart | `packages/api-client/scripts/generate.mjs` |
 | **Component tests (RTL + jsdom)** | Render a component in a simulated browser and check what a user would see | `MeCard.test.tsx` |
 | **Forms and mutations** | `useState` holds what the user typed; `useMutation` sends it; `invalidateQueries` refreshes lists afterwards | `ImportForm.tsx`, `CoursesPanel.tsx` |
+| **Polling that stops** | `refetchInterval` asks again every 2 s only while a segment is queued or running; then it stops | `agents/ProgressPanel.tsx` (`pollEvery`) |
+| **Refreshing related data** | When a segment finishes, invalidate the concepts query so that list catches up too | `ProgressPanel.tsx` (`useEffect` + `invalidateQueries`) |
 | **Test clean-up** | Without `cleanup()` after each test, rendered components pile up and later tests find duplicates | `src/test-setup.ts` |
 
 ### 3.10 Chrome extensions
@@ -253,6 +258,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | Text with "mm:ss - mm:ss" lines keeps those times; each sentence gets its paragraph's range; titles are dropped | Treating it as plain text; spreading times across words | F24 says times are kept when the file has them; finer times would be invented | A format where titles were spoken |
 | 21 Nov | The evaluation set is written in our own words, 24 questions, each planted fault twice | Using course questions; one example per fault | Committable; one example could pass by luck | The real run shows a fault type we didn't plan for |
 | 21 Nov | The evaluation scores the Reviewer's first verdict, without the fix step | Scoring the whole pipeline | Measures the checker itself; the fix step is tested by the lecture runs | — |
+| 21 Nov | `job.subject` ("segment:<id>") to find a segment's job | Searching the JSON payload; a `job_id` column on segment | JSON queries differ between databases (P6); a generic subject works for any future job kind | — |
+| 21 Nov | Retry re-queues the same job with fresh attempts, keeping the last error until it succeeds | A new job per retry | One job per segment keeps the log in one place | — |
+| 21 Nov | Concepts are listed under the lecture that first taught them | Every lecture that mentions them | Matches `first_segment_id`; per-lecture mentions aren't stored yet | Learners want "everything this lecture covered" |
 | 21 Nov | The claude CLI gets its system prompt in a file (`--system-prompt-file`) | Removing line breaks from prompts; putting the system prompt in the user message | Keeps prompts as written; works on every platform | — |
 
 Planned but not yet decided: deployment option (A serverless / B one server / C containers), DSQL vs RDS,

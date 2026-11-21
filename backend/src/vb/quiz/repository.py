@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vb.quiz.models import ItemRecord
@@ -51,3 +51,15 @@ def items_for_segment(session: Session, segment_id: uuid.UUID) -> list[Item]:
     """Every question made from a segment, whatever its status."""
     stmt = select(ItemRecord).where(ItemRecord.segment_id == segment_id).order_by(ItemRecord.created_at)
     return [Item.model_validate(r) for r in session.scalars(stmt)]
+
+
+def live_counts_by_concept(session: Session, concept_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """How many live questions each concept has (concepts with none are left out)."""
+    if not concept_ids:
+        return {}
+    stmt = (
+        select(ItemRecord.concept_id, func.count())
+        .where(ItemRecord.concept_id.in_(concept_ids), ItemRecord.status == "live")
+        .group_by(ItemRecord.concept_id)
+    )
+    return {concept_id: count for concept_id, count in session.execute(stmt)}

@@ -2,8 +2,11 @@
 
 Deliberately loose: no length limits or ranges here. Code checks those afterwards (agents/checks.py) and says what
 was wrong, so a bad answer becomes a logged flag the Tutor can fix, not a failed model call.
+
+At the end: what the agents' API endpoints return.
 """
 
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -77,3 +80,36 @@ class BlindSolveReply(BaseModel):
     answer: Letter = Field(description="The option the quote shows is correct.")
     supported: list[Letter] = Field(description="Every option the quote shows to be correct.")
     reason: str = Field(description="One sentence, from the quote only.")
+
+
+# ---------------------------------------------------------------- what the API returns (never questions or keys)
+
+
+class LogLine(BaseModel):
+    agent: str  # Planner, Tutor, Reviewer, Orchestrator
+    kind: str  # info | flag | fix | recheck | error
+    message: str
+
+
+class SegmentProgress(BaseModel):
+    """How far the agents are with one segment. Counts only: the questions stay hidden until the quiz (M3)."""
+
+    segment_id: uuid.UUID
+    position: int
+    status: Literal["not queued", "queued", "running", "done", "failed"]  # "not queued": imported before M2c-2
+    attempts: int
+    error: str | None  # the last error, shown when it failed
+    live: int  # questions ready for the quiz
+    dropped: int  # questions the Reviewer rejected after one fix
+    log: list[LogLine]
+
+
+class LectureConcept(BaseModel):
+    """A concept first taught in this lecture (F4), with its exam task (F18)."""
+
+    id: uuid.UUID
+    name: str
+    summary: str
+    task_statement: str | None  # e.g. "2.1"; None = outside the exam outline, or a course in dynamic mode
+    live_questions: int
+    requires: list[str]  # names of the concepts it needs first (proposed or verified links)

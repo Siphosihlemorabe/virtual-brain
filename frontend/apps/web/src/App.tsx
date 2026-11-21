@@ -2,11 +2,14 @@ import type { ApiClient } from "@vb/api-client";
 import { MeCard } from "@vb/ui";
 import { useState } from "react";
 
+import { ConceptsPanel } from "./agents/ConceptsPanel";
+import { ProgressPanel } from "./agents/ProgressPanel";
 import { CoursesPanel } from "./courses/CoursesPanel";
 import { ImportForm } from "./courses/ImportForm";
 import { LecturesPanel } from "./courses/LecturesPanel";
 
-// The page: who you are, your courses, and (for the chosen course) importing and reading lectures.
+// The page: who you are, your courses, and (for the chosen course) importing and reading lectures; for the
+// chosen lecture, how its questions are coming along and the concepts it taught.
 export function App({ api }: { api: ApiClient }) {
   const [courseId, setCourseId] = useState<string | null>(null);
   const [lectureId, setLectureId] = useState<string | null>(null);
@@ -25,6 +28,12 @@ export function App({ api }: { api: ApiClient }) {
         <>
           <ImportForm api={api} courseId={courseId} onImported={(lecture) => setLectureId(lecture.id)} />
           <LecturesPanel api={api} courseId={courseId} selectedLectureId={lectureId} onSelect={setLectureId} />
+          {lectureId && (
+            <>
+              <ProgressPanel api={api} lectureId={lectureId} />
+              <ConceptsPanel api={api} lectureId={lectureId} />
+            </>
+          )}
         </>
       )}
     </main>

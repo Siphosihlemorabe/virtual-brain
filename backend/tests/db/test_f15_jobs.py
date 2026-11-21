@@ -84,3 +84,20 @@ def test_f15_log_lines_keep_their_order_even_within_one_clock_tick(session: Sess
     for n in range(30):  # far faster than the clock ticks on Windows, so many lines share a timestamp
         repository.add_log(session, job.id, "Reviewer", "info", f"line {n}")
     assert [line.message for line in repository.logs_for(session, job.id)] == [f"line {n}" for n in range(30)]
+
+
+def test_f15_a_job_can_be_found_by_what_it_is_about(session: Session) -> None:
+    job = repository.enqueue(session, "echo", {"word": "s3"}, subject="segment:abc")
+    found = repository.job_for_subject(session, "segment:abc")
+    assert found is not None and found.id == job.id and found.subject == "segment:abc"
+    assert repository.job_for_subject(session, "segment:other") is None
+
+
+def test_f15_only_a_failed_job_can_be_retried_and_it_gets_fresh_attempts(session: Session) -> None:
+    job = repository.enqueue(session, "broken", {})
+    assert repository.retry_failed(session, job.id) is False  # queued, not failed
+    run_pending(session, HANDLERS)  # fails for good after 3 tries
+    assert repository.retry_failed(session, job.id) is True
+    again = repository.get_job(session, job.id)
+    assert again is not None and (again.status, again.attempts, again.finished_at) == ("queued", 0, None)
+    assert again.error is not None  # the last error is kept until a run succeeds
