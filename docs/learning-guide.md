@@ -5,6 +5,8 @@ Last updated: 21 November 2026 (end of stage 0, step 8). Updated after every ste
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
 
+**Then practise:** `docs/exercises.md` has a hands-on task for every step, where you write similar code by hand.
+
 ---
 
 ## 1. The big picture

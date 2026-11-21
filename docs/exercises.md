@@ -1,0 +1,159 @@
+# Exercises: write it yourself
+
+Each exercise has you build something **similar** to what was built in a step, by hand, using the real code as a
+reference. Concepts are explained in `docs/learning-guide.md` (§ numbers below point there).
+
+## How to work
+
+1. **Use a practice branch** so the real code stays clean:
+   ```
+   git switch docs/rebuild-plan
+   git switch -c practice/ex-04-notes      # one branch per exercise
+   ```
+2. **Write the test first** where the exercise says so, watch it fail, then make it pass.
+3. **Type the code yourself.** Read the reference files, but don't copy-paste them. Typing builds understanding.
+4. **Run the checks** before calling it done (from `backend/`):
+   `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src tests`
+   (from `frontend/`): `npm run lint`, `npm run typecheck`, `npm test`
+5. **Ask me to review**, not to write: "review my exercise 4 on branch practice/ex-04-notes". I'll explain what's
+   good, what's wrong and why, and let you fix it.
+
+Difficulty: ★ warm-up · ★★ core · ★★★ stretch. Do them in order; later ones build on earlier ones.
+
+---
+
+## Step 1: git and moving code
+
+### Exercise 1 ★: Move a file and keep its history
+- **Practise:** branches, `git mv`, reading history (§3.8)
+- **Look at:** how step 1 used `git mv` (`git show ff6dffe --stat`)
+- **Do:** on a practice branch, create `scratch/hello.md` and commit it. Edit and commit it again. Then move it with
+  `git mv scratch/hello.md notes/hello.md` and commit.
+- **Done when:** `git log --follow notes/hello.md` shows all three commits, and `git status` reports it as
+  *renamed*, not deleted and added.
+- **Then:** delete the practice branch (`git switch docs/rebuild-plan && git branch -D practice/ex-01`).
+
+## Step 2: backend routes, settings, tests
+
+### Exercise 2 ★: A `GET /v1/version` endpoint
+- **Practise:** FastAPI routes, type hints, pytest, `TestClient` (§3.1, §3.2, §3.7)
+- **Look at:** `backend/src/vb/core/health.py`, `backend/tests/api/test_health.py`, `backend/src/vb/main.py`
+- **Do:**
+  1. Write `backend/tests/api/test_version.py` first: `GET /v1/version` returns 200 and
+     `{"version": "0.1.0", "environment": "dev"}`. Run it and watch it fail (404).
+  2. Create `backend/src/vb/core/version.py` with a router and the endpoint. Mount it in `main.py`.
+- **Done when:** your test passes, and the endpoint appears at http://localhost:8000/docs.
+- **Hint:** the environment comes from `get_settings().environment`.
+
+### Exercise 3 ★★: A setting that changes behaviour
+- **Practise:** settings from environment variables, dependency injection (§3.2, §3.4)
+- **Look at:** `backend/src/vb/core/config.py`, how `current_learner` takes `settings` with `Depends(get_settings)`
+- **Do:** add a setting `greeting: str = "Hello"` (environment variable `VB_GREETING`). Add `GET /v1/greet` that
+  returns `{"message": "<greeting>, <learner email>"}`, using `Depends(current_learner)` and `Depends(get_settings)`.
+- **Done when:** a test overrides `get_settings` with `Settings(greeting="Sawubona")` and gets
+  `"Sawubona, dev@localhost"`.
+- **Hint:** see `test_cognito_mode_says_login_is_not_available_yet` for overriding settings in a test.
+
+## Step 3: database, migrations, repository
+
+### Exercise 4 ★★: A `note` table, end to end
+- **Practise:** models, migrations, the repository pattern, test isolation (§3.3, §3.4, §3.7)
+- **Look at:** `accounts/models.py`, `schemas.py`, `repository.py`, `migrations/versions/0001_create_learner.py`,
+  `tests/db/test_accounts_repository.py`
+- **Do:** create a small `notes` module: a learner can save short text notes.
+  1. `backend/src/vb/notes/models.py`: `NoteRecord(Entity)` with `learner_id` (foreign key to `learner.id`) and
+     `text` (Text).
+  2. `schemas.py`: a frozen Pydantic `Note`.
+  3. **Write the migration by hand:** `migrations/versions/0007_create_note.py`, one `create_table` (rule P7), and
+     register the model in `migrations/env.py`.
+  4. `repository.py`: `add_note(session, learner_id, text)` and `notes_for(session, learner_id)`, newest first.
+  5. Tests in `tests/db/test_notes_repository.py`: add two notes and get them back in order; notes of another
+     learner are not returned; a note for a learner id that doesn't exist fails (IntegrityError).
+- **Done when:** `uv run alembic upgrade head` works and your tests pass.
+- **Rules to respect:** UUID and `created_at` come from `Entity`; the repository never commits.
+
+### Exercise 5 ★: An index in its own migration
+- **Practise:** indexes, one change per migration (§3.3)
+- **Look at:** `migrations/versions/0004_index_job_status.py`
+- **Do:** `0008_index_note_learner.py` creating an index on `note(learner_id, created_at)`. Add the matching
+  `Index(...)` to `NoteRecord.__table_args__`.
+- **Done when:** `alembic upgrade head` then `alembic downgrade -1` then `upgrade head` all succeed.
+
+## Step 4: background jobs
+
+### Exercise 6 ★★: A `count_words` job
+- **Practise:** handlers, the job runner, retries (§3.5)
+- **Look at:** `core/jobs/runner.py`, `tests/db/test_f15_jobs.py`
+- **Do:** write a handler `count_words(payload, log)` that logs `"<n> words"` for `payload["text"]`, and raises
+  `ValueError` if `text` is empty. Test it with `run_pending`:
+  1. A job with text "S3 stores objects" ends `done` with the log line `"3 words"`.
+  2. A job with empty text ends `failed` after 3 attempts, with your error message.
+- **Done when:** both tests pass. **Stretch:** register it in `core/jobs/handlers.py` and watch the worker run it
+  through `tools/dev.py` (enqueue one from a Python shell).
+
+## Step 5: the language-model layer
+
+### Exercise 7 ★★: A `define_term` prompt
+- **Practise:** prompt files, schemas, the fake provider, structured output (§3.6)
+- **Look at:** `llm/prompts/health_check.v1.md`, `llm/schemas.py`, `tests/db/test_llm_service.py`
+- **Do:**
+  1. `llm/prompts/define_term.v1.md`: a system line, `---`, then a user message asking for a one-sentence
+     definition of `$term` for a beginner.
+  2. A schema `Definition(term: str, definition: str)` with `extra="forbid"`.
+  3. Tests with `FakeProvider`: a valid reply comes back as a `Definition`, and one `llm_call` row is recorded; a
+     reply missing `definition` raises `LLMError` and is recorded as failed.
+- **Done when:** both tests pass. **Stretch:** with `VB_LLM_PROVIDER=claude_cli`, call it for real from a Python
+  shell and read the `llm_call` row it recorded.
+
+## Step 6: dependency injection and the unit of work
+
+### Exercise 8 ★★: `POST /v1/notes` and `GET /v1/notes`
+- **Practise:** routes with a body, `Depends`, unit of work, API tests with overrides (§3.2, §3.3)
+- **Look at:** `accounts/api.py`, `accounts/auth.py`, `tests/api/test_me.py`
+- **Do:** using your notes module: `POST /v1/notes` with body `{"text": "..."}` saves a note for the
+  **current learner**; `GET /v1/notes` lists theirs. Use a Pydantic model for the request body.
+- **Done when:** API tests (with the `get_session` override, like `test_me.py`) show: posting then listing returns
+  the note; an empty `text` is rejected with 422.
+- **Hint:** `Field(min_length=1)` on the request model gives you the 422 for free.
+
+## Step 7: frontend
+
+### Exercise 9 ★★: A `NotesCard` component
+- **Practise:** regenerating the API client, React props and hooks, TanStack Query, component tests (§3.9)
+- **Look at:** `frontend/packages/ui/src/MeCard.tsx` and `MeCard.test.tsx`
+- **Do:**
+  1. After exercise 8, run `npm run generate:api` (from `frontend/`) and look at what changed in `schema.ts`.
+  2. Create `packages/ui/src/NotesCard.tsx`: lists the learner's notes with `useQuery`; shows "No notes yet" when
+     the list is empty. Export it from `index.ts` and add it to the web page.
+  3. Tests with a fake server: shows notes; shows "No notes yet"; shows an error when the API is down.
+- **Done when:** `npm test`, `npm run typecheck` and `npm run lint` pass, and you see it at http://localhost:5173.
+- **Stretch ★★★:** add a form that posts a note with `useMutation`, then refreshes the list
+  (`queryClient.invalidateQueries({ queryKey: ["notes"] })`).
+
+### Exercise 10 ★: Tests as guard rails
+- **Practise:** why the manifest test exists (§3.10)
+- **Do:** on a practice branch, add `"tabs"` to `permissions` in `apps/extension/public/manifest.json` and run
+  `npm test`. Read the failure. Then add a `content_scripts` entry and run it again. Undo both.
+- **Done when:** you can explain, in one sentence each, what those two tests protect and why.
+
+## Step 8: processes and the dev runner
+
+### Exercise 11 ★★: A `--no-web` option for `tools/dev.py`
+- **Practise:** command-line arguments, subprocesses (§3.8)
+- **Look at:** `tools/dev.py`
+- **Do:** with Python's `argparse`, add `--no-web` (skip the web app, for when you only work on the backend) and
+  `--no-worker`. Print which services are starting.
+- **Done when:** `python tools/dev.py --no-web` starts only the API and the worker, and Ctrl+C still stops
+  everything.
+
+## Reading exercise: trace one request ★
+
+Without running anything, write down every function a `GET /v1/me` request passes through, in order, from the
+browser to the database and back. Name the file for each. Then check your answer by putting `print()` lines in each
+function and running it. (Remove them afterwards.)
+
+---
+
+## New exercises per step
+
+Every step built from now on adds its exercises here, under its own heading.

@@ -26,6 +26,9 @@ The Brain is a model of what the learner knows and how they understand it, built
 - One step per commit, after the user has reviewed it.
 - After each step, update `docs/learning-guide.md`: what was built, the concepts it teaches, and any decision with
   its alternatives. The user is learning the codebase from it.
+- After each step, add a hands-on exercise to `docs/exercises.md`: the user writes something *similar* by hand
+  (not a copy), with reference files, steps and a "done when" check. When asked to review an exercise, review and
+  explain; don't write it for them.
 
 ## Rules
 
