@@ -8,9 +8,12 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import lru_cache
+from typing import Any
 
-from sqlalchemy import DateTime, Engine, MetaData, Uuid, create_engine
+from sqlalchemy import DateTime, Dialect, Engine, MetaData, Uuid, create_engine, event
+from sqlalchemy.engine import Connection, make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from sqlalchemy.types import TypeDecorator
 
 from vb.core.config import get_settings
 
@@ -28,6 +31,32 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+class UTCDateTime(TypeDecorator[datetime]):
+    """A timestamp stored as UTC that always comes back with a time zone, on every database.
+
+    PostgreSQL keeps the time zone; SQLite doesn't, and hands back "naive" times that Python refuses to compare with
+    aware ones. This type makes every database behave the same (portability rule P12). Same column type in the
+    database, so no migration is needed.
+    """
+
+    impl = DateTime(timezone=True)
+    cache_ok = True  # safe for SQLAlchemy to cache queries that use this type
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        """Python → database."""
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            raise ValueError("naive datetime: use a time-zone-aware value such as utcnow()")
+        return value.astimezone(UTC)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        """Database → Python. A value without a time zone was stored as UTC by process_bind_param."""
+        if value is None:
+            return None
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING)
 
@@ -38,13 +67,37 @@ class Entity(Base):
     __abstract__ = True
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+def create_db_engine(url: str) -> Engine:
+    """Every engine in the app, tests and migrations is made here, so each database gets the same behaviour."""
+    # pool_pre_ping checks a pooled connection still works before using it.
+    engine = create_engine(url, pool_pre_ping=True)
+    if make_url(url).get_backend_name() == "sqlite":
+        _make_sqlite_behave(engine)
+    return engine
+
+
+def _make_sqlite_behave(engine: Engine) -> None:
+    """SQLite needs two switches to match PostgreSQL (SQLAlchemy's documented recipe for the sqlite3 driver):
+    foreign keys enforced, and transactions (including savepoints) controlled by SQLAlchemy, not the driver."""
+
+    @event.listens_for(engine, "connect")
+    def _on_connect(dbapi_connection: Any, connection_record: Any) -> None:
+        dbapi_connection.isolation_level = None  # stop the driver starting transactions on its own
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")  # SQLite ignores foreign keys unless asked
+        cursor.close()
+
+    @event.listens_for(engine, "begin")
+    def _on_begin(connection: Connection) -> None:
+        connection.exec_driver_sql("BEGIN")
 
 
 @lru_cache
 def get_engine() -> Engine:
-    # pool_pre_ping checks a pooled connection still works before using it.
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    return create_db_engine(get_settings().database_url)
 
 
 @lru_cache

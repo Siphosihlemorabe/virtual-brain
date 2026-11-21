@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 21 November 2026 (end of stage 0, step 8). Updated after every step.
+Last updated: 21 November 2026 (end of stage 0, step 9). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -42,6 +42,7 @@ learning features (import a transcript → concepts → questions checked by the
 | 6 | Dev login and one unit of work per request; `GET /v1/me` | `accounts/auth.py`, `accounts/api.py`, `core/db.py` | Dependency injection, unit of work, fail-safe configuration |
 | 7 | Frontend workspace: web app, extension, shared UI, generated API client; CORS | `frontend/`, `backend/src/vb/main.py` | TypeScript, React, TanStack Query, Vite, Tailwind, monorepos, code generation, CORS, Chrome extensions |
 | 8 | One command to run everything; worker loop; seed data | `tools/dev.py`, `core/jobs/worker.py`, `seed.py` | Processes and subprocesses, polling, idempotent seeding |
+| 9 | CI: every check on every push, on PostgreSQL **and** SQLite; API drift check; time-zone-safe timestamps | `.github/workflows/ci.yml`, `core/db.py` (`UTCDateTime`, `create_db_engine`), `tests/conftest.py` | Continuous integration, custom column types, database differences |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -90,6 +91,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Migrations (Alembic)** | Versioned, reviewable scripts that change the database shape, applied in order | `backend/migrations/versions/` |
 | **DDL vs DML** | DDL changes the *shape* (CREATE TABLE); DML changes the *data* (INSERT, UPDATE) | Rule P7 in `database.md` |
 | **Timezone-aware timestamps** | Store UTC with the timezone, never "naive" local time | `core/db.py` (`utcnow`) |
+| **Custom column types (`TypeDecorator`)** | Code that runs on the way into and out of the database for one column type; `UTCDateTime` always stores UTC and always returns a time zone | `core/db.py` |
+| **Naive vs aware datetimes** | A "naive" time has no time zone; Python refuses to compare it with an "aware" one. SQLite returns naive times, PostgreSQL aware | `core/db.py`, `tests/unit/test_utc_datetime.py` |
+| **SQLite's differences** | Foreign keys are off unless switched on; its driver manages transactions itself unless told not to | `core/db.py` (`_make_sqlite_behave`) |
 | **Optimistic claiming (compare-and-set)** | `UPDATE … WHERE status = 'queued'`: only one worker's update can succeed, no locks needed | `core/jobs/repository.py` (`claim`) |
 
 ### 3.4 Architecture and design patterns
@@ -146,6 +150,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Linter, formatter, type checker** | ruff and ESLint (mistakes), ruff format and Prettier (layout), mypy and tsc (types) | `pyproject.toml`, `frontend/eslint.config.js` |
 | **Processes and subprocesses** | A program starting other programs, reading their output, stopping their whole tree | `tools/dev.py` |
 | **Idempotent scripts** | Safe to run again and again with the same result | `seed.py` |
+| **Continuous integration (CI)** | GitHub runs every check on a fresh machine for each push; a red ✗ shows what broke | `.github/workflows/ci.yml` |
+| **CI jobs, steps, services** | Jobs run in parallel on separate machines; steps run in order; a *service* is a helper container (our PostgreSQL) | `ci.yml` |
+| **Lockfile-exact installs** | `uv sync --frozen` and `npm ci` install exactly what the lockfile says, or fail | `ci.yml` |
+| **Drift checks** | Regenerate a generated file and fail if it differs from the committed one | `ci.yml` (`api-drift`) |
 
 ### 3.9 Frontend
 
@@ -196,6 +204,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 20 Nov | CORS for the web app only | Also the extension | `host_permissions` already lets the extension call the API; stricter | — |
 | 21 Nov | Database in Docker, everything else run natively by `tools/dev.py` | Everything in Docker Compose | Claude CLI works; lighter on memory | Stage 3 (containers needed for Lambda) |
 | 17–19 Nov | Ports 5434 for our database | 5432/5433 | Two local PostgreSQL installs already use them | — |
+| 21 Nov | CI on GitHub Actions, on the fork | AWS CodeBuild, no CI | Free allowance, standard, lives next to the code | — |
+| 21 Nov | Run the backend tests on PostgreSQL **and** SQLite in CI | PostgreSQL only | Proves the portability rules (P12) instead of trusting them | — |
+| 21 Nov | `UTCDateTime` column type | Store naive UTC everywhere; SQLite-only workaround | Same behaviour on every database, no migration needed, naive times refused | — |
+| 21 Nov | One `create_db_engine` for app, tests and migrations | Each creating its own engine | Every place gets the same database behaviour (e.g. SQLite foreign keys) | — |
 
 Planned but not yet decided: deployment option (A serverless / B one server / C containers), DSQL vs RDS,
 cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
@@ -213,6 +225,9 @@ Real mistakes from this project, kept because each one is a lesson.
 | Tests and Vite failed only under memory pressure | Some failures are the environment, not the code: check memory and CPU first |
 | My first fake provider passed the prompt id as the "model name" | A hack that "works" still makes the next reader guess; fix it before moving on |
 | npm and uv installed newer major versions than the docs I had (Anthropic SDK 2.x, Vite 8, TypeScript 6) | Check the installed library's real API before writing code against it |
+| The SQLite test run failed: Alembic's config treats `%` as special, and the Windows temp path was full of `%` | Escape special characters when passing values into config files; a password with `%` would have hit it too |
+| After a restart, PostgreSQL tests failed: Docker Desktop wasn't running | Before debugging code, check the services it depends on are up |
+| The push hung: Git was waiting for a GitHub sign-in window nobody could see | Give tools a credential that works without a pop-up (a token or SSH key) |
 
 ## 6. A study order and good sources
 

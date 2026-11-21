@@ -154,6 +154,25 @@ function and running it. (Remove them afterwards.)
 
 ---
 
+## Step 9: continuous integration and database differences
+
+### Exercise 12 ★★: A CI job that proves the legacy app still runs (F17)
+- **Practise:** GitHub Actions jobs and steps (§3.8)
+- **Look at:** `.github/workflows/ci.yml` (the `backend-sqlite` job is the simplest), `legacy/README.md`
+- **Do:** add a job `legacy-smoke` that sets up Python 3.11, installs `legacy/requirements.txt` with pip, and runs
+  `python -c "import app.main"` with `working-directory: legacy`. Add a comment saying which spec feature it proves.
+- **Done when:** the file is still valid YAML (check with the command in the step 9 report), and, once pushing to
+  GitHub works again, the job shows a green ✓.
+- **Stretch:** make the job also call the legacy `/api/samples` endpoint with FastAPI's `TestClient`.
+
+### Exercise 13 ★★★: A custom column type
+- **Practise:** `TypeDecorator`, round-trip tests on SQLite (§3.3)
+- **Look at:** `UTCDateTime` in `backend/src/vb/core/db.py` and `tests/unit/test_utc_datetime.py`
+- **Do:** write `LowercaseEmail`: stores email addresses lower-cased and stripped of spaces, whatever the input.
+  Test it on an in-memory SQLite table: `"  Sipho@Example.COM "` goes in, `"sipho@example.com"` comes out.
+- **Done when:** your tests pass. Then think about (no code needed): what happens to the unique email rule if one
+  learner signs up as `A@x.com` and another as `a@x.com`, with and without your type?
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.
