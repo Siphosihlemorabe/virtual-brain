@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 22 November 2026 (slice 1, M3c). Updated after every step.
+Last updated: 22 November 2026 (slice 1, M4a). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -52,6 +52,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M3a** | The quiz (F7): "How sure are you?" before the options, options shuffled each time, feedback with the quote and "Rewatch 0:05–0:15", confident errors emphasised; every answer stored in the append-only `attempt` table | `quiz/api.py`, `quiz/models.py` (`AttemptRecord`), `quiz/repository.py`, migrations 0021–0023, `frontend/apps/web/src/quiz/QuizPanel.tsx` | Append-only logs, not leaking answers, two-step UI state, measuring time, injecting a clock |
 | **Slice 1, M3b** | "This is wrong" (F20): a report with an optional reason; the Reviewer re-checks in the background (code first, then the model with the objection as evidence); AI wrong retires the question and its answers stop counting, learner wrong shows why it stands, unclear stops it counting for you; dispute rates per prompt version; reported cases exported for the evaluation set | `agents/dispute.py`, `llm/prompts/reviewer_dispute.v1.md`, `quiz/` (`ItemReportRecord`, `AttemptExclusionRecord`, report endpoints), migrations 0024–0025, `frontend/apps/web/src/quiz/ReportBox.tsx` | Excluding without editing, untrusted input in a prompt, asynchronous outcomes, human in the loop |
 | **Slice 1, M3c** | The hand audit's tools: 5 demo lectures in our own words (Regions, VPC, databases, monitoring, support plans; 3 segments each) and `run_agents.py audit` / `audit-score`: a checklist of live questions you mark, scored against the 95% bar | `agents/audit.py`, `tests/fixtures/demo_lectures/`, `tools/validation/run_agents.py` | A person as the judge, checklists that can't be misread |
+| **Slice 1, M4a** | The Brain's formulas, all plain code: mastery (BKT, F8) with the spec's hand-checked numbers and "mastered" needing a later day; memory (FSRS, F9) with confidence-based ratings and no random fuzz; calibration gap (F10); confusions (F11); both flags act only once seen twice | `learning/bkt.py`, `learning/memory.py`, `learning/calibration.py`, `learning/confusions.py` | Bayesian updating, forgetting curves, calibration, wrapping a library |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -158,6 +159,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **One source of truth** | The answer itself says which prompt version and model made it, so nothing works it out a second time (which could disagree) | `llm/service.py` (`Completion.maker`), `agents/pipeline.py` |
 | **Untrusted text in a prompt** | The learner's objection could say "ignore your rules"; it goes in a fenced block, the prompt says never to follow instructions inside it, and code checks run first. The damage is limited anyway: a verdict only affects that learner's own question | `llm/prompts/reviewer_dispute.v1.md`, `agents/dispute.py` |
 | **Human in the loop** | A learner's report is the human checking the AI; each one is counted (a "human intervention"), per prompt version | `quiz/repository.py` (`dispute_rates`), `GET /v1/quality/disputes` |
+| **Bayesian updating (BKT)** | Start with a belief (P(L)=0.2 "knows it"), update it with each answer allowing for guesses (G) and slips (S), then allow for learning from the attempt (T) | `learning/bkt.py` (`update`) |
+| **Forgetting curves (FSRS)** | Each concept has a memory card whose "would you recall it now?" falls every day, more slowly after easy, confident recalls | `learning/memory.py` (`retrievability`) |
+| **Calibration** | How sure you feel minus how often you're right; positive means overconfident, the case fluent lectures create | `learning/calibration.py` (`gap`) |
+| **Wrapping a library** | Only one file imports `fsrs`; the rest of the app uses our functions, so a version change or a swap touches one place | `learning/memory.py` |
 | **Checks that explain** | Every AI suggestion passes a plain-code check that returns its problems in words; an empty list means it passed | `agents/checks.py` |
 | **Blind evaluation** | The checker never sees the answer it is checking; agreement then means something | `agents/reviewer.py` (`_blind_solve`), `llm/prompts/reviewer_blind.v1.md` |
 | **Evaluating a checker** | Plant known faults among good items; measure how many faults it catches (misses reach learners) and how many good items it flags (false alarms waste work). Improving one often worsens the other | `agents/evaluation.py`, `tests/eval/reviewer_cases.json` |
@@ -277,6 +282,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | `complete()` returns the prompt version and model it used (`Completion`) | Working the version out again where it is stored (`made_by`) | A new prompt file appearing mid-run could make the two disagree (found in review) | — |
 | 21 Nov | Prompt pins are checked at startup | Ignoring unknown pins | A typo silently compared v2 with itself (found in review) | — |
 | 22 Nov | M2 closed without a natural flag on a real lecture | Running more lectures until one flags | 4 lectures, 12 questions, 0 flags; the fix loop is proven by tests and the evaluation set; the M3 audit looks again | The audit finds bad live questions |
+| 22 Nov | FSRS fuzzing off, and a fixed card id | The package defaults (random fuzz, a clock-based id) | The Brain is rebuilt from the attempts log, and a rebuild must give the same result | — |
+| 22 Nov | "Later calendar day" uses UTC days | The learner's local time zone | No time zone is stored yet; UTC is consistent | Learners near midnight UTC see odd results; add a time zone with accounts (stage 3) |
+| 22 Nov | The overconfidence flag must be seen on two checks **in a row**; one normal check resets it | Counting every time it was ever flagged | An old spell of overconfidence shouldn't keep a concept flagged after it has recovered | — |
+| 22 Nov | Confidence → rating: ≤ 0.25 Hard, ≤ 0.6 Good, else Easy (wrong → Again) | Ignoring confidence | Spec F9; a confident right answer means stronger memory | Refit with data |
 | 22 Nov | The audit is marked by a person; the tool only writes and scores the checklist | Letting the model grade its own questions | AI grading AI hides the mistakes we're looking for | — |
 | 22 Nov | Audit lectures are our own, not the course's | Auditing DataCamp lectures | Reading answers spoils them; the M7 learning test needs questions never seen | — |
 | 22 Nov | Both boxes ticked is an error; the bar only passes once every question is marked | Counting whatever is marked | A slip can't pass as correct; 100% of 3 marked isn't an audit of 20 | — |

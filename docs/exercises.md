@@ -359,6 +359,23 @@ function and running it. (Remove them afterwards.)
   it's the weakness seen in M2c). Tests first, including that it still counts as correct for the bar.
 - **Done when:** your tests pass and the old ones still do.
 
+## Slice 1, M4a: the Brain's formulas
+
+### Exercise 36 ★: BKT by hand
+- **Practise:** Bayesian updating (§3.6)
+- **Look at:** `backend/src/vb/learning/bkt.py`, `tests/unit/test_f8_mastery.py`
+- **Do:** on paper, start at P(L)=0.2 and apply: right, wrong, right. Write each step's two numbers (after the
+  evidence, after the learning step). Then add your sequence as a test.
+- **Done when:** your hand numbers match the test to 4 decimal places, and you can say why a wrong answer after
+  a right one doesn't fall back to 0.2.
+
+### Exercise 37 ★★: How fast do you forget?
+- **Practise:** reading a library through its wrapper (§3.6)
+- **Look at:** `learning/memory.py`, `tests/unit/test_f9_memory.py`
+- **Do:** a small script that prints retrievability for days 0–30 after one Good review, and after Good then
+  another Good on day 3. Plot or eyeball the two curves.
+- **Done when:** you can explain in two sentences why the second review flattens the curve (the spacing effect).
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.
