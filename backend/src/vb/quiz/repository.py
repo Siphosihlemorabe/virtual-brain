@@ -1,6 +1,7 @@
 """The only code that reads or writes the quiz tables (rule P2). Functions never commit."""
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from vb.core.db import utcnow
 from vb.quiz.models import AttemptExclusionRecord, AttemptRecord, ItemRecord, ItemReportRecord
-from vb.quiz.schemas import Attempt, DisputeRate, Item, ItemReport
+from vb.quiz.schemas import Attempt, ConceptAttempt, DisputeRate, Item, ItemReport
 
 
 def create_item(
@@ -98,6 +99,7 @@ def record_attempt(
     correct: bool,
     confidence: float,
     seconds_taken: float,
+    answered_at: datetime | None = None,  # now, unless given (tests and imports use an injected clock)
 ) -> Attempt:
     """Add an answer to the attempts log. There is deliberately no function to change or delete one."""
     record = AttemptRecord(
@@ -107,7 +109,7 @@ def record_attempt(
         correct=correct,
         confidence=confidence,
         seconds_taken=seconds_taken,
-        answered_at=utcnow(),
+        answered_at=answered_at or utcnow(),
     )
     session.add(record)
     session.flush()
@@ -210,3 +212,21 @@ def dispute_rates(session: Session, item_ids: list[uuid.UUID]) -> list[DisputeRa
 def reports_with_outcome(session: Session, outcome: str) -> list[ItemReport]:
     stmt = select(ItemReportRecord).where(ItemReportRecord.outcome == outcome).order_by(ItemReportRecord.resolved_at)
     return [ItemReport.model_validate(r) for r in session.scalars(stmt)]
+
+
+def attempts_for_concept(session: Session, learner_id: uuid.UUID, concept_id: uuid.UUID) -> list[ConceptAttempt]:
+    """A learner's answers about one concept, oldest first, each with what the Brain needs from its question."""
+    stmt = (
+        select(AttemptRecord, ItemRecord.key_index, ItemRecord.distractor_concepts)
+        .join(ItemRecord, ItemRecord.id == AttemptRecord.item_id)
+        .where(AttemptRecord.learner_id == learner_id, ItemRecord.concept_id == concept_id)
+        .order_by(AttemptRecord.answered_at, AttemptRecord.created_at)
+    )
+    return [
+        ConceptAttempt(
+            attempt=Attempt.model_validate(record),
+            key_index=key_index,
+            distractor_concepts=[uuid.UUID(c) if c else None for c in distractor_concepts],
+        )
+        for record, key_index, distractor_concepts in session.execute(stmt)
+    ]

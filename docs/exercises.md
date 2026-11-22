@@ -376,6 +376,16 @@ function and running it. (Remove them afterwards.)
   another Good on day 3. Plot or eyeball the two curves.
 - **Done when:** you can explain in two sentences why the second review flattens the curve (the spacing effect).
 
+## Slice 1, M4b: the Brain, stored
+
+### Exercise 38 ★★: Replay by hand
+- **Practise:** derived data and replay (§3.4)
+- **Look at:** `learning/brain.py` (`rebuild_concept`), `tests/db/test_f8_f11_brain.py` (`World`)
+- **Do:** write a test with four answers to one concept over three days (right Sure, wrong Sure, right Fairly
+  sure, right Sure). Before running it, write down what you expect for `p_mastery` (use exercise 36),
+  `mastered`, `recent` and `overconfident_seen`. Then check.
+- **Done when:** the test passes with your hand-worked values, and you can explain each one.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

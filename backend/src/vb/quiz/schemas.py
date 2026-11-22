@@ -111,3 +111,13 @@ class DisputeRate(BaseModel):
     unclear: int
     pending: int
     dispute_rate: float  # reports / questions
+
+
+class ConceptAttempt(BaseModel):
+    """An answer with the parts of its question the Brain needs (M4): the key and each option's concept."""
+
+    model_config = ConfigDict(frozen=True)
+
+    attempt: Attempt
+    key_index: int
+    distractor_concepts: list[uuid.UUID | None]

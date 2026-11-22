@@ -5,6 +5,7 @@ from alembic import context
 import vb.accounts.models  # noqa: F401  (registers the tables on Base.metadata)
 import vb.core.jobs.models  # noqa: F401
 import vb.courses.models  # noqa: F401
+import vb.learning.models  # noqa: F401
 import vb.llm.models  # noqa: F401
 import vb.quiz.models  # noqa: F401
 from vb.core.config import get_settings

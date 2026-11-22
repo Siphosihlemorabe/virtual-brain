@@ -16,8 +16,10 @@ from vb.agents.reviewer import LETTERS
 from vb.agents.schemas import DisputeReply
 from vb.agents.tutor import plain_lines
 from vb.core.config import get_settings
+from vb.core.db import utcnow
 from vb.core.jobs.runner import Handler, JobContext
 from vb.courses.repository import get_segment
+from vb.learning.brain import rebuild_concept
 from vb.llm.provider import LLMProvider
 from vb.llm.service import provider_from_settings
 from vb.quiz import repository as quiz
@@ -75,6 +77,8 @@ def review_report(ctx: JobContext, provider: LLMProvider, report_id: uuid.UUID) 
         excluded = quiz.exclude_attempts(ctx.session, report.learner_id, item.id, EXCLUDE[verdict], report.id)
         ctx.log(AGENT, "info", f"{excluded} answer(s) no longer count for the Brain")
     quiz.resolve_report(ctx.session, report.id, verdict, note)
+    if verdict in EXCLUDE:  # answers stopped counting: the Brain forgets what it learned from them
+        rebuild_concept(ctx.session, report.learner_id, item.concept_id, now=utcnow())
 
 
 def evaluation_cases(session: Session) -> list[dict[str, Any]]:

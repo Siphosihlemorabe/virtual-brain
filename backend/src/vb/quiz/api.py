@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
-from vb.core.db import get_session
+from vb.core.db import get_session, utcnow
 from vb.core.jobs import repository as jobs
 from vb.courses import repository as courses
+from vb.learning.brain import rebuild_concept
 from vb.quiz import repository
 from vb.quiz.schemas import (
     CONFIDENCE_VALUE,
@@ -72,6 +73,7 @@ def answer(item_id: uuid.UUID, body: AnswerIn, session: SessionDep, learner: Lea
         confidence=CONFIDENCE_VALUE[body.confidence],
         seconds_taken=body.seconds_taken,
     )
+    rebuild_concept(session, learner.id, item.concept_id, now=utcnow())  # the Brain learns from it (F8-F11)
     return AnswerResult(
         correct=correct,
         confident_error=not correct and body.confidence == "sure",

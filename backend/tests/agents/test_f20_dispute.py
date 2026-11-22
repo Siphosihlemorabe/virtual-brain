@@ -147,3 +147,16 @@ def test_f20_an_ai_wrong_case_is_kept_for_the_evaluation_set(
     assert case["question"]["question"] == item.question and case["question"]["key_index"] == 0
     assert case["objection"] == "I think the customer secures the hardware."
     assert case["reviewer_note"] == "Not supported." and case["transcript_lines"]  # everything needed to replay it
+
+
+def test_f20_when_answers_stop_counting_the_brain_is_rebuilt_without_them(
+    session: Session, ctx: JobContext, new_segment: NewSegment
+) -> None:
+    from vb.learning.brain import rebuild_concept
+    from vb.learning.repository import states_for
+
+    item, learner_id, report_id = reported(session, new_segment)
+    rebuild_concept(session, learner_id, item.concept_id, now=item.created_at)
+    assert len(states_for(session, learner_id)) == 1  # the two answers were counted
+    review_report(ctx, verdict("ai_wrong"), report_id)
+    assert states_for(session, learner_id) == []  # ...and no longer are

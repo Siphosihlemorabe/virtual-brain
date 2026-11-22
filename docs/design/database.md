@@ -169,7 +169,7 @@ reading the Brain is fast; the attempts log stays the source of truth.
 |---|---|---|
 | `learner_id`, `concept_id` | Uuid; **unique together** | |
 | `p_mastery` | Float | BKT (F8) |
-| `fsrs_card` | JSON | From `Card.to_json()` (F9) |
+| `fsrs_card` | JSON | From `Card.to_dict()` (F9; `learning/memory.py` `card_to_dict`) |
 | `first_attempt_at`, `last_correct_on_later_day_at` | DateTime, nullable | For "mastered" (D4) |
 | `recent` | JSON | Last 10 `{confidence, correct}` pairs, for calibration (F10) |
 | `overconfident_seen` | Integer | Counts toward the "seen twice" rule |

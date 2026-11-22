@@ -5,8 +5,22 @@ random changes to intervals) is off: the Brain is rebuilt from the attempts log 
 """
 
 from datetime import datetime
+from typing import Any
 
 from fsrs import Card, Rating, Scheduler
+
+__all__ = [
+    "Card",
+    "Rating",
+    "card_from_dict",
+    "card_from_json",
+    "card_to_dict",
+    "card_to_json",
+    "new_card",
+    "rating_for",
+    "retrievability",
+    "review",
+]
 
 _SCHEDULER = Scheduler(enable_fuzzing=False)
 _CARD_ID = 1  # FSRS makes an id from the clock; a fixed one keeps rebuilt cards identical
@@ -43,3 +57,12 @@ def card_to_json(card: Card) -> str:
 
 def card_from_json(text: str) -> Card:
     return Card.from_json(text)
+
+
+def card_to_dict(card: Card) -> dict[str, Any]:
+    """For storing in a JSON column (concept_state.fsrs_card)."""
+    return dict(card.to_dict())
+
+
+def card_from_dict(data: dict[str, Any]) -> Card:
+    return Card.from_dict(data)  # type: ignore[arg-type]

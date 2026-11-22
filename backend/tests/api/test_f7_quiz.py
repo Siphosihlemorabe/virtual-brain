@@ -167,3 +167,12 @@ def test_f7_another_learners_questions_are_not_found(client: TestClient, session
     assert answer(client, item_id, chosen=0).status_code == 404
     assert answer(client, str(uuid.uuid4()), chosen=0).status_code == 404
     assert attempts_for_item(session, uuid.UUID(item_id)) == []
+
+
+def test_f8_answering_updates_the_brain_for_that_concept(client: TestClient, session: Session, me: uuid.UUID) -> None:
+    from vb.learning.repository import states_for
+
+    _, item_id = make_item(session, me)
+    answer(client, item_id, chosen=0)
+    [state] = states_for(session, me)
+    assert state.p_mastery == pytest.approx(0.5573, abs=1e-4)  # one right answer from the start (F8)
