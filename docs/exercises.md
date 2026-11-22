@@ -412,6 +412,23 @@ function and running it. (Remove them afterwards.)
   against `ConceptState.mastered`, then show it on the page with a component test.
 - **Done when:** both tests pass and the number shows in the browser.
 
+## Slice 1, M5c: the 3D brain
+
+### Exercise 42 ★★: Lobes per lecture
+- **Practise:** pure layout functions, test-first (§3.9)
+- **Look at:** `layout` in `frontend/apps/web/src/brain/encoding.ts` and its test
+- **Do:** design §10 wants a lobe (cluster) per lecture. Write `layoutByGroup(groups: number[])` that places
+  each group's concepts around its own centre, still inside the brain shape and still deterministic. You'll need
+  each concept's lecture in the API too: add it to `BrainNode` first.
+- **Done when:** tests show concepts of one lecture closer to each other than to other lectures', and it stays
+  inside the ellipsoid.
+
+### Exercise 43 ★: Run the manual checklist
+- **Practise:** checking what tests can't see
+- **Look at:** `docs/testing/manual-checklist.md` (M5c)
+- **Do:** answer a few questions on a demo lecture, then work through every line of the M5c checklist.
+- **Done when:** every box is ticked, or you've written down what didn't match.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 22 November 2026 (slice 1, M5b). Updated after every step.
+Last updated: 22 November 2026 (slice 1, M5c). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -56,6 +56,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M4b** | The Brain is stored and kept current: `concept_state` (mastery, memory card, recent answers, overconfidence count) and `confusion`, rebuilt by replaying a concept's answers that still count; every answer and every report verdict rebuilds that concept | `learning/brain.py` (`rebuild_concept`), `learning/models.py`, `learning/repository.py`, `learning/schemas.py`, migrations 0026–0027, `quiz/api.py`, `agents/dispute.py` | Derived data, event replay, injecting time, module boundaries |
 | **Slice 1, M5a** | Spaced reviews (F12): the concepts whose memory card is due, ordered confident errors → overconfident → lowest recall, confused pairs side by side, never the same concept twice in a row, and a different question from last time; shown in the web app with the same quiz screen | `learning/queue.py`, `learning/reviews.py`, `learning/api.py`, `quiz/questions.py`, `frontend/apps/web/src/quiz/QuizPanel.tsx` (review mode) | Spacing, interleaving, sorting by several keys, one screen for two jobs |
 | **Slice 1, M5b** | The Brain page's plain list (F13): "Learned" (mean mastery) and "Would recall today" (mean recall), Due now, Overconfident, Often confused, Ready to learn next; one endpoint also carries every concept's numbers and links for the 3D view | `learning/summary.py`, `learning/schemas.py` (`BrainSummary`), `GET /v1/courses/{id}/brain`, `frontend/apps/web/src/brain/BrainPanel.tsx` | Open learner models, the knowledge-space fringe, one source for every number |
+| **Slice 1, M5c** | The 3D brain (F14): every visual is a number (colour = mastery, glow = recall today, pulse = due, amber ring = overconfident, solid/dashed lines = prerequisites/confusions); procedural brain outline; click or the concept buttons show the same facts as the list; no motion with reduced motion; lazy-loaded; works without WebGL | `frontend/apps/web/src/brain/encoding.ts` (all the meaning), `scene.ts` (three.js drawing), `Brain3D.tsx`, `docs/testing/manual-checklist.md` | Encoding data visually, testing mappings not pixels, code splitting, accessibility, graceful fallback |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -223,6 +224,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Forms and mutations** | `useState` holds what the user typed; `useMutation` sends it; `invalidateQueries` refreshes lists afterwards | `ImportForm.tsx`, `CoursesPanel.tsx` |
 | **Two-step UI state** | `confidence === null` shows the confidence buttons; once chosen, the options appear and the choice can't be changed | `quiz/QuizPanel.tsx` |
 | **Injecting a clock** | The component takes `now()` as a prop (real clock by default), so a test can say "shown at 1 s, answered at 8.5 s" without faking the browser's clock for React too | `QuizPanel.tsx`, `QuizPanel.test.tsx` |
+| **Meaning separate from drawing** | `encoding.ts` decides what every colour, glow and line means (pure, tested); `scene.ts` only draws it with three.js. A test of pixels would be fragile; a test of meaning is exact | `brain/encoding.ts`, `brain/encoding.test.ts` |
+| **Code splitting (`lazy`)** | `lazy(() => import("./Brain3D"))` puts three.js in its own file, downloaded only when the 3D view is shown | `brain/BrainPanel.tsx` |
+| **Graceful fallback** | If WebGL fails, catch it and show the list and buttons; the 3D view is optional by design | `brain/Brain3D.tsx` |
 | **Polling that stops** | `refetchInterval` asks again every 2 s only while a segment is queued or running; then it stops | `agents/ProgressPanel.tsx` (`pollEvery`) |
 | **Refreshing related data** | When a segment finishes, invalidate the concepts query so that list catches up too | `ProgressPanel.tsx` (`useEffect` + `invalidateQueries`) |
 | **Test clean-up** | Without `cleanup()` after each test, rendered components pile up and later tests find duplicates | `src/test-setup.ts` |
@@ -290,6 +294,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | `complete()` returns the prompt version and model it used (`Completion`) | Working the version out again where it is stored (`made_by`) | A new prompt file appearing mid-run could make the two disagree (found in review) | — |
 | 21 Nov | Prompt pins are checked at startup | Ignoring unknown pins | A typo silently compared v2 with itself (found in review) | — |
 | 22 Nov | M2 closed without a natural flag on a real lecture | Running more lectures until one flags | 4 lectures, 12 questions, 0 flags; the fix loop is proven by tests and the evaluation set; the M3 audit looks again | The audit finds bad live questions |
+| 22 Nov | three.js from npm, lazy-loaded | The hackathon's bundled `three.min.js` | Typed, versioned with the lockfile, and kept out of the main bundle (544 kB chunk vs 281 kB page) | — |
+| 22 Nov | Nodes placed by a Fibonacci sphere inside an ellipsoid with a fissure | A force layout; a 3D brain model | Deterministic (no reshuffle on refresh), no licence questions, cheap | Clusters by lecture are wanted (design §10 lobes) |
+| 22 Nov | Every concept is also a button under the canvas | Only clicking in 3D | Keyboard and screen-reader access, and a way in when WebGL is missing | — |
 | 22 Nov | "Learned" and "Would recall today" average only concepts met (answered); none met shows a sentence, not 0% | Averaging over every concept | Unmet concepts have no evidence; 0% would claim something false | — |
 | 22 Nov | "Ready to learn next" only lists concepts that have prerequisites, all mastered | Also every unmastered concept without prerequisites | Otherwise nearly everything is "ready" and the list stops guiding | Courses where most concepts have no links |
 | 22 Nov | Every 3D node is the same size | Size by "how much of the lecture teaches it" (design §10) | Time per concept isn't stored (the Planner's cited lines aren't kept); a size from nothing would be decoration (research §6) | Store cited lines per concept |

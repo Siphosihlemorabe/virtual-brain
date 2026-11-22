@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ApiClient, BrainSummary } from "@vb/api-client";
 import { Card } from "@vb/ui";
+import { lazy, Suspense } from "react";
+
+// Loaded only when there is something to draw: three.js is large, and the list works without it.
+const Brain3D = lazy(() => import("./Brain3D"));
 
 // The Brain page's plain list (F13): two honest numbers and what to do next. It does the work; the 3D view (F14)
 // only makes the same numbers visible.
@@ -36,6 +40,13 @@ export function BrainPanel({ api, courseId }: { api: ApiClient; courseId: string
         )}
         {b.ready_next.length > 0 && <li>Ready to learn next: {b.ready_next.map((c) => c.name).join(", ")}</li>}
       </ul>
+      {b.concepts.length > 0 && (
+        <Suspense fallback={<p className="mt-3 text-sm text-slate-500">Loading the 3D view…</p>}>
+          <div className="mt-3">
+            <Brain3D summary={b} />
+          </div>
+        </Suspense>
+      )}
     </Card>
   );
 }
