@@ -54,3 +54,26 @@ class AttemptRecord(Entity):
     confidence: Mapped[float] = mapped_column(Float)  # 0.25, 0.6 or 0.9, chosen before the options were shown (D5)
     seconds_taken: Mapped[float] = mapped_column(Float)  # from the options appearing to the answer
     answered_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ItemReportRecord(Entity):
+    """A learner's "This question is wrong" (F20), and the Reviewer's verdict on it."""
+
+    __tablename__ = "item_report"
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("item.id"))
+    learner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("learner.id"))
+    reason: Mapped[str | None] = mapped_column(Text)  # the learner's words, optional
+    outcome: Mapped[str] = mapped_column(String(20))  # pending | ai_wrong | learner_wrong | unclear
+    reviewer_note: Mapped[str | None] = mapped_column(Text)  # why, in one sentence, shown to the learner
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class AttemptExclusionRecord(Entity):
+    """How F20 takes an answer out of the Brain without editing the attempts log: a separate row says "skip it"."""
+
+    __tablename__ = "attempt_exclusion"
+
+    attempt_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("attempt.id"), unique=True)
+    reason: Mapped[str] = mapped_column(String(20))  # ai_wrong | disputed_unclear
+    report_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("item_report.id"))

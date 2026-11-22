@@ -7,8 +7,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vb.core.db import utcnow
-from vb.quiz.models import AttemptRecord, ItemRecord
-from vb.quiz.schemas import Attempt, Item
+from vb.quiz.models import AttemptExclusionRecord, AttemptRecord, ItemRecord, ItemReportRecord
+from vb.quiz.schemas import Attempt, DisputeRate, Item, ItemReport
 
 
 def create_item(
@@ -71,6 +71,13 @@ def get_item(session: Session, item_id: uuid.UUID) -> Item | None:
     return Item.model_validate(record) if record else None
 
 
+def item_ids_for_segments(session: Session, segment_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Every question made from these segments, whatever its status."""
+    if not segment_ids:
+        return []
+    return list(session.scalars(select(ItemRecord.id).where(ItemRecord.segment_id.in_(segment_ids))))
+
+
 def live_items_for_segments(session: Session, segment_ids: list[uuid.UUID]) -> list[Item]:
     """The questions ready for the quiz, from these segments, grouped by segment in the order given."""
     if not segment_ids:
@@ -110,3 +117,96 @@ def record_attempt(
 def attempts_for_item(session: Session, item_id: uuid.UUID) -> list[Attempt]:
     stmt = select(AttemptRecord).where(AttemptRecord.item_id == item_id).order_by(AttemptRecord.answered_at)
     return [Attempt.model_validate(r) for r in session.scalars(stmt)]
+
+
+# ---------------------------------------------------------------- reports (F20)
+
+
+def create_report(session: Session, item_id: uuid.UUID, learner_id: uuid.UUID, reason: str | None) -> ItemReport:
+    record = ItemReportRecord(item_id=item_id, learner_id=learner_id, reason=reason, outcome="pending")
+    session.add(record)
+    session.flush()
+    return ItemReport.model_validate(record)
+
+
+def get_report(session: Session, report_id: uuid.UUID) -> ItemReport | None:
+    record = session.get(ItemReportRecord, report_id)
+    return ItemReport.model_validate(record) if record else None
+
+
+def resolve_report(session: Session, report_id: uuid.UUID, outcome: str, note: str) -> None:
+    """Record the Reviewer's verdict. Only a pending report changes, so a verdict is never overwritten."""
+    record = session.get(ItemReportRecord, report_id)
+    if record is not None and record.outcome == "pending":
+        record.outcome, record.reviewer_note, record.resolved_at = outcome, note, utcnow()
+        session.flush()
+
+
+def retire_item(session: Session, item_id: uuid.UUID) -> None:
+    """Take a question out of use (AI wrong). Never deleted: its history stays."""
+    record = session.get(ItemRecord, item_id)
+    if record is not None:
+        record.status = "retired"
+        session.flush()
+
+
+def exclude_attempts(
+    session: Session, learner_id: uuid.UUID, item_id: uuid.UUID, reason: str, report_id: uuid.UUID
+) -> int:
+    """Mark a learner's answers to a question as not counting for the Brain. The attempts stay as they were."""
+    already = select(AttemptExclusionRecord.attempt_id)
+    stmt = select(AttemptRecord.id).where(
+        AttemptRecord.learner_id == learner_id, AttemptRecord.item_id == item_id, AttemptRecord.id.not_in(already)
+    )
+    attempt_ids = list(session.scalars(stmt))
+    session.add_all(AttemptExclusionRecord(attempt_id=a, reason=reason, report_id=report_id) for a in attempt_ids)
+    session.flush()
+    return len(attempt_ids)
+
+
+def excluded_attempt_ids(session: Session, learner_id: uuid.UUID) -> dict[uuid.UUID, str]:
+    """attempt id -> why it doesn't count, for this learner. The Brain (M4) leaves these out."""
+    stmt = (
+        select(AttemptExclusionRecord.attempt_id, AttemptExclusionRecord.reason)
+        .join(AttemptRecord, AttemptRecord.id == AttemptExclusionRecord.attempt_id)
+        .where(AttemptRecord.learner_id == learner_id)
+    )
+    return {attempt_id: reason for attempt_id, reason in session.execute(stmt)}
+
+
+def reported_item_ids(session: Session, learner_id: uuid.UUID, outcomes: tuple[str, ...]) -> set[uuid.UUID]:
+    """Questions this learner reported, with one of these outcomes (e.g. still pending, or unclear)."""
+    stmt = select(ItemReportRecord.item_id).where(
+        ItemReportRecord.learner_id == learner_id, ItemReportRecord.outcome.in_(outcomes)
+    )
+    return set(session.scalars(stmt))
+
+
+def dispute_rates(session: Session, item_ids: list[uuid.UUID]) -> list[DisputeRate]:
+    """Reports per prompt version, over these questions (a learner's own)."""
+    if not item_ids:
+        return []
+    stmt = select(ItemRecord.id, ItemRecord.prompt_version).where(ItemRecord.id.in_(item_ids))
+    versions: dict[uuid.UUID, str] = {item_id: version for item_id, version in session.execute(stmt)}
+    outcomes = session.execute(
+        select(ItemReportRecord.item_id, ItemReportRecord.outcome).where(ItemReportRecord.item_id.in_(item_ids))
+    )
+    counts: dict[str, dict[str, int]] = {}
+    for version in versions.values():
+        counts.setdefault(
+            version, {"questions": 0, "reports": 0, "ai_wrong": 0, "learner_wrong": 0, "unclear": 0, "pending": 0}
+        )
+        counts[version]["questions"] += 1
+    for item_id, outcome in outcomes:
+        row = counts[versions[item_id]]
+        row["reports"] += 1
+        row[outcome] += 1
+    return [
+        DisputeRate(prompt_version=v, dispute_rate=round(c["reports"] / c["questions"], 3), **c)
+        for v, c in sorted(counts.items())
+    ]
+
+
+def reports_with_outcome(session: Session, outcome: str) -> list[ItemReport]:
+    stmt = select(ItemReportRecord).where(ItemReportRecord.outcome == outcome).order_by(ItemReportRecord.resolved_at)
+    return [ItemReport.model_validate(r) for r in session.scalars(stmt)]

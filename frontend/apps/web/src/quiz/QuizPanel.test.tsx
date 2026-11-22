@@ -38,6 +38,11 @@ function fakeServer(answer: AnswerResult) {
   const posted: { url: string; body: unknown }[] = [];
   const fetchImpl: typeof fetch = async (input) => {
     const request = input as Request;
+    const path = new URL(request.url).pathname;
+    if (path.endsWith("/reports") || path.startsWith("/v1/reports/")) {
+      const pending = { id: "rep-1", item_id: "item-1", learner_id: "me", reason: null, outcome: "pending" };
+      return new Response(JSON.stringify({ ...pending, reviewer_note: null, resolved_at: null }), { status: 202 });
+    }
     if (request.method === "POST") {
       posted.push({ url: new URL(request.url).pathname, body: await request.json() });
       return new Response(JSON.stringify(answer), { status: 201 });
@@ -102,5 +107,17 @@ describe("QuizPanel (F7)", () => {
 
     const banner = await screen.findByRole("alert");
     expect(banner).toHaveTextContent("You were sure, but the answer is AWS.");
+  });
+
+  it("lets you report a question before answering, then move on", async () => {
+    renderQuiz(result({}));
+    expect(await screen.findByText(QUESTIONS[0]!.question)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "This is wrong" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send to the Reviewer" }));
+
+    expect(await screen.findByText(/The Reviewer is checking it/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sure" })).toBeNull(); // no answer to a disputed question
+    fireEvent.click(screen.getByRole("button", { name: "Next question" }));
+    expect(await screen.findByText(QUESTIONS[1]!.question)).toBeInTheDocument();
   });
 });

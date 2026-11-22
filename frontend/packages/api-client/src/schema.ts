@@ -250,6 +250,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{item_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Item
+         * @description Report a wrong question (F20). 202: recorded; the Reviewer checks it in the background (read it later).
+         */
+        post: operations["report_item_v1_items__item_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_v1_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quality/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dispute Rates
+         * @description How often your questions were reported, per prompt version (F20 quality tracking).
+         */
+        get: operations["dispute_rates_v1_quality_disputes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -328,6 +385,28 @@ export interface components {
             /** Exam Code */
             exam_code?: string | null;
         };
+        /**
+         * DisputeRate
+         * @description How often one prompt version's questions are reported, and how reports ended (F20 quality tracking).
+         */
+        DisputeRate: {
+            /** Prompt Version */
+            prompt_version: string;
+            /** Questions */
+            questions: number;
+            /** Reports */
+            reports: number;
+            /** Ai Wrong */
+            ai_wrong: number;
+            /** Learner Wrong */
+            learner_wrong: number;
+            /** Unclear */
+            unclear: number;
+            /** Pending */
+            pending: number;
+            /** Dispute Rate */
+            dispute_rate: number;
+        };
         /** ExamDomain */
         ExamDomain: {
             /** Code */
@@ -354,6 +433,38 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * ItemReport
+         * @description A report and, once the Reviewer has checked it, its outcome (F20).
+         */
+        ItemReport: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Learner Id
+             * Format: uuid
+             */
+            learner_id: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pending" | "ai_wrong" | "learner_wrong" | "unclear";
+            /** Reviewer Note */
+            reviewer_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
         };
         /** Learner */
         Learner: {
@@ -456,6 +567,11 @@ export interface components {
             question: string;
             /** Options */
             options: components["schemas"]["QuizOption"][];
+        };
+        /** ReportIn */
+        ReportIn: {
+            /** Reason */
+            reason?: string | null;
         };
         /** Segment */
         Segment: {
@@ -941,6 +1057,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_item_v1_items__item_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_v1_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dispute_rates_v1_quality_disputes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeRate"][];
                 };
             };
         };

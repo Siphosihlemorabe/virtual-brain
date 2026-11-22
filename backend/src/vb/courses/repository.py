@@ -181,6 +181,17 @@ def get_segment(session: Session, segment_id: uuid.UUID) -> tuple[Course, Segmen
     return _course(session, course), _segment(record)
 
 
+def segment_ids_for_learner(session: Session, learner_id: uuid.UUID) -> list[uuid.UUID]:
+    """Every segment of every course this learner has."""
+    stmt = (
+        select(SegmentRecord.id)
+        .join(LectureRecord, SegmentRecord.lecture_id == LectureRecord.id)
+        .join(CourseRecord, LectureRecord.course_id == CourseRecord.id)
+        .where(CourseRecord.learner_id == learner_id)
+    )
+    return list(session.scalars(stmt))
+
+
 def segments_for(session: Session, lecture_id: uuid.UUID) -> list[Segment]:
     stmt = select(SegmentRecord).where(SegmentRecord.lecture_id == lecture_id).order_by(SegmentRecord.position)
     return [_segment(r) for r in session.scalars(stmt)]

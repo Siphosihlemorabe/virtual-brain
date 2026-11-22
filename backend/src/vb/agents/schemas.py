@@ -82,6 +82,18 @@ class BlindSolveReply(BaseModel):
     reason: str = Field(description="One sentence, from the quote only.")
 
 
+class DisputeReply(BaseModel):
+    """prompts/reviewer_dispute: the Reviewer's verdict on a learner's report that a question is wrong (F20)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    verdict: Literal["ai_wrong", "learner_wrong", "unclear"] = Field(
+        description="ai_wrong: the question or its marked answer is wrong or not supported by the quote. "
+        "learner_wrong: the quote clearly supports the marked answer. unclear: it can't be settled from the quote."
+    )
+    explanation: str = Field(description="One or two sentences for the learner, based on the quote.")
+
+
 # ---------------------------------------------------------------- what the API returns (never questions or keys)
 
 

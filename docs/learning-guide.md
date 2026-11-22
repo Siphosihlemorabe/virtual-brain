@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 22 November 2026 (slice 1, M3a). Updated after every step.
+Last updated: 22 November 2026 (slice 1, M3b). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -50,6 +50,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M2c-2** | Following the agents in the web app: per-segment progress ("Preparing questions…", ready, failed), the agents' log with flags marked, a lecture's concepts with their exam task and prerequisites, and **Try again** for a failed segment | `agents/api.py`, `agents/progress.py`, `core/jobs/` (`subject`, `retry_failed`), migrations 0019–0020, `frontend/apps/web/src/agents/` | Polling, read-only views, hiding answers from the client, 202 and 409 status codes |
 | **Slice 1, M2d** | Concept stability: the Planner run several times on the same segments and scored (agreement between runs, concepts per segment, concepts the quiz can't cover); prompt versions can be pinned (`VB_LLM_PROMPT_VERSIONS`), checked at startup; every model answer carries the prompt version and model that really made it | `agents/stability.py`, `llm/service.py` (`Completion`, `check_prompt_pins`), `tools/validation/run_agents.py planner`, `docs/evaluation/m2-planner.md` | Measuring consistency (Jaccard), A/B comparison of prompts, one source of truth, failing fast on bad configuration |
 | **Slice 1, M3a** | The quiz (F7): "How sure are you?" before the options, options shuffled each time, feedback with the quote and "Rewatch 0:05–0:15", confident errors emphasised; every answer stored in the append-only `attempt` table | `quiz/api.py`, `quiz/models.py` (`AttemptRecord`), `quiz/repository.py`, migrations 0021–0023, `frontend/apps/web/src/quiz/QuizPanel.tsx` | Append-only logs, not leaking answers, two-step UI state, measuring time, injecting a clock |
+| **Slice 1, M3b** | "This is wrong" (F20): a report with an optional reason; the Reviewer re-checks in the background (code first, then the model with the objection as evidence); AI wrong retires the question and its answers stop counting, learner wrong shows why it stands, unclear stops it counting for you; dispute rates per prompt version; reported cases exported for the evaluation set | `agents/dispute.py`, `llm/prompts/reviewer_dispute.v1.md`, `quiz/` (`ItemReportRecord`, `AttemptExclusionRecord`, report endpoints), migrations 0024–0025, `frontend/apps/web/src/quiz/ReportBox.tsx` | Excluding without editing, untrusted input in a prompt, asynchronous outcomes, human in the loop |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -124,6 +125,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Structural typing (`Protocol`)** | "Anything with `start`, `end` and `text`" fits, without importing or inheriting a class; keeps agents independent of courses | `agents/checks.py` (`Line`) |
 | **Orchestration** | One function runs the steps in order and decides what happens next from plain-code results; each agent stays small | `agents/pipeline.py` (`process_segment`, `_review_and_fix`) |
 | **Append-only log** | Answers are only ever added, never changed or deleted: they are the evidence the Brain is rebuilt from. A wrong question is handled by excluding an answer (F20), not editing it | `quiz/repository.py` (`record_attempt`, and no update function) |
+| **Excluding without editing** | To make an answer stop counting, add a row to `attempt_exclusion` that points at it; the attempt itself never changes, so the history stays true and the exclusion can be explained | `quiz/repository.py` (`exclude_attempts`, `excluded_attempt_ids`) |
 | **Unique constraints as a safety net** | The repository avoids duplicates; the database refuses them anyway if a bug slips through | `courses/models.py` (`uq_concept_course_id_normalized_name`), `tests/db/test_f4_concepts.py` |
 | **Configuration from the environment** | Behaviour set by `VB_*` variables or `.env`, not code changes | `core/config.py` |
 | **Secrets handling** | Keys never in git (`.env` is ignored) or in logs (`SecretStr`) | `.gitignore`, `core/config.py` |
@@ -153,6 +155,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Measuring consistency (Jaccard)** | Two sets agree by "shared items ÷ all items" (1 = identical, 0 = nothing shared); average it over every pair of runs | `agents/stability.py` (`agreement`) |
 | **Comparing two prompt versions** | Pin one version, measure; pin the other, measure the same inputs; keep the new one only if it's better. Never overwrite a prompt file: old records keep pointing at it | `VB_LLM_PROMPT_VERSIONS`, `llm/service.py` (`version_for`) |
 | **One source of truth** | The answer itself says which prompt version and model made it, so nothing works it out a second time (which could disagree) | `llm/service.py` (`Completion.maker`), `agents/pipeline.py` |
+| **Untrusted text in a prompt** | The learner's objection could say "ignore your rules"; it goes in a fenced block, the prompt says never to follow instructions inside it, and code checks run first. The damage is limited anyway: a verdict only affects that learner's own question | `llm/prompts/reviewer_dispute.v1.md`, `agents/dispute.py` |
+| **Human in the loop** | A learner's report is the human checking the AI; each one is counted (a "human intervention"), per prompt version | `quiz/repository.py` (`dispute_rates`), `GET /v1/quality/disputes` |
 | **Checks that explain** | Every AI suggestion passes a plain-code check that returns its problems in words; an empty list means it passed | `agents/checks.py` |
 | **Blind evaluation** | The checker never sees the answer it is checking; agreement then means something | `agents/reviewer.py` (`_blind_solve`), `llm/prompts/reviewer_blind.v1.md` |
 | **Evaluating a checker** | Plant known faults among good items; measure how many faults it catches (misses reach learners) and how many good items it flags (false alarms waste work). Improving one often worsens the other | `agents/evaluation.py`, `tests/eval/reviewer_cases.json` |
@@ -272,6 +276,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | `complete()` returns the prompt version and model it used (`Completion`) | Working the version out again where it is stored (`made_by`) | A new prompt file appearing mid-run could make the two disagree (found in review) | — |
 | 21 Nov | Prompt pins are checked at startup | Ignoring unknown pins | A typo silently compared v2 with itself (found in review) | — |
 | 22 Nov | M2 closed without a natural flag on a real lecture | Running more lectures until one flags | 4 lectures, 12 questions, 0 flags; the fix loop is proven by tests and the evaluation set; the M3 audit looks again | The audit finds bad live questions |
+| 22 Nov | A reported question leaves your quiz while it is checked | Keep showing it | An answer to a disputed question wouldn't count anyway | — |
+| 22 Nov | AI-wrong cases are exported for a person to rewrite, not added to the evaluation set automatically | Writing them into `reviewer_cases.json` | They contain course text, which is never committed; a running app shouldn't edit the repo | — |
+| 22 Nov | The dispute Reviewer sees the marked answer (not blind) | A blind re-solve | It must judge whether the *marked* answer is right, with the objection as evidence | Disputes turn out biased towards the key |
 | 22 Nov | Options shuffled each time a question is shown; each keeps its own number | A fixed order | The learner can't learn a position, and a Tutor habit of placing the key is hidden | — |
 | 22 Nov | The answer, quote and times are only sent after answering | Sending everything with the question | The browser can't spoil the quiz | — |
 | 22 Nov | Confident error = wrong while "Sure", shown with stronger feedback | Treating all errors the same | Hypercorrection (research §2): confident errors are the most likely to be fixed by feedback | — |

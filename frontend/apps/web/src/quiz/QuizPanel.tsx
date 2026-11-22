@@ -4,6 +4,7 @@ import { Card } from "@vb/ui";
 import { useState } from "react";
 
 import { clock } from "../courses/LecturesPanel";
+import { ReportBox } from "./ReportBox";
 
 type Confidence = "guessing" | "fairly_sure" | "sure";
 
@@ -35,6 +36,7 @@ export function QuizPanel({
   const [shownAt, setShownAt] = useState(0); // when the options appeared, for seconds_taken
   const [feedback, setFeedback] = useState<AnswerResult | null>(null);
   const [right, setRight] = useState(0);
+  const [reported, setReported] = useState(false); // "This is wrong" was sent for the current question
 
   const submit = useMutation({
     mutationFn: async ({ itemId, chosen }: { itemId: string; chosen: number }) => {
@@ -63,6 +65,7 @@ export function QuizPanel({
     setPosition((p) => p + 1);
     setConfidence(null);
     setFeedback(null);
+    setReported(false);
   }
 
   if (quiz.isSuccess && questions.length === 0) {
@@ -87,7 +90,7 @@ export function QuizPanel({
     <Card title={`Quiz · question ${position + 1} of ${questions.length}`}>
       <p className="mb-3 font-semibold text-slate-900">{question.question}</p>
 
-      {confidence === null && (
+      {confidence === null && !reported && (
         <div>
           <p className="mb-2 text-sm text-slate-600">How sure are you?</p>
           <div className="flex gap-2">
@@ -105,7 +108,7 @@ export function QuizPanel({
         </div>
       )}
 
-      {confidence !== null && feedback === null && (
+      {confidence !== null && feedback === null && !reported && (
         <ul className="space-y-2">
           {question.options.map((option) => (
             <li key={option.index}>
@@ -146,6 +149,15 @@ export function QuizPanel({
           </button>
         </div>
       )}
+
+      {reported && feedback === null && (
+        <button type="button" onClick={next} className="mt-2 rounded-lg bg-slate-900 px-3 py-1 text-white">
+          Next question
+        </button>
+      )}
+      <div className="mt-3">
+        <ReportBox key={question.item_id} api={api} itemId={question.item_id} onReported={() => setReported(true)} />
+      </div>
     </Card>
   );
 }

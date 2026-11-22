@@ -1,4 +1,5 @@
-"""HTTP routes for the quiz (F7): questions without their answers, then answering with confidence first."""
+"""HTTP routes for the quiz (F7: questions without their answers, then answering with confidence first) and for
+reporting a wrong question (F20)."""
 
 import random
 import uuid
@@ -10,9 +11,20 @@ from sqlalchemy.orm import Session
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
 from vb.core.db import get_session
+from vb.core.jobs import repository as jobs
 from vb.courses import repository as courses
 from vb.quiz import repository
-from vb.quiz.schemas import CONFIDENCE_VALUE, AnswerIn, AnswerResult, QuizOption, QuizQuestion
+from vb.quiz.schemas import (
+    CONFIDENCE_VALUE,
+    AnswerIn,
+    AnswerResult,
+    DisputeRate,
+    Item,
+    ItemReport,
+    QuizOption,
+    QuizQuestion,
+    ReportIn,
+)
 
 router = APIRouter(tags=["quiz"])
 
@@ -31,8 +43,12 @@ def lecture_quiz(lecture_id: uuid.UUID, session: SessionDep, learner: LearnerDep
     if course_id is None or courses.get_course_for(session, course_id, learner.id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Lecture not found.")
     segment_ids = [s.id for s in courses.segments_for(session, lecture_id)]
+    # A question you reported stays out of your quiz while it is checked, and for good if the verdict was unclear.
+    hidden = repository.reported_item_ids(session, learner.id, ("pending", "unclear"))
     questions = []
     for item in repository.live_items_for_segments(session, segment_ids):
+        if item.id in hidden:
+            continue
         options = [QuizOption(index=i, text=text) for i, text in enumerate(item.options)]
         random.shuffle(options)
         questions.append(QuizQuestion(item_id=item.id, question=item.question, options=options))
@@ -42,10 +58,7 @@ def lecture_quiz(lecture_id: uuid.UUID, session: SessionDep, learner: LearnerDep
 @router.post("/items/{item_id}/attempts", status_code=status.HTTP_201_CREATED)
 def answer(item_id: uuid.UUID, body: AnswerIn, session: SessionDep, learner: LearnerDep) -> AnswerResult:
     """Record an answer (append-only) and return the feedback: only now is the answer revealed."""
-    item = repository.get_item(session, item_id)
-    found = courses.get_segment(session, item.segment_id) if item else None
-    if item is None or found is None or courses.get_course_for(session, found[0].id, learner.id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Question not found.")
+    item = _own_item(session, item_id, learner)
     if item.status != "live":
         raise HTTPException(status.HTTP_409_CONFLICT, "This question is not in use.")
 
@@ -69,3 +82,36 @@ def answer(item_id: uuid.UUID, body: AnswerIn, session: SessionDep, learner: Lea
         cited_start_s=item.cited_start_s,
         cited_end_s=item.cited_end_s,
     )
+
+
+@router.post("/items/{item_id}/reports", status_code=status.HTTP_202_ACCEPTED)
+def report_item(item_id: uuid.UUID, body: ReportIn, session: SessionDep, learner: LearnerDep) -> ItemReport:
+    """Report a wrong question (F20). 202: recorded; the Reviewer checks it in the background (read it later)."""
+    item = _own_item(session, item_id, learner)
+    report = repository.create_report(session, item.id, learner.id, body.reason)
+    jobs.enqueue(session, "review_report", {"report_id": str(report.id)}, subject=f"report:{report.id}")
+    return report
+
+
+@router.get("/reports/{report_id}")
+def get_report(report_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> ItemReport:
+    report = repository.get_report(session, report_id)
+    if report is None or report.learner_id != learner.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found.")
+    return report
+
+
+@router.get("/quality/disputes")
+def dispute_rates(session: SessionDep, learner: LearnerDep) -> list[DisputeRate]:
+    """How often your questions were reported, per prompt version (F20 quality tracking)."""
+    item_ids = repository.item_ids_for_segments(session, courses.segment_ids_for_learner(session, learner.id))
+    return repository.dispute_rates(session, item_ids)
+
+
+def _own_item(session: Session, item_id: uuid.UUID, learner: Learner) -> Item:
+    """The question, if it belongs to this learner's course. 404 otherwise, so its existence isn't revealed."""
+    item = repository.get_item(session, item_id)
+    found = courses.get_segment(session, item.segment_id) if item else None
+    if item is None or found is None or courses.get_course_for(session, found[0].id, learner.id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Question not found.")
+    return item

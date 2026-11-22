@@ -77,3 +77,37 @@ class AnswerResult(BaseModel):
     cited_quote: str
     cited_start_s: float | None  # None for transcripts without timestamps
     cited_end_s: float | None
+
+
+ReportOutcome = Literal["pending", "ai_wrong", "learner_wrong", "unclear"]
+
+
+class ReportIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=2000)  # optional, in the learner's words
+
+
+class ItemReport(BaseModel):
+    """A report and, once the Reviewer has checked it, its outcome (F20)."""
+
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+    id: uuid.UUID
+    item_id: uuid.UUID
+    learner_id: uuid.UUID
+    reason: str | None
+    outcome: ReportOutcome
+    reviewer_note: str | None
+    resolved_at: datetime | None
+
+
+class DisputeRate(BaseModel):
+    """How often one prompt version's questions are reported, and how reports ended (F20 quality tracking)."""
+
+    prompt_version: str
+    questions: int
+    reports: int  # each one a human intervention: the learner had to step in
+    ai_wrong: int
+    learner_wrong: int
+    unclear: int
+    pending: int
+    dispute_rate: float  # reports / questions
