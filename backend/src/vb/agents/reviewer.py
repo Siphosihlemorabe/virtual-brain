@@ -83,7 +83,7 @@ def _blind_solve(ctx: JobContext, provider: LLMProvider, question: DraftQuestion
         "options": "\n".join(f"{LETTERS[position]}. {question.options[i]}" for position, i in enumerate(order)),
         "quote": question.quote,
     }
-    reply = ask(ctx, provider, AGENT, "reviewer_blind", inputs, BlindSolveReply)
+    reply = ask(ctx, provider, AGENT, "reviewer_blind", inputs, BlindSolveReply).parsed
 
     # Map the letters back to the options' original numbers.
     chosen = order[LETTERS.index(reply.answer)]

@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 21 November 2026 (slice 1, M2c-2). Updated after every step.
+Last updated: 21 November 2026 (slice 1, M2d). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -48,6 +48,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M2b** | The agents: importing a lecture queues one job per segment; the Planner proposes concepts and links, the Tutor writes 2–3 questions, the Reviewer checks in code and solves blind, a flagged question is fixed once and re-checked, then stored live or dropped | `agents/` (`planner.py`, `tutor.py`, `reviewer.py`, `pipeline.py`, `calls.py`, `schemas.py`), `llm/prompts/*.v1.md`, `quiz/repository.py`, `core/jobs/runner.py` (`JobContext`) | Orchestration, structured output, blind evaluation, shuffling, idempotent jobs, scripted test doubles |
 | **Slice 1, M2c-1** | Measuring the Reviewer: an evaluation set of 24 questions (12 good, 12 with planted faults), a scorer, a tool for real runs on a throwaway database; text transcripts with time ranges keep their times (F24); the claude CLI fix for multi-line prompts on Windows | `agents/evaluation.py`, `tests/eval/`, `tools/validation/run_agents.py`, `courses/transcripts.py`, `llm/claude_cli_provider.py`, `docs/evaluation/m2-reviewer.md` | Evaluation (catch rate vs false alarms), test data that proves something, command lines and shells |
 | **Slice 1, M2c-2** | Following the agents in the web app: per-segment progress ("Preparing questions…", ready, failed), the agents' log with flags marked, a lecture's concepts with their exam task and prerequisites, and **Try again** for a failed segment | `agents/api.py`, `agents/progress.py`, `core/jobs/` (`subject`, `retry_failed`), migrations 0019–0020, `frontend/apps/web/src/agents/` | Polling, read-only views, hiding answers from the client, 202 and 409 status codes |
+| **Slice 1, M2d** | Concept stability: the Planner run several times on the same segments and scored (agreement between runs, concepts per segment, concepts the quiz can't cover); prompt versions can be pinned (`VB_LLM_PROMPT_VERSIONS`), checked at startup; every model answer carries the prompt version and model that really made it | `agents/stability.py`, `llm/service.py` (`Completion`, `check_prompt_pins`), `tools/validation/run_agents.py planner`, `docs/evaluation/m2-planner.md` | Measuring consistency (Jaccard), A/B comparison of prompts, one source of truth, failing fast on bad configuration |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -147,6 +148,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Provider abstraction** | The app talks to "a provider", never to a vendor directly | `llm/service.py` |
 | **Cost and quality tracking** | Every call logged: tokens, time, cost, errors | `llm_call` table, `llm/pricing.py` |
 | **"AI proposes, code decides"** | Marking, scheduling and the Brain are plain code; the AI only writes and reads text | `product-spec.md` §6.2 |
+| **Measuring consistency (Jaccard)** | Two sets agree by "shared items ÷ all items" (1 = identical, 0 = nothing shared); average it over every pair of runs | `agents/stability.py` (`agreement`) |
+| **Comparing two prompt versions** | Pin one version, measure; pin the other, measure the same inputs; keep the new one only if it's better. Never overwrite a prompt file: old records keep pointing at it | `VB_LLM_PROMPT_VERSIONS`, `llm/service.py` (`version_for`) |
+| **One source of truth** | The answer itself says which prompt version and model made it, so nothing works it out a second time (which could disagree) | `llm/service.py` (`Completion.maker`), `agents/pipeline.py` |
 | **Checks that explain** | Every AI suggestion passes a plain-code check that returns its problems in words; an empty list means it passed | `agents/checks.py` |
 | **Blind evaluation** | The checker never sees the answer it is checking; agreement then means something | `agents/reviewer.py` (`_blind_solve`), `llm/prompts/reviewer_blind.v1.md` |
 | **Evaluating a checker** | Plant known faults among good items; measure how many faults it catches (misses reach learners) and how many good items it flags (false alarms waste work). Improving one often worsens the other | `agents/evaluation.py`, `tests/eval/reviewer_cases.json` |
@@ -163,6 +167,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Test doubles** | A fake that behaves like the real thing (fake model, fake server) | `llm/fake.py`, `MeCard.test.tsx` |
 | **Scripted test doubles** | A fake that plays the other side of a whole conversation in order, so a complex flow is tested without the real AI | `llm/fake.py`, `scripted_run()` in `test_f6_pipeline.py` |
 | **Contract tests** | One suite every implementation must pass | `tests/contract/test_llm_provider_contract.py` |
+| **Fail fast on bad configuration** | A typo in a setting stops the program at startup with a clear message, instead of quietly doing something else | `check_prompt_pins` in `main.py`, `worker.py`, `run_agents.py` |
+| **A long run survives one failure** | Record a failed run as missing and carry on; report how many were scored | `run_planner` in `run_agents.py` |
 | **Command lines go through a shell** | On Windows an npm tool is a `.CMD` file run by `cmd.exe`, which cuts a command line at a line break: pass long or multi-line text in a file or on stdin, never as an argument | `llm/claude_cli_provider.py`, `tests/unit/test_claude_cli_command.py` |
 | **Opt-in expensive tests** | Real-model tests only run when you allow them | `VB_RUN_CLI_TESTS`, `VB_RUN_PAID_TESTS` |
 | **Tests from the spec** | Acceptance criteria become tests, named after the feature (`test_f15_…`) | `tests/db/test_f15_jobs.py` |
@@ -258,6 +264,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | Text with "mm:ss - mm:ss" lines keeps those times; each sentence gets its paragraph's range; titles are dropped | Treating it as plain text; spreading times across words | F24 says times are kept when the file has them; finer times would be invented | A format where titles were spoken |
 | 21 Nov | The evaluation set is written in our own words, 24 questions, each planted fault twice | Using course questions; one example per fault | Committable; one example could pass by luck | The real run shows a fault type we didn't plan for |
 | 21 Nov | The evaluation scores the Reviewer's first verdict, without the fix step | Scoring the whole pipeline | Measures the checker itself; the fix step is tested by the lecture runs | — |
+| 21 Nov | Concept stability is measured before the Planner prompt is changed (M2d); v2 (coarser concepts) was tried and not kept: it covered every concept but its names agreed less (0.754 vs 0.891) | Changing the prompt on a hunch; keeping v2 for its coverage | The research has no finding on concept size; the rule agreed beforehand was "keep only if the numbers improve" | Reuse inside one course turns out unstable too |
+| 21 Nov | `complete()` returns the prompt version and model it used (`Completion`) | Working the version out again where it is stored (`made_by`) | A new prompt file appearing mid-run could make the two disagree (found in review) | — |
+| 21 Nov | Prompt pins are checked at startup | Ignoring unknown pins | A typo silently compared v2 with itself (found in review) | — |
 | 21 Nov | `job.subject` ("segment:<id>") to find a segment's job | Searching the JSON payload; a `job_id` column on segment | JSON queries differ between databases (P6); a generic subject works for any future job kind | — |
 | 21 Nov | Retry re-queues the same job with fresh attempts, keeping the last error until it succeeds | A new job per retry | One job per segment keeps the log in one place | — |
 | 21 Nov | Concepts are listed under the lecture that first taught them | Every lecture that mentions them | Matches `first_segment_id`; per-lecture mentions aren't stored yet | Learners want "everything this lecture covered" |
@@ -291,6 +300,7 @@ Real mistakes from this project, kept because each one is a lesson.
 | A test file had been committed with Windows line endings, so an edit that looked for `\n` silently matched nothing | Check that an edit really happened (the test failed, which caught it); `git ls-files --eol` |
 | A failed AI call's record would have been rolled back with the failed job | When a failure must leave a trace, commit the trace before re-raising (`agents/calls.py`) |
 | The first real run got prose instead of JSON. It wasn't the model or the prompt: Windows cut the command at the system prompt's first line break, dropping `--json-schema`. Hidden since step 5 because the only prompt was one line | Change one thing at a time to find the cause (model → prompt → one-line prompt); a passing test can hide a bug when its input is too simple |
+| A review of M2d found nine problems in code that worked on the happy path: one failure lost a whole run; `--runs 1` "worked" but scored nothing; files with the same name merged; a typo in a pin was ignored; the prompt version was decided twice; a test passed whatever the code did | Ask "what if it fails halfway, the input is odd, or the setting is misspelt?"; a test must be able to fail (it needs inputs where the answer differs) |
 | Scripted edits with backslashes lost them (`\n` became a real line break) three times | Use a direct file edit for code with escapes, and run the tests after every edit |
 
 ## 6. A study order and good sources

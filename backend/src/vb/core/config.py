@@ -20,7 +20,8 @@ class Settings(BaseSettings):
     llm_provider: Literal["fake", "claude_cli", "anthropic"] = "fake"
     anthropic_api_key: SecretStr | None = None  # VB_ANTHROPIC_API_KEY; SecretStr keeps it out of logs
     llm_default_model: str = "claude-haiku-4-5"
-    llm_prompt_models: dict[str, str] = {}  # per prompt, e.g. {"tutor_items": "claude-sonnet-5"}
+    llm_prompt_models: dict[str, str] = {}  # per prompt, e.g. {"tutor": "claude-sonnet-5"}
+    llm_prompt_versions: dict[str, int] = {}  # pin a prompt's version, e.g. {"planner": 1}; default: the newest file
 
     # Who is asking. "dev": every request is one fixed local learner (development only; refused when
     # environment is prod). "cognito": real login (stage 3).

@@ -6,6 +6,9 @@ records every call, successful or not, in llm_call.
 
 import time
 import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Generic
 
 from sqlalchemy.orm import Session
 
@@ -15,14 +18,51 @@ from vb.llm.anthropic_provider import AnthropicProvider
 from vb.llm.claude_cli_provider import ClaudeCLIProvider
 from vb.llm.fake import FakeProvider
 from vb.llm.pricing import cost_usd
-from vb.llm.prompts import load_prompt, render
+from vb.llm.prompts import PROMPT_DIR, load_prompt, prompt_versions, render
 from vb.llm.provider import LLMError, LLMProvider, T
 
 DEFAULT_MAX_TOKENS = 4000
 
 
+@dataclass(frozen=True)
+class Completion(Generic[T]):
+    """A model's answer, with the prompt version and model that really produced it (as recorded in llm_call)."""
+
+    parsed: T
+    prompt_id: str
+    prompt_version: int
+    model: str
+
+    @property
+    def maker(self) -> tuple[str, str]:
+        """("tutor.v1", "claude-haiku-4-5"): stored with whatever this answer made."""
+        return f"{self.prompt_id}.v{self.prompt_version}", self.model
+
+
 def model_for(prompt_id: str, settings: Settings) -> str:
     return settings.llm_prompt_models.get(prompt_id, settings.llm_default_model)
+
+
+def version_for(prompt_id: str, settings: Settings) -> int | None:
+    """The pinned version of a prompt, or None for the newest file (to compare versions, or roll one back)."""
+    return settings.llm_prompt_versions.get(prompt_id)
+
+
+def check_prompt_pins(settings: Settings, directory: Path = PROMPT_DIR) -> None:
+    """Fail at startup if a pin names an unknown prompt or a version that doesn't exist.
+
+    Otherwise a typo ({"planer": 1}) would be silently ignored, and a comparison of versions would compare the
+    newest version with itself without anyone noticing.
+    """
+    problems = []
+    for prompt_id, version in settings.llm_prompt_versions.items():
+        versions = prompt_versions(prompt_id, directory)
+        if not versions:
+            problems.append(f"{prompt_id!r} is not a prompt")
+        elif version not in versions:
+            problems.append(f"{prompt_id!r} has no version {version} (it has {', '.join(map(str, versions))})")
+    if problems:
+        raise ValueError("VB_LLM_PROMPT_VERSIONS: " + "; ".join(problems))
 
 
 def provider_from_settings(settings: Settings) -> LLMProvider:
@@ -43,11 +83,17 @@ def complete(
     *,
     job_id: uuid.UUID | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
-) -> T:
-    """Ask the model; return output matching `schema`, or raise LLMError. Every attempt is recorded."""
-    prompt = load_prompt(prompt_id)
+    prompt_dir: Path = PROMPT_DIR,
+) -> Completion[T]:
+    """Ask the model; return output matching `schema`, or raise LLMError. Every attempt is recorded.
+
+    The answer comes with the prompt version and model it was made with, so callers store exactly what was used
+    (never working it out again, which could disagree if a new prompt file appeared in between).
+    """
+    settings = get_settings()
+    prompt = load_prompt(prompt_id, version_for(prompt_id, settings), prompt_dir)
     user = render(prompt, inputs)  # a missing input fails here, before any money is spent
-    model = model_for(prompt_id, get_settings())
+    model = model_for(prompt_id, settings)
 
     started = time.monotonic()
     try:
@@ -56,7 +102,7 @@ def complete(
         _record(session, job_id, prompt_id, prompt.version, model, 0, 0, started, ok=False, error=str(e))
         raise
     _record(session, job_id, prompt_id, prompt.version, model, result.input_tokens, result.output_tokens, started)
-    return result.parsed
+    return Completion(parsed=result.parsed, prompt_id=prompt_id, prompt_version=prompt.version, model=model)
 
 
 def _record(

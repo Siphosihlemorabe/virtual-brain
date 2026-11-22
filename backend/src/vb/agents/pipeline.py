@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from vb.agents import reviewer, tutor
-from vb.agents.calls import made_by
+from vb.agents.calls import Maker
 from vb.agents.planner import plan
 from vb.agents.reviewer import Review, Shuffle, random_order, review
 from vb.agents.schemas import DraftQuestion
@@ -42,7 +42,8 @@ class Outcome:
     question: DraftQuestion
     review: Review
     status: str  # live | dropped
-    prompt_id: str  # who wrote the final version: "tutor", or "tutor_fix" after a fix
+    maker: Maker  # who wrote the final version, as really used: ("tutor.v1", model), or tutor_fix after a fix
+    fixed: bool  # True if the Tutor rewrote it after a flag
     log: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -63,16 +64,16 @@ def process_segment(
         return
     course_concepts = concepts_for(ctx.session, course.id)
 
-    drafts = write_questions(ctx, provider, segment, concepts, course_concepts)
+    drafts, tutor_maker = write_questions(ctx, provider, segment, concepts, course_concepts)
     outcomes = [
-        _review_and_fix(ctx, provider, n, draft, segment, concepts, course_concepts, shuffle)
+        _review_and_fix(ctx, provider, n, draft, tutor_maker, segment, concepts, course_concepts, shuffle)
         for n, draft in enumerate(drafts, start=1)
     ]
     for n, outcome in enumerate(outcomes, start=1):
         _store(ctx, n, segment, outcome)
 
     live = [o for o in outcomes if o.status == "live"]
-    corrected = [o for o in live if o.prompt_id == "tutor_fix"]
+    corrected = [o for o in live if o.fixed]
     ctx.log(
         AGENT,
         "info",
@@ -86,6 +87,7 @@ def _review_and_fix(
     provider: LLMProvider,
     n: int,
     draft: DraftQuestion,
+    tutor_maker: Maker,
     segment: Segment,
     concepts: list[Concept],
     course_concepts: list[Concept],
@@ -95,22 +97,22 @@ def _review_and_fix(
     first = review(ctx, provider, draft, segment, concepts, course_concepts, shuffle)
     if first.passed:
         ctx.log(reviewer.AGENT, "info", f"q{n} passed")
-        return Outcome(draft, first, "live", "tutor", [{"step": "check", "passed": True, "problems": []}])
+        return Outcome(draft, first, "live", tutor_maker, False, [{"step": "check", "passed": True, "problems": []}])
 
     ctx.log(reviewer.AGENT, "flag", f"FLAG q{n}: {'; '.join(first.problems)}")
     story: list[dict[str, Any]] = [{"step": "flag", "problems": first.problems}]
 
-    fixed = fix_question(ctx, provider, segment, concepts, draft, first.problems)
-    ctx.log(tutor.AGENT, "fix", f"fix q{n}: {fixed.what_changed}")
-    story.append({"step": "fix", "what_changed": fixed.what_changed, "before": draft.model_dump()})
+    fix, fix_maker = fix_question(ctx, provider, segment, concepts, draft, first.problems)
+    ctx.log(tutor.AGENT, "fix", f"fix q{n}: {fix.what_changed}")
+    story.append({"step": "fix", "what_changed": fix.what_changed, "before": draft.model_dump()})
 
-    again = review(ctx, provider, fixed.question, segment, concepts, course_concepts, shuffle)
+    again = review(ctx, provider, fix.question, segment, concepts, course_concepts, shuffle)
     story.append({"step": "recheck", "passed": again.passed, "problems": again.problems})
     if again.passed:
         ctx.log(reviewer.AGENT, "recheck", f"re-check q{n}: passed")
-        return Outcome(fixed.question, again, "live", "tutor_fix", story)
+        return Outcome(fix.question, again, "live", fix_maker, True, story)
     ctx.log(reviewer.AGENT, "recheck", f"re-check q{n}: still failing ({'; '.join(again.problems)}); dropped")
-    return Outcome(fixed.question, again, "dropped", "tutor_fix", story)
+    return Outcome(fix.question, again, "dropped", fix_maker, True, story)
 
 
 def _store(ctx: JobContext, n: int, segment: Segment, outcome: Outcome) -> None:
@@ -118,7 +120,7 @@ def _store(ctx: JobContext, n: int, segment: Segment, outcome: Outcome) -> None:
     if outcome.review.concept_id is None:  # only a dropped question can get here; the log already has its story
         ctx.log(reviewer.AGENT, "info", f"q{n} not stored: it tests no concept of this segment")
         return
-    prompt_version, model = made_by(outcome.prompt_id)
+    prompt_version, model = outcome.maker
     span = outcome.review.span
     create_item(
         ctx.session,

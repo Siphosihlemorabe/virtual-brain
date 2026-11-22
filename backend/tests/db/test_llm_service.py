@@ -17,7 +17,8 @@ def test_a_valid_answer_is_returned_and_the_call_recorded(session: Session) -> N
 
     answer = complete(session, provider, "health_check", {"text": "S3 stores objects"}, HealthCheckReply, job_id=job.id)
 
-    assert answer == HealthCheckReply(status="ok", echo="S3 stores objects")
+    assert answer.parsed == HealthCheckReply(status="ok", echo="S3 stores objects")
+    assert answer.maker == ("health_check.v1", "claude-haiku-4-5")  # what really made it
     assert "S3 stores objects" in provider.calls[0][1]  # the input reached the prompt
     [call] = repository.calls_for_job(session, job.id)
     assert call.ok and call.error is None

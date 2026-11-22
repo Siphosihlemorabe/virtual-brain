@@ -9,11 +9,13 @@ from vb.agents import api as agents_api
 from vb.core import health
 from vb.core.config import Settings, get_settings
 from vb.courses import api as courses_api
+from vb.llm.service import check_prompt_pins
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     check_auth_config(settings)  # refuses to start a prod app with the dev login
+    check_prompt_pins(settings)  # refuses a pin to an unknown prompt or version
     app = FastAPI(title="Virtual Brain", version="0.1.0", description=f"Environment: {settings.environment}")
     # Browsers block calls from other web addresses unless the API allows them; allow only the listed origins.
     app.add_middleware(

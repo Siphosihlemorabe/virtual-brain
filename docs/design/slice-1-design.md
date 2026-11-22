@@ -7,6 +7,14 @@ Research behind every choice: `docs/research/brain-research.md` (cited below as 
 browser capture last, so the whole learning loop works end to end before the hardest part (tab audio). New order:
 M1 courses and import (F24, F18 data) · M2 agents and Reviewer gate (F4–F6) · M3 quiz and report an error (F7, F20)
 · M4 the Brain (F8–F11) · M5 reviews and Brain page (F12–F14) · M6 browser capture (F1–F3) · M7 evaluation.
+**Added 21 November (agreed): M2d, concept stability, before M3.** The same EC2 lecture gave 4 concepts in one
+run and 6 in another, and 3 of the 6 got no questions (the Tutor writes 2-3 per segment), so they could never be
+measured. Concepts are the Brain's units, so the same idea must become the same concept. M2d first measures
+stability (the Planner run 3 times on the same transcripts, agreement of normalised concept names), then tries a
+`planner.v2` with coarser concepts (1-3 per segment, each testable by a question, a broader known concept
+preferred over a new narrow one), and keeps it only if the numbers improve. The research doc has no finding on
+concept grain size, so the measurement is the evidence for the choice. **Result:** v2 removed uncoverable
+concepts but made names less stable, so v1 stays (`docs/evaluation/m2-planner.md`).
 Imported transcripts are split into ~5-minute segments when timed, ~700 words when not. The quiz lives in the web
 app first and moves into the extension side panel in M6.
 

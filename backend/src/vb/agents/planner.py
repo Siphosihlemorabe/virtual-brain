@@ -31,7 +31,7 @@ def plan(ctx: JobContext, provider: LLMProvider, course: Course, segment: Segmen
         "known_concepts": "\n".join(f"- {c.name}" for c in known) or "none yet",
         "lines": numbered_lines(segment),
     }
-    reply = ask(ctx, provider, AGENT, "planner", inputs, PlannerReply)
+    reply = ask(ctx, provider, AGENT, "planner", inputs, PlannerReply).parsed
 
     statement_ids = {t.code: t.id for t in statements}
     taught: list[Concept] = []

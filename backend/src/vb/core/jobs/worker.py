@@ -10,9 +10,11 @@ from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
+from vb.core.config import get_settings
 from vb.core.db import session_maker
 from vb.core.jobs.handlers import HANDLERS
 from vb.core.jobs.runner import Handler, run_pending
+from vb.llm.service import check_prompt_pins
 
 POLL_SECONDS = 2.0
 log = logging.getLogger("vb.worker")
@@ -38,6 +40,7 @@ def serve(
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    check_prompt_pins(get_settings())  # a typo in VB_LLM_PROMPT_VERSIONS stops here, not mid-job
     log.info("worker started; job kinds: %s", ", ".join(sorted(HANDLERS)) or "none yet")
     try:
         serve(session_maker(), HANDLERS)

@@ -78,13 +78,13 @@ def finish(session: Session, job_id: uuid.UUID) -> None:
     session.expire_all()
 
 
-def fail(session: Session, job_id: uuid.UUID, error: str) -> None:
-    """Back to the queue for another try, or failed for good after MAX_ATTEMPTS."""
+def fail(session: Session, job_id: uuid.UUID, error: str, final: bool = False) -> None:
+    """Back to the queue for another try, or failed for good after MAX_ATTEMPTS (or straight away if final)."""
     job = session.get(JobRecord, job_id)
     if job is None:
         return
     job.error = error
-    if job.attempts >= MAX_ATTEMPTS:
+    if final or job.attempts >= MAX_ATTEMPTS:
         job.status, job.finished_at = "failed", utcnow()
     else:
         job.status = "queued"

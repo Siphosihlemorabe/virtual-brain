@@ -34,7 +34,9 @@ def test_f5_the_tutor_gets_plain_lines_this_segments_concepts_and_the_others(
     ec2, _ = find_or_create_concept(session, course.id, "Amazon EC2", "Virtual servers.", segment.id)
     provider = FakeProvider({TutorReply: TutorReply(questions=[QUESTION, QUESTION]).model_dump_json()})
 
-    assert write_questions(ctx, provider, segment, [shared], [shared, ec2]) == [QUESTION, QUESTION]
+    questions, maker = write_questions(ctx, provider, segment, [shared], [shared, ec2])
+    assert questions == [QUESTION, QUESTION]
+    assert maker[0] == "tutor.v1"  # the version really used, for storing with each question
     [(_, sent)] = provider.calls
     # No line numbers or times, so a quote copied from the transcript is only words that were said.
     assert "\nAWS is responsible for security of the cloud:\n" in sent and "00:05" not in sent
@@ -49,7 +51,8 @@ def test_f5_more_than_three_questions_are_cut_to_three(
     shared, _ = find_or_create_concept(session, course.id, "Shared responsibility model", "", segment.id)
     provider = FakeProvider({TutorReply: TutorReply(questions=[QUESTION] * 5).model_dump_json()})
 
-    assert len(write_questions(ctx, provider, segment, [shared], [shared])) == MAX_QUESTIONS == 3
+    questions, _ = write_questions(ctx, provider, segment, [shared], [shared])
+    assert len(questions) == MAX_QUESTIONS == 3
     assert ("Tutor", "info", "wrote 5 questions; keeping the first 3") in read_log(ctx)
 
 
@@ -62,7 +65,8 @@ def test_f6_a_fix_request_carries_the_question_and_the_reviewers_reasons(
     provider = FakeProvider({TutorFixReply: reply.model_dump_json()})
 
     problems = ["the quote was not found in this segment's transcript"]
-    assert fix_question(ctx, provider, segment, [shared], QUESTION, problems) == reply
+    fixed, maker = fix_question(ctx, provider, segment, [shared], QUESTION, problems)
+    assert fixed == reply and maker[0] == "tutor_fix.v1"
     [(_, sent)] = provider.calls
     assert "- the quote was not found in this segment's transcript" in sent
     assert QUESTION.question in sent and '"key_index":0' in sent  # the Tutor sees its own key: it wrote it

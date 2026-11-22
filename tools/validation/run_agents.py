@@ -1,4 +1,4 @@
-"""Real runs of the agents (slice 1, M2c). Not part of the app.
+"""Real runs of the agents (slice 1, M2c and M2d). Not part of the app.
 
 Uses a throwaway SQLite database and the claude CLI (your Claude Code login), so nothing touches your dev database
 or .env. Full results go to data/validation/runs/ (git-ignored: they can contain course content).
@@ -6,8 +6,10 @@ or .env. Full results go to data/validation/runs/ (git-ignored: they can contain
     cd backend
     uv run python ../tools/validation/run_agents.py eval                                   # the Reviewer's quality bar
     uv run python ../tools/validation/run_agents.py lecture ../data/validation/lecture.txt  # one lecture, end to end
+    uv run python ../tools/validation/run_agents.py planner [extra transcripts]           # concept stability (M2d)
 
 Another model for some prompts:  VB_LLM_PROMPT_MODELS='{"tutor": "claude-sonnet-5"}' uv run python ...
+An older prompt version:          VB_LLM_PROMPT_VERSIONS='{"planner": 1}' uv run python ...
 """
 
 import argparse
@@ -18,6 +20,8 @@ import tempfile
 import time
 import uuid
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -34,25 +38,55 @@ def main() -> None:
     lecture = sub.add_parser("lecture", help="import a transcript and run every segment through the agents")
     lecture.add_argument("file", type=Path)
     lecture.add_argument("--exam", default="CLF-C02", help="exam outline code, or 'none' for dynamic mode")
+    planner = sub.add_parser("planner", help="run the Planner several times on the same segments: concept stability")
+    planner.add_argument("files", type=Path, nargs="*", help="transcripts to add to the evaluation set's four")
+    planner.add_argument("--runs", type=at_least_two, default=3, help="runs per transcript (2 or more)")
     args = parser.parse_args()
+    if args.command == "planner":
+        names = [f.name for f in args.files]
+        repeated = sorted({n for n in names if names.count(n) > 1})
+        if repeated:  # each file is one source, named by its file name; two with one name would be merged
+            parser.error(f"two transcripts share a file name: {', '.join(repeated)}")
 
     # Settings are read once, on first use, so the environment must be set before anything from vb is imported.
     database = Path(tempfile.mkdtemp(prefix="vb-run-")) / "run.sqlite"
     os.environ["VB_DATABASE_URL"] = f"sqlite:///{database.as_posix()}"
     os.environ.setdefault("VB_LLM_PROVIDER", "claude_cli")
     os.environ["VB_ENVIRONMENT"] = "dev"
+
+    from vb.core.config import get_settings
+    from vb.llm.service import check_prompt_pins
+
+    try:
+        check_prompt_pins(get_settings())  # a typo in a pin stops here, before any model call
+    except ValueError as e:
+        parser.error(str(e))
     migrate(os.environ["VB_DATABASE_URL"])
 
     started = time.monotonic()
-    result = run_eval() if args.command == "eval" else run_lecture(args.file, args.exam)
+    if args.command == "eval":
+        result = run_eval()
+    elif args.command == "planner":
+        result = run_planner(args.files, args.runs)
+    else:
+        result = run_lecture(args.file, args.exam)
     result["seconds"] = round(time.monotonic() - started, 1)
-    result["models"] = models_used()
+    result["prompts_used"] = prompts_used()
 
     OUT.mkdir(parents=True, exist_ok=True)
-    name = args.command if args.command == "eval" else args.file.stem
+    name = args.file.stem if args.command == "lecture" else args.command
     path = OUT / f"{datetime.now():%Y%m%d-%H%M%S}-{name}.json"
     path.write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
-    print(f"\ntook {result['seconds']} s; full results: {path}")
+    print(f"\nprompts used: {result['prompts_used']}")
+    print(f"took {result['seconds']} s; full results: {path}")
+
+
+def at_least_two(text: str) -> int:
+    """--runs: agreement compares runs with each other, so it needs at least two."""
+    value = int(text)
+    if value < 2:
+        raise argparse.ArgumentTypeError("needs at least 2 runs to compare")
+    return value
 
 
 def migrate(url: str) -> None:
@@ -65,37 +99,139 @@ def migrate(url: str) -> None:
     command.upgrade(config, "head")
 
 
-def models_used() -> dict[str, str]:
-    from vb.core.config import get_settings
-    from vb.llm.service import model_for
+def prompts_used() -> list[str]:
+    """Every prompt version and model that was really called, from the call log (not worked out again)."""
+    from sqlalchemy import select
 
-    settings = get_settings()
-    return {p: model_for(p, settings) for p in ("planner", "tutor", "tutor_fix", "reviewer_blind")}
+    from vb.core.db import session_maker
+    from vb.llm.models import LLMCallRecord
+
+    with session_maker()() as session:
+        rows = session.execute(
+            select(LLMCallRecord.prompt_id, LLMCallRecord.prompt_version, LLMCallRecord.model).distinct()
+        )
+        return sorted(f"{prompt}.v{version} on {model}" for prompt, version, model in rows)
+
+
+@contextmanager
+def job_context(session: Any, kind: str, echo: bool = False) -> Iterator[Any]:
+    """A job for the tool's own work: its log and model calls are recorded against it, and it is finished at the
+    end, so a later worker never finds it queued (it has no handler)."""
+    from vb.core.jobs import repository as jobs
+    from vb.core.jobs.runner import JobContext
+
+    job = jobs.enqueue(session, kind, {})
+    jobs.claim(session, job.id)
+    session.commit()
+
+    def log(agent: str, log_kind: str, message: str) -> None:
+        jobs.add_log(session, job.id, agent, log_kind, message)
+        session.commit()
+        if echo:
+            print(f"  {message}")
+
+    try:
+        yield JobContext(session=session, job_id=job.id, log=log)
+    except Exception as e:
+        session.rollback()
+        jobs.fail(session, job.id, f"{type(e).__name__}: {e}", final=True)  # a one-off: never retried
+        session.commit()
+        raise
+    jobs.finish(session, job.id)
+    session.commit()
+
+
+def run_planner(files: list[Path], runs: int) -> dict[str, Any]:
+    """Each run gets a fresh course, so no run can reuse another's concepts; segments within a run share one.
+
+    A run that fails (a model call timing out) is recorded as missing; the other runs carry on and are scored.
+    """
+    from vb.accounts.repository import get_or_create_learner_by_email
+    from vb.agents.evaluation import load_set
+    from vb.agents.planner import plan
+    from vb.agents.stability import agreement, uncoverable_share
+    from vb.core.config import get_settings
+    from vb.core.db import session_maker
+    from vb.courses import repository as courses
+    from vb.courses.transcripts import Cue, detect_format, parse, split_into_segments
+    from vb.llm.provider import LLMError
+    from vb.llm.service import provider_from_settings
+    from vb.seed import seed
+
+    # Evaluation transcripts are named by their id (no extension); files by their full name, so they can't clash.
+    sources: dict[str, list[list[Any]]] = {
+        t.id: [[Cue(line.start, line.end, line.text) for line in t.lines]] for t in load_set().transcripts
+    }
+    for file in files:
+        sources[file.name] = split_into_segments(parse(file.read_bytes(), detect_format(file.name)))
+
+    provider = provider_from_settings(get_settings())
+    found: dict[str, list[list[list[str]]]] = {name: [] for name in sources}  # source -> run -> segment -> names
+    failed: list[dict[str, Any]] = []
+    with session_maker()() as session:
+        seed(session, get_settings())
+        session.commit()
+        owner = get_or_create_learner_by_email(session, get_settings().dev_learner_email)  # owns every run's course
+        skeleton_id = courses.skeleton_id_for(session, "CLF-C02")
+        for run in range(1, runs + 1):
+            for name, segments in sources.items():
+                course = courses.create_course(session, owner.id, f"{name} run {run}", None, skeleton_id)
+                lecture = courses.create_lecture(session, course.id, name, "text", segments)
+                session.commit()
+                try:
+                    with job_context(session, "planner_stability") as ctx:
+                        names = [
+                            [c.name for c in plan(ctx, provider, course, s)]
+                            for s in courses.segments_for(session, lecture.id)
+                        ]
+                except LLMError as e:
+                    failed.append({"source": name, "run": run, "error": str(e)})
+                    print(f"run {run} {name}: FAILED, recorded as missing ({e})")
+                    continue
+                found[name].append(names)
+                print(f"run {run} {name}: {names}")
+
+    per_segment = []
+    for name, by_run in found.items():
+        for position in range(len(sources[name])):
+            names_by_run = [run[position] for run in by_run]  # successful runs only
+            per_segment.append(
+                {
+                    "source": name,
+                    "segment": position,
+                    "runs_scored": len(names_by_run),
+                    "agreement": agreement(names_by_run),  # None if fewer than two runs succeeded
+                    "counts": [len(n) for n in names_by_run],
+                    "names": names_by_run,
+                }
+            )
+    counts = [count for row in per_segment for count in row["counts"]]
+    scored = [row["agreement"] for row in per_segment if row["agreement"] is not None]
+    summary = {
+        "mean_agreement": round(sum(scored) / len(scored), 3) if scored else None,
+        "segments_scored": f"{len(scored)} of {len(per_segment)}",
+        "mean_concepts_per_segment": round(sum(counts) / len(counts), 2) if counts else 0,
+        "uncoverable_share": uncoverable_share(counts),
+        "failed_runs": len(failed),
+    }
+    print("\nper segment (agreement, concepts per run):")
+    for row in per_segment:
+        print(f"  {row['source']} #{row['segment']}: {row['agreement']}  {row['counts']}")
+    print(f"\nsummary: {summary}")
+    return {"command": "planner", "runs": runs, "summary": summary, "segments": per_segment, "failed": failed}
 
 
 def run_eval() -> dict[str, Any]:
     from vb.agents.evaluation import load_set, score
     from vb.core.config import get_settings
     from vb.core.db import session_maker
-    from vb.core.jobs import repository as jobs
-    from vb.core.jobs.runner import JobContext
     from vb.llm import repository as llm_calls
     from vb.llm.service import provider_from_settings
 
-    with session_maker()() as session:
-        job = jobs.enqueue(session, "evaluate_reviewer", {})
-        session.commit()
-
-        def log(agent: str, kind: str, message: str) -> None:
-            jobs.add_log(session, job.id, agent, kind, message)
-            session.commit()
-            print(f"  {message}")
-
-        ctx = JobContext(session=session, job_id=job.id, log=log)
+    with session_maker()() as session, job_context(session, "evaluate_reviewer", echo=True) as ctx:
         report = score(ctx, provider_from_settings(get_settings()), load_set())
-        session.commit()
         print("\n" + report.summary())
-        calls = llm_calls.calls_for_job(session, job.id)
+        calls = llm_calls.calls_for_job(session, ctx.job_id)
         return {
             "command": "eval",
             "summary": report.summary(),
@@ -106,13 +242,12 @@ def run_eval() -> dict[str, Any]:
 
 def run_lecture(file: Path, exam: str) -> dict[str, Any]:
     from fastapi.testclient import TestClient
-    from sqlalchemy import select
 
+    from vb.agents.progress import subject_for
     from vb.core.config import get_settings
     from vb.core.db import session_maker
     from vb.core.jobs import repository as jobs
     from vb.core.jobs.handlers import HANDLERS
-    from vb.core.jobs.models import JobRecord
     from vb.core.jobs.runner import run_pending
     from vb.courses.repository import concepts_for, prerequisites_for, task_statements_for_course
     from vb.llm import repository as llm_calls
@@ -149,13 +284,11 @@ def run_lecture(file: Path, exam: str) -> dict[str, Any]:
         out_segments = []
         all_calls = []
         for segment in segments:
-            [job] = [
-                j
-                for j in session.scalars(select(JobRecord).where(JobRecord.kind == "process_segment"))
-                if j.payload["segment_id"] == segment["id"]
-            ]
+            segment_id = uuid.UUID(segment["id"])
+            job = jobs.job_for_subject(session, subject_for(segment_id))
+            assert job is not None
             log = [(line.agent, line.kind, line.message) for line in jobs.logs_for(session, job.id)]
-            items = items_for_segment(session, uuid.UUID(segment["id"]))
+            items = items_for_segment(session, segment_id)
             calls = llm_calls.calls_for_job(session, job.id)
             all_calls += calls
             out_segments.append(

@@ -290,6 +290,23 @@ function and running it. (Remove them afterwards.)
   then add a counter under the log: "checked N times" (increments on each fetch). Test the text appears.
 - **Done when:** you can explain in one sentence what your choice saves, and your test passes.
 
+## Slice 1, M2d: concept stability
+
+### Exercise 28 ★: Score agreement by hand first
+- **Practise:** reading a metric before trusting it (§3.6)
+- **Look at:** `agreement` in `backend/src/vb/agents/stability.py`, `tests/unit/test_f4_stability.py`
+- **Do:** on paper, score three runs that found `{EC2, VPC}`, `{EC2, Subnet}` and `{EC2, VPC, Subnet}`. Then write
+  that case as a test and check the code agrees with you.
+- **Done when:** your hand result and the test match, and you can say why a single run gives `None`.
+
+### Exercise 29 ★★: A test that can fail
+- **Practise:** test design, temporary files, monkeypatching (§3.7)
+- **Look at:** `tests/db/test_f4_prompt_versions.py` (the `prompts` fixture)
+- **Do:** pin `tutor` to a version that exists, and write a test that a stored question records exactly that
+  version. First break the code on purpose (make `_store` ignore the maker) and watch your test fail; then put
+  it back.
+- **Done when:** your test fails on the broken code and passes on the real one.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

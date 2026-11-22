@@ -21,13 +21,22 @@ class Prompt:
     user_template: str
 
 
-def load_prompt(prompt_id: str, version: int | None = None, directory: Path = PROMPT_DIR) -> Prompt:
-    """The given version of a prompt, or the newest one if no version is given."""
-    versions = {
+def _files(prompt_id: str, directory: Path) -> dict[int, Path]:
+    return {
         int(m["version"]): path
         for path in directory.iterdir()
         if (m := _FILE.match(path.name)) and m["id"] == prompt_id
     }
+
+
+def prompt_versions(prompt_id: str, directory: Path = PROMPT_DIR) -> list[int]:
+    """The versions that exist for a prompt, oldest first (empty if there is no such prompt)."""
+    return sorted(_files(prompt_id, directory))
+
+
+def load_prompt(prompt_id: str, version: int | None = None, directory: Path = PROMPT_DIR) -> Prompt:
+    """The given version of a prompt, or the newest one if no version is given."""
+    versions = _files(prompt_id, directory)
     if not versions:
         raise FileNotFoundError(f"no prompt files for {prompt_id!r} in {directory}")
     chosen = version if version is not None else max(versions)

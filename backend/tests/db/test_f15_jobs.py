@@ -101,3 +101,12 @@ def test_f15_only_a_failed_job_can_be_retried_and_it_gets_fresh_attempts(session
     again = repository.get_job(session, job.id)
     assert again is not None and (again.status, again.attempts, again.finished_at) == ("queued", 0, None)
     assert again.error is not None  # the last error is kept until a run succeeds
+
+
+def test_f15_a_job_can_be_failed_for_good_without_more_tries(session: Session) -> None:
+    job = repository.enqueue(session, "demo", {})
+    repository.claim(session, job.id)
+    repository.fail(session, job.id, "LLMError: timed out", final=True)  # e.g. a tool's one-off job
+    failed = repository.get_job(session, job.id)
+    assert failed is not None and (failed.status, failed.attempts) == ("failed", 1)
+    assert repository.next_queued_id(session) != job.id  # nothing will pick it up again

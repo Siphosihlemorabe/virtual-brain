@@ -1,6 +1,6 @@
 """The Tutor (F5): writes 2-3 questions per segment, and fixes a question once when the Reviewer flags it."""
 
-from vb.agents.calls import ask
+from vb.agents.calls import Maker, ask
 from vb.agents.schemas import DraftQuestion, TutorFixReply, TutorReply
 from vb.core.jobs.runner import JobContext
 from vb.courses.schemas import Concept, Segment
@@ -12,21 +12,25 @@ MAX_QUESTIONS = 3  # F5: 2-3 per segment
 
 def write_questions(
     ctx: JobContext, provider: LLMProvider, segment: Segment, concepts: list[Concept], course_concepts: list[Concept]
-) -> list[DraftQuestion]:
-    """Questions about this segment's concepts. Other course concepts are offered for wrong options (confusions)."""
+) -> tuple[list[DraftQuestion], Maker]:
+    """Questions about this segment's concepts, and who wrote them (prompt version and model, as really used).
+
+    Other course concepts are offered for wrong options, which is how confusions are detected later.
+    """
     taught = {c.id for c in concepts}
     inputs = {
         "concepts": _describe(concepts),
         "other_concepts": "\n".join(f"- {c.name}" for c in course_concepts if c.id not in taught) or "none yet",
         "lines": plain_lines(segment),
     }
-    questions = ask(ctx, provider, AGENT, "tutor", inputs, TutorReply).questions
+    answer = ask(ctx, provider, AGENT, "tutor", inputs, TutorReply)
+    questions = answer.parsed.questions
     if len(questions) > MAX_QUESTIONS:
         ctx.log(AGENT, "info", f"wrote {len(questions)} questions; keeping the first {MAX_QUESTIONS}")
         questions = questions[:MAX_QUESTIONS]
     elif len(questions) < 2:
         ctx.log(AGENT, "info", f"wrote only {len(questions)} question(s)")
-    return questions
+    return questions, answer.maker
 
 
 def fix_question(
@@ -36,15 +40,16 @@ def fix_question(
     concepts: list[Concept],
     question: DraftQuestion,
     problems: list[str],
-) -> TutorFixReply:
-    """One attempt to correct a flagged question, given the Reviewer's reasons."""
+) -> tuple[TutorFixReply, Maker]:
+    """One attempt to correct a flagged question, given the Reviewer's reasons; and who wrote the fix."""
     inputs = {
         "concepts": _describe(concepts),
         "lines": plain_lines(segment),
         "question": question.model_dump_json(),
         "problems": "\n".join(f"- {p}" for p in problems),
     }
-    return ask(ctx, provider, AGENT, "tutor_fix", inputs, TutorFixReply)
+    answer = ask(ctx, provider, AGENT, "tutor_fix", inputs, TutorFixReply)
+    return answer.parsed, answer.maker
 
 
 def plain_lines(segment: Segment) -> str:
