@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 22 November 2026 (slice 1, M5a). Updated after every step.
+Last updated: 22 November 2026 (slice 1, M5b). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -55,6 +55,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M4a** | The Brain's formulas, all plain code: mastery (BKT, F8) with the spec's hand-checked numbers and "mastered" needing a later day; memory (FSRS, F9) with confidence-based ratings and no random fuzz; calibration gap (F10); confusions (F11); both flags act only once seen twice | `learning/bkt.py`, `learning/memory.py`, `learning/calibration.py`, `learning/confusions.py` | Bayesian updating, forgetting curves, calibration, wrapping a library |
 | **Slice 1, M4b** | The Brain is stored and kept current: `concept_state` (mastery, memory card, recent answers, overconfidence count) and `confusion`, rebuilt by replaying a concept's answers that still count; every answer and every report verdict rebuilds that concept | `learning/brain.py` (`rebuild_concept`), `learning/models.py`, `learning/repository.py`, `learning/schemas.py`, migrations 0026–0027, `quiz/api.py`, `agents/dispute.py` | Derived data, event replay, injecting time, module boundaries |
 | **Slice 1, M5a** | Spaced reviews (F12): the concepts whose memory card is due, ordered confident errors → overconfident → lowest recall, confused pairs side by side, never the same concept twice in a row, and a different question from last time; shown in the web app with the same quiz screen | `learning/queue.py`, `learning/reviews.py`, `learning/api.py`, `quiz/questions.py`, `frontend/apps/web/src/quiz/QuizPanel.tsx` (review mode) | Spacing, interleaving, sorting by several keys, one screen for two jobs |
+| **Slice 1, M5b** | The Brain page's plain list (F13): "Learned" (mean mastery) and "Would recall today" (mean recall), Due now, Overconfident, Often confused, Ready to learn next; one endpoint also carries every concept's numbers and links for the 3D view | `learning/summary.py`, `learning/schemas.py` (`BrainSummary`), `GET /v1/courses/{id}/brain`, `frontend/apps/web/src/brain/BrainPanel.tsx` | Open learner models, the knowledge-space fringe, one source for every number |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -129,6 +130,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Structural typing (`Protocol`)** | "Anything with `start`, `end` and `text`" fits, without importing or inheriting a class; keeps agents independent of courses | `agents/checks.py` (`Line`) |
 | **Orchestration** | One function runs the steps in order and decides what happens next from plain-code results; each agent stays small | `agents/pipeline.py` (`process_segment`, `_review_and_fix`) |
 | **Append-only log** | Answers are only ever added, never changed or deleted: they are the evidence the Brain is rebuilt from. A wrong question is handled by excluding an answer (F20), not editing it | `quiz/repository.py` (`record_attempt`, and no update function) |
+| **Open learner model** | Showing learners their own model helps them choose what to study (research §6); the page shows the Brain's real numbers, nothing invented for the display | `learning/summary.py`, `brain/BrainPanel.tsx` |
+| **The fringe (Knowledge Space Theory)** | "Ready to learn next" = not yet mastered, but every prerequisite is: the edge of what you know, where new learning sticks best | `learning/summary.py` (`ready_next`) |
 | **Sorting by several keys** | `sorted(due, key=lambda d: (not d.confident_error, not d.overconfident, d.retrievability))`: Python compares tuples left to right, so the first key decides, and the next only breaks ties | `learning/queue.py` (`order`) |
 | **Interleaving** | Mixing topics in one session instead of blocking them; research §2 finds it helps telling similar ideas apart | `learning/queue.py` (`interleave`, `with_confused_partners`) |
 | **Derived data and replay** | The Brain's tables can always be thrown away and rebuilt by replaying the attempts log in order; nothing in them is the only copy of anything | `learning/brain.py` (`rebuild_concept`), `tests/db/test_f8_f11_brain.py` (rebuilding twice gives the same Brain) |
@@ -287,6 +290,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | `complete()` returns the prompt version and model it used (`Completion`) | Working the version out again where it is stored (`made_by`) | A new prompt file appearing mid-run could make the two disagree (found in review) | — |
 | 21 Nov | Prompt pins are checked at startup | Ignoring unknown pins | A typo silently compared v2 with itself (found in review) | — |
 | 22 Nov | M2 closed without a natural flag on a real lecture | Running more lectures until one flags | 4 lectures, 12 questions, 0 flags; the fix loop is proven by tests and the evaluation set; the M3 audit looks again | The audit finds bad live questions |
+| 22 Nov | "Learned" and "Would recall today" average only concepts met (answered); none met shows a sentence, not 0% | Averaging over every concept | Unmet concepts have no evidence; 0% would claim something false | — |
+| 22 Nov | "Ready to learn next" only lists concepts that have prerequisites, all mastered | Also every unmastered concept without prerequisites | Otherwise nearly everything is "ready" and the list stops guiding | Courses where most concepts have no links |
+| 22 Nov | Every 3D node is the same size | Size by "how much of the lecture teaches it" (design §10) | Time per concept isn't stored (the Planner's cited lines aren't kept); a size from nothing would be decoration (research §6) | Store cited lines per concept |
 | 22 Nov | A concept is due when its FSRS card's due time has passed; never-answered concepts aren't reviews | A fixed schedule (1, 3, 7 days) | FSRS already models forgetting per concept; new material belongs to the lecture quiz | — |
 | 22 Nov | One question per due concept per review session; a confirmed confused partner joins even if not due | Every live question of every due concept | Short sessions; discrimination practice needs the pair together (research §2) | Sessions feel too short |
 | 22 Nov | Reviews reuse the quiz screen (`reviewCourseId`) and the quiz's question shape | A separate review screen | Same feedback, confidence-first and "This is wrong" everywhere | — |

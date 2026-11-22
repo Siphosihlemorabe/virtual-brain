@@ -324,6 +324,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses/{course_id}/brain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Brain
+         * @description What the Brain knows about you in this course: the plain list, and every concept for the 3D view.
+         */
+        get: operations["brain_v1_courses__course_id__brain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -373,6 +393,93 @@ export interface components {
              * @description A .vtt, .srt, .txt or .docx transcript
              */
             file: string;
+        };
+        /**
+         * BrainNode
+         * @description One concept, with every number the 3D view encodes (F14). None where the Brain has no evidence yet.
+         */
+        BrainNode: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Met */
+            met: boolean;
+            /** P Mastery */
+            p_mastery: number | null;
+            /** Retrievability */
+            retrievability: number | null;
+            /** Due */
+            due: boolean;
+            /** Overconfident */
+            overconfident: boolean;
+            /** Mastered */
+            mastered: boolean;
+        };
+        /**
+         * BrainSummary
+         * @description The plain list (F13) and the data for the 3D view (F14), for one course.
+         */
+        BrainSummary: {
+            /** Course */
+            course: string;
+            /** Current Lecture */
+            current_lecture: string | null;
+            /** Learned */
+            learned: number | null;
+            /** Recall Today */
+            recall_today: number | null;
+            /** Due Now */
+            due_now: components["schemas"]["ConceptRef"][];
+            /** Overconfident */
+            overconfident: components["schemas"]["ConceptRef"][];
+            /** Often Confused */
+            often_confused: components["schemas"]["ConfusedPair"][];
+            /** Ready Next */
+            ready_next: components["schemas"]["ConceptRef"][];
+            /** Concepts */
+            concepts: components["schemas"]["BrainNode"][];
+            /** Prerequisites */
+            prerequisites: components["schemas"]["PrerequisiteLink"][];
+            /** Confusions */
+            confusions: components["schemas"]["ConfusionLink"][];
+        };
+        /** ConceptRef */
+        ConceptRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** ConfusedPair */
+        ConfusedPair: {
+            /** Concept */
+            concept: string;
+            /** Confused With */
+            confused_with: string;
+            /** Count */
+            count: number;
+        };
+        /** ConfusionLink */
+        ConfusionLink: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /**
+             * Confused With Id
+             * Format: uuid
+             */
+            confused_with_id: string;
+            /** Count */
+            count: number;
         };
         /** Course */
         Course: {
@@ -562,6 +669,19 @@ export interface components {
             text: string;
             /** Permission Confirmed */
             permission_confirmed: boolean;
+        };
+        /** PrerequisiteLink */
+        PrerequisiteLink: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /**
+             * Requires Id
+             * Format: uuid
+             */
+            requires_id: string;
         };
         /** QuizOption */
         QuizOption: {
@@ -1182,6 +1302,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuizQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brain_v1_courses__course_id__brain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrainSummary"];
                 };
             };
             /** @description Validation Error */

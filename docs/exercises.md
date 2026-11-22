@@ -403,6 +403,15 @@ function and running it. (Remove them afterwards.)
   better for learning, and why (hint: research §2, hypercorrection).
 - **Done when:** your hand order matches the test, and you've written your two sentences.
 
+## Slice 1, M5b: the Brain page's list
+
+### Exercise 41 ★★: "Mastered" count
+- **Practise:** adding a field end to end: schema, logic, test, screen (§3.2, §3.9)
+- **Look at:** `learning/summary.py`, `tests/api/test_f13_brain.py`, `frontend/apps/web/src/brain/BrainPanel.tsx`
+- **Do:** add `mastered_count` ("3 of 12 concepts mastered") to the summary, with an API test that checks it
+  against `ConceptState.mastered`, then show it on the page with a component test.
+- **Done when:** both tests pass and the number shows in the browser.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

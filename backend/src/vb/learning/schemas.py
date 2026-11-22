@@ -57,3 +57,57 @@ class Confusion(BaseModel):
     def confirmed(self) -> bool:
         """It acts (interleaved practice) only after it has been seen twice (F11)."""
         return is_confirmed(self.count)
+
+
+# ---------------------------------------------------------------- the Brain page (F13, F14)
+
+
+class ConceptRef(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class ConfusedPair(BaseModel):
+    concept: str
+    confused_with: str
+    count: int
+
+
+class BrainNode(BaseModel):
+    """One concept, with every number the 3D view encodes (F14). None where the Brain has no evidence yet."""
+
+    id: uuid.UUID
+    name: str
+    met: bool  # answered at least once (with answers that still count)
+    p_mastery: float | None  # colour
+    retrievability: float | None  # glow
+    due: bool  # pulse
+    overconfident: bool  # amber ring
+    mastered: bool
+
+
+class PrerequisiteLink(BaseModel):
+    concept_id: uuid.UUID
+    requires_id: uuid.UUID
+
+
+class ConfusionLink(BaseModel):
+    concept_id: uuid.UUID
+    confused_with_id: uuid.UUID
+    count: int
+
+
+class BrainSummary(BaseModel):
+    """The plain list (F13) and the data for the 3D view (F14), for one course."""
+
+    course: str
+    current_lecture: str | None
+    learned: float | None  # mean P(L) over concepts met; None before any answer
+    recall_today: float | None  # mean retrievability now, over concepts met
+    due_now: list[ConceptRef]
+    overconfident: list[ConceptRef]
+    often_confused: list[ConfusedPair]  # confirmed only (seen twice)
+    ready_next: list[ConceptRef]  # not mastered yet, every prerequisite mastered: the outer fringe (KST)
+    concepts: list[BrainNode]
+    prerequisites: list[PrerequisiteLink]
+    confusions: list[ConfusionLink]  # confirmed only

@@ -13,6 +13,8 @@ export type LectureConcept = components["schemas"]["LectureConcept"];
 export type QuizQuestion = components["schemas"]["QuizQuestion"];
 export type AnswerResult = components["schemas"]["AnswerResult"];
 export type ItemReport = components["schemas"]["ItemReport"];
+export type BrainSummary = components["schemas"]["BrainSummary"];
+export type BrainNode = components["schemas"]["BrainNode"];
 
 export function createApiClient(baseUrl: string, fetchImpl?: typeof fetch) {
   // fetchImpl lets tests answer requests without a real server.

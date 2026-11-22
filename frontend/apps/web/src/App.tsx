@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ConceptsPanel } from "./agents/ConceptsPanel";
 import { ProgressPanel } from "./agents/ProgressPanel";
+import { BrainPanel } from "./brain/BrainPanel";
 import { CoursesPanel } from "./courses/CoursesPanel";
 import { ImportForm } from "./courses/ImportForm";
 import { LecturesPanel } from "./courses/LecturesPanel";
@@ -27,6 +28,7 @@ export function App({ api }: { api: ApiClient }) {
       <CoursesPanel api={api} selectedId={courseId} onSelect={chooseCourse} />
       {courseId && (
         <>
+          <BrainPanel api={api} courseId={courseId} />
           <QuizPanel key={`review-${courseId}`} api={api} reviewCourseId={courseId} />
           <ImportForm api={api} courseId={courseId} onImported={(lecture) => setLectureId(lecture.id)} />
           <LecturesPanel api={api} courseId={courseId} selectedLectureId={lectureId} onSelect={setLectureId} />
