@@ -341,6 +341,24 @@ function and running it. (Remove them afterwards.)
   percentage. Component test with a fake server.
 - **Done when:** your test passes and the card shows "tutor.v1 · 12 questions · 1 report (8%)".
 
+## Slice 1, M3c: the hand audit
+
+### Exercise 34 ★: Do the audit (this one is the real thing)
+- **Practise:** judging AI output against evidence (§3.6)
+- **Look at:** `agents/audit.py`, the checklist it writes
+- **Do:** with enough free memory and `VB_LLM_PROVIDER=claude_cli`, run
+  `uv run python ../tools/validation/run_agents.py audit tests/fixtures/demo_lectures/vpc-basics.txt tests/fixtures/demo_lectures/monitoring.txt tests/fixtures/demo_lectures/databases.txt`
+  (from `backend/`). Mark every question in the checklist using only its quote, then run `audit-score`.
+- **Done when:** the score is printed, and for every "wrong" you wrote one line on *why* (wrong key, two right
+  options, not answerable from the quote, trivia…). Those lines decide what `tutor.v2` should fix.
+
+### Exercise 35 ★★: A third box
+- **Practise:** regular expressions, test-first (§3.1)
+- **Look at:** `_BOX` and `score` in `agents/audit.py`, `tests/unit/test_f6_audit.py`
+- **Do:** add a box "correct, but tests wording not understanding" and report it separately (it isn't wrong, but
+  it's the weakness seen in M2c). Tests first, including that it still counts as correct for the bar.
+- **Done when:** your tests pass and the old ones still do.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

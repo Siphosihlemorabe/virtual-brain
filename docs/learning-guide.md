@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 22 November 2026 (slice 1, M3b). Updated after every step.
+Last updated: 22 November 2026 (slice 1, M3c). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -51,6 +51,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M2d** | Concept stability: the Planner run several times on the same segments and scored (agreement between runs, concepts per segment, concepts the quiz can't cover); prompt versions can be pinned (`VB_LLM_PROMPT_VERSIONS`), checked at startup; every model answer carries the prompt version and model that really made it | `agents/stability.py`, `llm/service.py` (`Completion`, `check_prompt_pins`), `tools/validation/run_agents.py planner`, `docs/evaluation/m2-planner.md` | Measuring consistency (Jaccard), A/B comparison of prompts, one source of truth, failing fast on bad configuration |
 | **Slice 1, M3a** | The quiz (F7): "How sure are you?" before the options, options shuffled each time, feedback with the quote and "Rewatch 0:05–0:15", confident errors emphasised; every answer stored in the append-only `attempt` table | `quiz/api.py`, `quiz/models.py` (`AttemptRecord`), `quiz/repository.py`, migrations 0021–0023, `frontend/apps/web/src/quiz/QuizPanel.tsx` | Append-only logs, not leaking answers, two-step UI state, measuring time, injecting a clock |
 | **Slice 1, M3b** | "This is wrong" (F20): a report with an optional reason; the Reviewer re-checks in the background (code first, then the model with the objection as evidence); AI wrong retires the question and its answers stop counting, learner wrong shows why it stands, unclear stops it counting for you; dispute rates per prompt version; reported cases exported for the evaluation set | `agents/dispute.py`, `llm/prompts/reviewer_dispute.v1.md`, `quiz/` (`ItemReportRecord`, `AttemptExclusionRecord`, report endpoints), migrations 0024–0025, `frontend/apps/web/src/quiz/ReportBox.tsx` | Excluding without editing, untrusted input in a prompt, asynchronous outcomes, human in the loop |
+| **Slice 1, M3c** | The hand audit's tools: 5 demo lectures in our own words (Regions, VPC, databases, monitoring, support plans; 3 segments each) and `run_agents.py audit` / `audit-score`: a checklist of live questions you mark, scored against the 95% bar | `agents/audit.py`, `tests/fixtures/demo_lectures/`, `tools/validation/run_agents.py` | A person as the judge, checklists that can't be misread |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -276,6 +277,9 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | `complete()` returns the prompt version and model it used (`Completion`) | Working the version out again where it is stored (`made_by`) | A new prompt file appearing mid-run could make the two disagree (found in review) | — |
 | 21 Nov | Prompt pins are checked at startup | Ignoring unknown pins | A typo silently compared v2 with itself (found in review) | — |
 | 22 Nov | M2 closed without a natural flag on a real lecture | Running more lectures until one flags | 4 lectures, 12 questions, 0 flags; the fix loop is proven by tests and the evaluation set; the M3 audit looks again | The audit finds bad live questions |
+| 22 Nov | The audit is marked by a person; the tool only writes and scores the checklist | Letting the model grade its own questions | AI grading AI hides the mistakes we're looking for | — |
+| 22 Nov | Audit lectures are our own, not the course's | Auditing DataCamp lectures | Reading answers spoils them; the M7 learning test needs questions never seen | — |
+| 22 Nov | Both boxes ticked is an error; the bar only passes once every question is marked | Counting whatever is marked | A slip can't pass as correct; 100% of 3 marked isn't an audit of 20 | — |
 | 22 Nov | A reported question leaves your quiz while it is checked | Keep showing it | An answer to a disputed question wouldn't count anyway | — |
 | 22 Nov | AI-wrong cases are exported for a person to rewrite, not added to the evaluation set automatically | Writing them into `reviewer_cases.json` | They contain course text, which is never committed; a running app shouldn't edit the repo | — |
 | 22 Nov | The dispute Reviewer sees the marked answer (not blind) | A blind re-solve | It must judge whether the *marked* answer is right, with the objection as evidence | Disputes turn out biased towards the key |

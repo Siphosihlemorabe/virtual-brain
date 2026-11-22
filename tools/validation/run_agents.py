@@ -7,6 +7,8 @@ or .env. Full results go to data/validation/runs/ (git-ignored: they can contain
     uv run python ../tools/validation/run_agents.py eval                                   # the Reviewer's quality bar
     uv run python ../tools/validation/run_agents.py lecture ../data/validation/lecture.txt  # one lecture, end to end
     uv run python ../tools/validation/run_agents.py planner [extra transcripts]           # concept stability (M2d)
+    uv run python ../tools/validation/run_agents.py audit [lectures]                      # checklist to mark (M3c)
+    uv run python ../tools/validation/run_agents.py audit-score ../data/validation/audit-….md
 
 Another model for some prompts:  VB_LLM_PROMPT_MODELS='{"tutor": "claude-sonnet-5"}' uv run python ...
 An older prompt version:          VB_LLM_PROMPT_VERSIONS='{"planner": 1}' uv run python ...
@@ -29,6 +31,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "backend"
 OUT = ROOT / "data" / "validation" / "runs"
+DEMO_LECTURES = BACKEND / "tests" / "fixtures" / "demo_lectures"  # our own words: safe to audit and spoil
 
 
 def main() -> None:
@@ -41,7 +44,14 @@ def main() -> None:
     planner = sub.add_parser("planner", help="run the Planner several times on the same segments: concept stability")
     planner.add_argument("files", type=Path, nargs="*", help="transcripts to add to the evaluation set's four")
     planner.add_argument("--runs", type=at_least_two, default=3, help="runs per transcript (2 or more)")
+    audit = sub.add_parser("audit", help="run lectures through the agents and write a checklist of live questions")
+    audit.add_argument("files", type=Path, nargs="*", help=f"lectures (default: all in {DEMO_LECTURES.name}/)")
+    audit_score = sub.add_parser("audit-score", help="score a marked checklist against the 95%% bar")
+    audit_score.add_argument("checklist", type=Path)
     args = parser.parse_args()
+    if args.command == "audit-score":  # reads a file only: no database, no model
+        run_audit_score(args.checklist)
+        return
     if args.command == "planner":
         names = [f.name for f in args.files]
         repeated = sorted({n for n in names if names.count(n) > 1})
@@ -68,6 +78,8 @@ def main() -> None:
         result = run_eval()
     elif args.command == "planner":
         result = run_planner(args.files, args.runs)
+    elif args.command == "audit":
+        result = run_audit(args.files or sorted(DEMO_LECTURES.glob("*.txt")))
     else:
         result = run_lecture(args.file, args.exam)
     result["seconds"] = round(time.monotonic() - started, 1)
@@ -219,6 +231,50 @@ def run_planner(files: list[Path], runs: int) -> dict[str, Any]:
         print(f"  {row['source']} #{row['segment']}: {row['agreement']}  {row['counts']}")
     print(f"\nsummary: {summary}")
     return {"command": "planner", "runs": runs, "summary": summary, "segments": per_segment, "failed": failed}
+
+
+def run_audit(files: list[Path]) -> dict[str, Any]:
+    """Each lecture through the whole pipeline, then every live question into a checklist for a person to mark."""
+    from vb.agents.audit import AuditQuestion, checklist
+
+    questions = []
+    lectures = []
+    for file in files:
+        lecture = run_lecture(file, "CLF-C02")
+        lectures.append({"file": file.name, "calls": lecture["calls"]})
+        for segment in lecture["segments"]:
+            for item in segment["items"]:
+                if item["status"] == "live":
+                    questions.append(
+                        AuditQuestion(
+                            source=file.name,
+                            segment=segment["position"],
+                            item_id=str(item["id"]),
+                            question=item["question"],
+                            options=item["options"],
+                            key_index=item["key_index"],
+                            quote=item["cited_quote"],
+                            start=item["cited_start_s"],
+                            end=item["cited_end_s"],
+                        )
+                    )
+    path = ROOT / "data" / "validation" / f"audit-{datetime.now():%Y%m%d-%H%M%S}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(checklist(questions), encoding="utf-8")
+    print(f"\n{len(questions)} live question(s) to audit: {path}")
+    return {"command": "audit", "checklist": str(path), "questions": len(questions), "lectures": lectures}
+
+
+def run_audit_score(checklist_file: Path) -> None:
+    from vb.agents.audit import BAR, score
+
+    result = score(checklist_file.read_text(encoding="utf-8"))
+    share = f"{result.share:.0%}" if result.share is not None else "nothing marked yet"
+    print(f"marked {result.marked} of {result.questions}; correct and answerable: {result.correct} ({share})")
+    for item_id in result.wrong_ids:
+        print(f"  wrong or unanswerable: {item_id}")
+    verdict = "PASSES" if result.passes else "does not pass yet" if result.marked < result.questions else "FAILS"
+    print(f"F6 bar ({BAR:.0%} of live questions correct and answerable): {verdict}")
 
 
 def run_eval() -> dict[str, Any]:

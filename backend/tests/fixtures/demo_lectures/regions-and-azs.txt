@@ -1,0 +1,31 @@
+1. Where AWS runs
+00:00 - 01:10
+AWS runs its services in Regions around the world. A Region is a separate geographic area, such as Ireland or Cape Town. Each Region is independent of the others, so a problem in one Region does not spread to another.
+
+2. Availability Zones
+01:10 - 02:30
+Every Region is made of several Availability Zones. An Availability Zone is one or more data centres with their own power, cooling and networking. The zones in a Region are far enough apart that a flood or fire in one is unlikely to affect another, but close enough to be linked by fast, low-latency connections.
+
+3. Designing for failure
+02:30 - 03:50
+If you run your application in only one Availability Zone and that zone fails, your application goes down. Running copies in two or more zones of the same Region keeps it available when one zone has a problem. This is called a highly available design.
+
+4. Choosing a Region
+03:50 - 05:10
+When you choose a Region, think about four things. First, compliance: some laws say data must stay in a certain country. Second, latency: a Region close to your users makes your application faster for them. Third, the services you need, because not every service is offered in every Region. Fourth, price, which can differ from one Region to another.
+
+5. Edge locations
+05:10 - 06:40
+Edge locations are different from Regions. They are smaller sites in many more cities, used to deliver content quickly to people nearby. Amazon CloudFront, the content delivery network, keeps copies of your files at edge locations, so a user in Nairobi downloads a picture from a nearby edge location instead of from a Region far away.
+
+6. Local Zones and Outposts
+06:40 - 08:00
+Some applications need even lower latency in a particular city. Local Zones place some AWS services closer to large population centres. AWS Outposts goes further and puts AWS hardware inside your own data centre, for workloads that must stay on your premises.
+
+7. Global and Regional services
+08:00 - 09:30
+Most services are Regional: you choose a Region and your resources live there. A few services are global. For example, IAM users and roles are not tied to one Region, and Route 53, the DNS service, answers queries from locations around the world.
+
+8. Summary
+09:30 - 10:20
+To sum up: Regions are independent areas, Availability Zones inside them give you fault tolerance, and edge locations bring content closer to users.
