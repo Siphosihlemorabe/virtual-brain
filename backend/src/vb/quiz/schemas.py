@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Item(BaseModel):
@@ -27,3 +27,53 @@ class Item(BaseModel):
     review_log: list[dict[str, Any]]
     prompt_version: str
     model: str
+
+
+# D5: three confidence levels, chosen before the options are shown. 0.25 is chance with four options.
+Confidence = Literal["guessing", "fairly_sure", "sure"]
+CONFIDENCE_VALUE: dict[str, float] = {"guessing": 0.25, "fairly_sure": 0.6, "sure": 0.9}
+
+
+class Attempt(BaseModel):
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+    id: uuid.UUID
+    learner_id: uuid.UUID
+    item_id: uuid.UUID
+    chosen_index: int
+    correct: bool
+    confidence: float
+    seconds_taken: float
+    answered_at: datetime
+
+
+class QuizOption(BaseModel):
+    index: int  # the option's own number, sent back when answering; says nothing about which one is right
+    text: str
+
+
+class QuizQuestion(BaseModel):
+    """A question as the learner sees it before answering: no key, no quote (they would give the answer away)."""
+
+    item_id: uuid.UUID
+    question: str
+    options: list[QuizOption]  # in a fresh random order each time
+
+
+class AnswerIn(BaseModel):
+    confidence: Confidence
+    chosen_index: int = Field(ge=0, le=3)
+    seconds_taken: float = Field(ge=0)
+
+
+class AnswerResult(BaseModel):
+    """Feedback after answering (F7): right or wrong, the evidence, and where to rewatch it."""
+
+    correct: bool
+    confident_error: bool  # wrong while Sure: the most valuable moment to correct (hypercorrection, research §2)
+    chosen_text: str
+    key_index: int
+    key_text: str
+    cited_quote: str
+    cited_start_s: float | None  # None for transcripts without timestamps
+    cited_end_s: float | None

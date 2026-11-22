@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 21 November 2026 (slice 1, M2d). Updated after every step.
+Last updated: 22 November 2026 (slice 1, M3a). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -49,6 +49,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M2c-1** | Measuring the Reviewer: an evaluation set of 24 questions (12 good, 12 with planted faults), a scorer, a tool for real runs on a throwaway database; text transcripts with time ranges keep their times (F24); the claude CLI fix for multi-line prompts on Windows | `agents/evaluation.py`, `tests/eval/`, `tools/validation/run_agents.py`, `courses/transcripts.py`, `llm/claude_cli_provider.py`, `docs/evaluation/m2-reviewer.md` | Evaluation (catch rate vs false alarms), test data that proves something, command lines and shells |
 | **Slice 1, M2c-2** | Following the agents in the web app: per-segment progress ("Preparing questions…", ready, failed), the agents' log with flags marked, a lecture's concepts with their exam task and prerequisites, and **Try again** for a failed segment | `agents/api.py`, `agents/progress.py`, `core/jobs/` (`subject`, `retry_failed`), migrations 0019–0020, `frontend/apps/web/src/agents/` | Polling, read-only views, hiding answers from the client, 202 and 409 status codes |
 | **Slice 1, M2d** | Concept stability: the Planner run several times on the same segments and scored (agreement between runs, concepts per segment, concepts the quiz can't cover); prompt versions can be pinned (`VB_LLM_PROMPT_VERSIONS`), checked at startup; every model answer carries the prompt version and model that really made it | `agents/stability.py`, `llm/service.py` (`Completion`, `check_prompt_pins`), `tools/validation/run_agents.py planner`, `docs/evaluation/m2-planner.md` | Measuring consistency (Jaccard), A/B comparison of prompts, one source of truth, failing fast on bad configuration |
+| **Slice 1, M3a** | The quiz (F7): "How sure are you?" before the options, options shuffled each time, feedback with the quote and "Rewatch 0:05–0:15", confident errors emphasised; every answer stored in the append-only `attempt` table | `quiz/api.py`, `quiz/models.py` (`AttemptRecord`), `quiz/repository.py`, migrations 0021–0023, `frontend/apps/web/src/quiz/QuizPanel.tsx` | Append-only logs, not leaking answers, two-step UI state, measuring time, injecting a clock |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -122,6 +123,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Text normalisation** | Reduce text to a comparable form (case, spacing, punctuation, plurals) before comparing | `agents/checks.py` (`normalize_name`, `_words`) |
 | **Structural typing (`Protocol`)** | "Anything with `start`, `end` and `text`" fits, without importing or inheriting a class; keeps agents independent of courses | `agents/checks.py` (`Line`) |
 | **Orchestration** | One function runs the steps in order and decides what happens next from plain-code results; each agent stays small | `agents/pipeline.py` (`process_segment`, `_review_and_fix`) |
+| **Append-only log** | Answers are only ever added, never changed or deleted: they are the evidence the Brain is rebuilt from. A wrong question is handled by excluding an answer (F20), not editing it | `quiz/repository.py` (`record_attempt`, and no update function) |
 | **Unique constraints as a safety net** | The repository avoids duplicates; the database refuses them anyway if a bug slips through | `courses/models.py` (`uq_concept_course_id_normalized_name`), `tests/db/test_f4_concepts.py` |
 | **Configuration from the environment** | Behaviour set by `VB_*` variables or `.env`, not code changes | `core/config.py` |
 | **Secrets handling** | Keys never in git (`.env` is ignored) or in logs (`SecretStr`) | `.gitignore`, `core/config.py` |
@@ -201,6 +203,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Code generation** | Types written by a script from the API, so frontend and backend can't drift apart | `packages/api-client/scripts/generate.mjs` |
 | **Component tests (RTL + jsdom)** | Render a component in a simulated browser and check what a user would see | `MeCard.test.tsx` |
 | **Forms and mutations** | `useState` holds what the user typed; `useMutation` sends it; `invalidateQueries` refreshes lists afterwards | `ImportForm.tsx`, `CoursesPanel.tsx` |
+| **Two-step UI state** | `confidence === null` shows the confidence buttons; once chosen, the options appear and the choice can't be changed | `quiz/QuizPanel.tsx` |
+| **Injecting a clock** | The component takes `now()` as a prop (real clock by default), so a test can say "shown at 1 s, answered at 8.5 s" without faking the browser's clock for React too | `QuizPanel.tsx`, `QuizPanel.test.tsx` |
 | **Polling that stops** | `refetchInterval` asks again every 2 s only while a segment is queued or running; then it stops | `agents/ProgressPanel.tsx` (`pollEvery`) |
 | **Refreshing related data** | When a segment finishes, invalidate the concepts query so that list catches up too | `ProgressPanel.tsx` (`useEffect` + `invalidateQueries`) |
 | **Test clean-up** | Without `cleanup()` after each test, rendered components pile up and later tests find duplicates | `src/test-setup.ts` |
@@ -267,6 +271,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | Concept stability is measured before the Planner prompt is changed (M2d); v2 (coarser concepts) was tried and not kept: it covered every concept but its names agreed less (0.754 vs 0.891) | Changing the prompt on a hunch; keeping v2 for its coverage | The research has no finding on concept size; the rule agreed beforehand was "keep only if the numbers improve" | Reuse inside one course turns out unstable too |
 | 21 Nov | `complete()` returns the prompt version and model it used (`Completion`) | Working the version out again where it is stored (`made_by`) | A new prompt file appearing mid-run could make the two disagree (found in review) | — |
 | 21 Nov | Prompt pins are checked at startup | Ignoring unknown pins | A typo silently compared v2 with itself (found in review) | — |
+| 22 Nov | M2 closed without a natural flag on a real lecture | Running more lectures until one flags | 4 lectures, 12 questions, 0 flags; the fix loop is proven by tests and the evaluation set; the M3 audit looks again | The audit finds bad live questions |
+| 22 Nov | Options shuffled each time a question is shown; each keeps its own number | A fixed order | The learner can't learn a position, and a Tutor habit of placing the key is hidden | — |
+| 22 Nov | The answer, quote and times are only sent after answering | Sending everything with the question | The browser can't spoil the quiz | — |
+| 22 Nov | Confident error = wrong while "Sure", shown with stronger feedback | Treating all errors the same | Hypercorrection (research §2): confident errors are the most likely to be fixed by feedback | — |
 | 21 Nov | `job.subject` ("segment:<id>") to find a segment's job | Searching the JSON payload; a `job_id` column on segment | JSON queries differ between databases (P6); a generic subject works for any future job kind | — |
 | 21 Nov | Retry re-queues the same job with fresh attempts, keeping the last error until it succeeds | A new job per retry | One job per segment keeps the log in one place | — |
 | 21 Nov | Concepts are listed under the lecture that first taught them | Every lecture that mentions them | Matches `first_segment_id`; per-lecture mentions aren't stored yet | Learners want "everything this lecture covered" |
@@ -301,6 +309,7 @@ Real mistakes from this project, kept because each one is a lesson.
 | A failed AI call's record would have been rolled back with the failed job | When a failure must leave a trace, commit the trace before re-raising (`agents/calls.py`) |
 | The first real run got prose instead of JSON. It wasn't the model or the prompt: Windows cut the command at the system prompt's first line break, dropping `--json-schema`. Hidden since step 5 because the only prompt was one line | Change one thing at a time to find the cause (model → prompt → one-line prompt); a passing test can hide a bug when its input is too simple |
 | A review of M2d found nine problems in code that worked on the happy path: one failure lost a whole run; `--runs 1` "worked" but scored nothing; files with the same name merged; a typo in a pin was ignored; the prompt version was decided twice; a test passed whatever the code did | Ask "what if it fails halfway, the input is odd, or the setting is misspelt?"; a test must be able to fail (it needs inputs where the answer differs) |
+| A quiz test faked `performance.now()`, but React calls it too and used up the fake values | Don't fake a global the framework also uses; pass the dependency in (a `now` prop) |
 | Scripted edits with backslashes lost them (`\n` became a real line break) three times | Use a direct file edit for code with escapes, and run the tests after every edit |
 
 ## 6. A study order and good sources

@@ -15,6 +15,10 @@ stability (the Planner run 3 times on the same transcripts, agreement of normali
 preferred over a new narrow one), and keeps it only if the numbers improve. The research doc has no finding on
 concept grain size, so the measurement is the evidence for the choice. **Result:** v2 removed uncoverable
 concepts but made names less stable, so v1 stays (`docs/evaluation/m2-planner.md`).
+
+**M2 closed 22 November (agreed).** No real lecture produced a flag in 4 lectures and 12 questions, so the "real
+flag → fix → re-check" check was accepted as shown by the scripted pipeline tests and the evaluation set (12/12
+planted faults caught). The M3 hand audit looks again.
 Imported transcripts are split into ~5-minute segments when timed, ~700 words when not. The quiz lives in the web
 app first and moves into the extension side panel in M6.
 

@@ -207,10 +207,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/lectures/{lecture_id}/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lecture Quiz
+         * @description The lecture's live questions, segment by segment, each with its options in a fresh random order.
+         *
+         *     Shuffling every time stops the learner from learning a position ("it's usually B") instead of the idea, and
+         *     hides any position habit of the Tutor. Each option keeps its own number, which is what an answer sends back.
+         */
+        get: operations["lecture_quiz_v1_lectures__lecture_id__quiz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/items/{item_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description Record an answer (append-only) and return the feedback: only now is the answer revealed.
+         */
+        post: operations["answer_v1_items__item_id__attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnswerIn */
+        AnswerIn: {
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "guessing" | "fairly_sure" | "sure";
+            /** Chosen Index */
+            chosen_index: number;
+            /** Seconds Taken */
+            seconds_taken: number;
+        };
+        /**
+         * AnswerResult
+         * @description Feedback after answering (F7): right or wrong, the evidence, and where to rewatch it.
+         */
+        AnswerResult: {
+            /** Correct */
+            correct: boolean;
+            /** Confident Error */
+            confident_error: boolean;
+            /** Chosen Text */
+            chosen_text: string;
+            /** Key Index */
+            key_index: number;
+            /** Key Text */
+            key_text: string;
+            /** Cited Quote */
+            cited_quote: string;
+            /** Cited Start S */
+            cited_start_s: number | null;
+            /** Cited End S */
+            cited_end_s: number | null;
+        };
         /** Body_import_uploaded_v1_courses__course_id__lectures_upload_post */
         Body_import_uploaded_v1_courses__course_id__lectures_upload_post: {
             /** Title */
@@ -357,6 +434,28 @@ export interface components {
             text: string;
             /** Permission Confirmed */
             permission_confirmed: boolean;
+        };
+        /** QuizOption */
+        QuizOption: {
+            /** Index */
+            index: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * QuizQuestion
+         * @description A question as the learner sees it before answering: no key, no quote (they would give the answer away).
+         */
+        QuizQuestion: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Question */
+            question: string;
+            /** Options */
+            options: components["schemas"]["QuizOption"][];
         };
         /** Segment */
         Segment: {
@@ -767,6 +866,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SegmentProgress"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lecture_quiz_v1_lectures__lecture_id__quiz_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_v1_items__item_id__attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerResult"];
                 };
             };
             /** @description Validation Error */

@@ -1,12 +1,13 @@
 """Tables owned by the quiz module (docs/design/database.md §3.3)."""
 
 import uuid
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from vb.core.db import Entity
+from vb.core.db import Entity, UTCDateTime
 
 
 class ItemRecord(Entity):
@@ -31,3 +32,25 @@ class ItemRecord(Entity):
     review_log: Mapped[list[Any]] = mapped_column(JSON)  # the Reviewer's flags, fixes and re-checks
     prompt_version: Mapped[str] = mapped_column(String(100))  # e.g. "tutor.v1"
     model: Mapped[str] = mapped_column(String(100))
+
+
+class AttemptRecord(Entity):
+    """Every answer (F7). Append-only: rows are never changed or deleted (except by delete-my-data, F16).
+
+    The Brain (M4) is rebuilt from these rows, so they are the evidence; a wrong question is handled by excluding an
+    attempt (F20), never by editing it.
+    """
+
+    __tablename__ = "attempt"
+    __table_args__ = (
+        Index("ix_attempt_learner_id_answered_at", "learner_id", "answered_at"),
+        Index("ix_attempt_item_id", "item_id"),
+    )
+
+    learner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("learner.id"))
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("item.id"))
+    chosen_index: Mapped[int] = mapped_column(Integer)  # the option's own number (0-3), whatever order it was shown in
+    correct: Mapped[bool] = mapped_column(Boolean)  # computed in code from the item's key_index
+    confidence: Mapped[float] = mapped_column(Float)  # 0.25, 0.6 or 0.9, chosen before the options were shown (D5)
+    seconds_taken: Mapped[float] = mapped_column(Float)  # from the options appearing to the answer
+    answered_at: Mapped[datetime] = mapped_column(UTCDateTime)

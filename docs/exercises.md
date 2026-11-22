@@ -307,6 +307,23 @@ function and running it. (Remove them afterwards.)
   it back.
 - **Done when:** your test fails on the broken code and passes on the real one.
 
+## Slice 1, M3a: the quiz
+
+### Exercise 30 ★★: Your answer history for one question
+- **Practise:** endpoints, append-only data, ownership (§3.2, §3.3)
+- **Look at:** `quiz/api.py` (`answer`), `quiz/repository.py` (`attempts_for_item`), `tests/api/test_f7_quiz.py`
+- **Do:** `GET /v1/items/{id}/attempts` returns your answers to a question, oldest first: confidence label,
+  right or wrong, seconds taken. 404 for someone else's question. Tests first.
+- **Done when:** a test that answers twice gets both answers back in order, and the 404 test passes.
+
+### Exercise 31 ★★: A "skip" that doesn't count
+- **Practise:** UI state, component tests (§3.9)
+- **Look at:** `frontend/apps/web/src/quiz/QuizPanel.tsx` and its test
+- **Do:** add a "Skip" button that moves to the next question without sending an answer, and show "Done: 1 of 2
+  right (1 skipped)" at the end. Decide, and write down why: should skipping be allowed after choosing a
+  confidence? (Hint: what would the Brain learn from it?)
+- **Done when:** a test skips one question and checks the summary, and no attempt was posted for it.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

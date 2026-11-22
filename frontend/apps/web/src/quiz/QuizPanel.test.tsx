@@ -1,0 +1,106 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { type AnswerResult, createApiClient, type QuizQuestion } from "@vb/api-client";
+import { describe, expect, it, vi } from "vitest";
+
+import { QuizPanel } from "./QuizPanel";
+
+const QUESTIONS: QuizQuestion[] = [
+  {
+    item_id: "item-1",
+    question: "Who secures the hardware that runs the cloud?",
+    options: [
+      { index: 2, text: "Both equally" },
+      { index: 0, text: "AWS" },
+      { index: 3, text: "Neither" },
+      { index: 1, text: "The customer" },
+    ],
+  },
+  { item_id: "item-2", question: "What does elasticity let you do?", options: [{ index: 0, text: "Scale" }] },
+];
+
+function result(overrides: Partial<AnswerResult>): AnswerResult {
+  return {
+    correct: true,
+    confident_error: false,
+    chosen_text: "AWS",
+    key_index: 0,
+    key_text: "AWS",
+    cited_quote: "AWS is responsible for security of the cloud",
+    cited_start_s: 5,
+    cited_end_s: 15,
+    ...overrides,
+  };
+}
+
+// A fake API: GET answers the questions, POST records what was sent and answers with `answer`.
+function fakeServer(answer: AnswerResult) {
+  const posted: { url: string; body: unknown }[] = [];
+  const fetchImpl: typeof fetch = async (input) => {
+    const request = input as Request;
+    if (request.method === "POST") {
+      posted.push({ url: new URL(request.url).pathname, body: await request.json() });
+      return new Response(JSON.stringify(answer), { status: 201 });
+    }
+    return new Response(JSON.stringify(QUESTIONS), { status: 200 });
+  };
+  return { posted, api: createApiClient("http://api.test", fetchImpl) };
+}
+
+function renderQuiz(answer: AnswerResult, now?: () => number) {
+  const server = fakeServer(answer);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <QuizPanel api={server.api} lectureId="lec-1" now={now} />
+    </QueryClientProvider>,
+  );
+  return server;
+}
+
+describe("QuizPanel (F7)", () => {
+  it("asks how sure you are before showing any option", async () => {
+    renderQuiz(result({}));
+    expect(await screen.findByText(QUESTIONS[0]!.question)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sure" })).toBeInTheDocument();
+    expect(screen.queryByText("AWS")).toBeNull(); // options are not on the page yet
+
+    fireEvent.click(screen.getByRole("button", { name: "Fairly sure" }));
+    expect(screen.getByRole("button", { name: "AWS" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sure" })).toBeNull(); // confidence can't be changed afterwards
+  });
+
+  it("sends the confidence, the option's own number and the time taken", async () => {
+    const clock = [1000, 8500]; // options shown at 1.0 s, answered at 8.5 s
+    const server = renderQuiz(result({}), () => clock.shift()!);
+    fireEvent.click(await screen.findByRole("button", { name: "Sure" }));
+    fireEvent.click(screen.getByRole("button", { name: "AWS" })); // shown second, but its own number is 0
+
+    await vi.waitFor(() => expect(server.posted).toHaveLength(1));
+    expect(server.posted[0]).toEqual({
+      url: "/v1/items/item-1/attempts",
+      body: { confidence: "sure", chosen_index: 0, seconds_taken: 7.5 },
+    });
+  });
+
+  it("shows right or wrong with the quote and where to rewatch, then moves on", async () => {
+    renderQuiz(result({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Guessing" }));
+    fireEvent.click(screen.getByRole("button", { name: "AWS" }));
+
+    expect(await screen.findByText("Right.")).toBeInTheDocument();
+    expect(screen.getByText(/AWS is responsible for security of the cloud/)).toBeInTheDocument();
+    expect(screen.getByText("Rewatch 0:05–0:15")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next question" }));
+    expect(await screen.findByText(QUESTIONS[1]!.question)).toBeInTheDocument();
+  });
+
+  it("makes a confident error stand out", async () => {
+    renderQuiz(result({ correct: false, confident_error: true, chosen_text: "The customer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sure" }));
+    fireEvent.click(screen.getByRole("button", { name: "The customer" }));
+
+    const banner = await screen.findByRole("alert");
+    expect(banner).toHaveTextContent("You were sure, but the answer is AWS.");
+  });
+});
