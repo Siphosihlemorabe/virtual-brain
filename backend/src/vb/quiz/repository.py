@@ -230,3 +230,18 @@ def attempts_for_concept(session: Session, learner_id: uuid.UUID, concept_id: uu
         )
         for record, key_index, distractor_concepts in session.execute(stmt)
     ]
+
+
+def live_items_for_concepts(session: Session, concept_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[Item]]:
+    """Each concept's live questions, oldest first."""
+    if not concept_ids:
+        return {}
+    stmt = (
+        select(ItemRecord)
+        .where(ItemRecord.concept_id.in_(concept_ids), ItemRecord.status == "live")
+        .order_by(ItemRecord.created_at)
+    )
+    by_concept: dict[uuid.UUID, list[Item]] = {}
+    for record in session.scalars(stmt):
+        by_concept.setdefault(record.concept_id, []).append(Item.model_validate(record))
+    return by_concept

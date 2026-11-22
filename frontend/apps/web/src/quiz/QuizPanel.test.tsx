@@ -120,4 +120,19 @@ describe("QuizPanel (F7)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next question" }));
     expect(await screen.findByText(QUESTIONS[1]!.question)).toBeInTheDocument();
   });
+
+  it("in review mode, asks the course's due questions", async () => {
+    const fetched: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      fetched.push(new URL((input as Request).url).pathname);
+      return new Response(JSON.stringify([]), { status: 200 });
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <QuizPanel api={createApiClient("http://api.test", fetchImpl)} reviewCourseId="course-1" />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/Nothing to review right now/)).toBeInTheDocument();
+    expect(fetched).toEqual(["/v1/courses/course-1/reviews"]);
+  });
 });

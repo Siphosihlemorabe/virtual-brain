@@ -27,6 +27,7 @@ export function App({ api }: { api: ApiClient }) {
       <CoursesPanel api={api} selectedId={courseId} onSelect={chooseCourse} />
       {courseId && (
         <>
+          <QuizPanel key={`review-${courseId}`} api={api} reviewCourseId={courseId} />
           <ImportForm api={api} courseId={courseId} onImported={(lecture) => setLectureId(lecture.id)} />
           <LecturesPanel api={api} courseId={courseId} selectedLectureId={lectureId} onSelect={setLectureId} />
           {lectureId && (

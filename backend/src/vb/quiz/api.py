@@ -1,7 +1,6 @@
 """HTTP routes for the quiz (F7: questions without their answers, then answering with confidence first) and for
 reporting a wrong question (F20)."""
 
-import random
 import uuid
 from typing import Annotated
 
@@ -15,6 +14,7 @@ from vb.core.jobs import repository as jobs
 from vb.courses import repository as courses
 from vb.learning.brain import rebuild_concept
 from vb.quiz import repository
+from vb.quiz.questions import as_quiz_question
 from vb.quiz.schemas import (
     CONFIDENCE_VALUE,
     AnswerIn,
@@ -22,7 +22,6 @@ from vb.quiz.schemas import (
     DisputeRate,
     Item,
     ItemReport,
-    QuizOption,
     QuizQuestion,
     ReportIn,
 )
@@ -35,25 +34,15 @@ LearnerDep = Annotated[Learner, Depends(current_learner)]
 
 @router.get("/lectures/{lecture_id}/quiz")
 def lecture_quiz(lecture_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> list[QuizQuestion]:
-    """The lecture's live questions, segment by segment, each with its options in a fresh random order.
-
-    Shuffling every time stops the learner from learning a position ("it's usually B") instead of the idea, and
-    hides any position habit of the Tutor. Each option keeps its own number, which is what an answer sends back.
-    """
+    """The lecture's live questions, segment by segment, each with its options in a fresh random order."""
     course_id = courses.lecture_course_id(session, lecture_id)
     if course_id is None or courses.get_course_for(session, course_id, learner.id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Lecture not found.")
     segment_ids = [s.id for s in courses.segments_for(session, lecture_id)]
     # A question you reported stays out of your quiz while it is checked, and for good if the verdict was unclear.
     hidden = repository.reported_item_ids(session, learner.id, ("pending", "unclear"))
-    questions = []
-    for item in repository.live_items_for_segments(session, segment_ids):
-        if item.id in hidden:
-            continue
-        options = [QuizOption(index=i, text=text) for i, text in enumerate(item.options)]
-        random.shuffle(options)
-        questions.append(QuizQuestion(item_id=item.id, question=item.question, options=options))
-    return questions
+    items = repository.live_items_for_segments(session, segment_ids)
+    return [as_quiz_question(item) for item in items if item.id not in hidden]
 
 
 @router.post("/items/{item_id}/attempts", status_code=status.HTTP_201_CREATED)

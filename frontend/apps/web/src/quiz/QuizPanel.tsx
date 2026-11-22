@@ -15,22 +15,31 @@ const CONFIDENCE: { value: Confidence; label: string }[] = [
   { value: "sure", label: "Sure" },
 ];
 
-// The quiz for one lecture (F7): how sure are you → the options → feedback with the quote → next question.
+// A lecture's quiz (F7), or a course's due reviews (F12): how sure are you → the options → feedback with the
+// quote → next question. Give `lectureId` for the quiz, or `reviewCourseId` for reviews.
 export function QuizPanel({
   api,
   lectureId,
+  reviewCourseId,
   now = () => performance.now(), // the clock for seconds_taken; tests pass their own
 }: {
   api: ApiClient;
-  lectureId: string;
+  lectureId?: string;
+  reviewCourseId?: string;
   now?: () => number;
 }) {
+  const reviewing = reviewCourseId !== undefined;
   const quiz = useQuery({
-    queryKey: ["quiz", lectureId],
+    queryKey: reviewing ? ["reviews", reviewCourseId] : ["quiz", lectureId],
     queryFn: async () =>
-      (await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId } } })).data ?? [],
-    staleTime: Infinity, // keep the shuffled order while answering; a new quiz shuffles again
+      reviewing
+        ? ((await api.GET("/v1/courses/{course_id}/reviews", { params: { path: { course_id: reviewCourseId } } }))
+            .data ?? [])
+        : ((await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId! } } })).data ??
+          []),
+    staleTime: Infinity, // keep the shuffled order while answering; a new session shuffles again
   });
+  const name = reviewing ? "Review" : "Quiz";
   const [position, setPosition] = useState(0);
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [shownAt, setShownAt] = useState(0); // when the options appeared, for seconds_taken
@@ -70,14 +79,18 @@ export function QuizPanel({
 
   if (quiz.isSuccess && questions.length === 0) {
     return (
-      <Card title="Quiz">
-        <p>No questions ready yet.</p>
+      <Card title={name}>
+        <p>
+          {reviewing
+            ? "Nothing to review right now. Come back later: reviews are spaced out."
+            : "No questions ready yet."}
+        </p>
       </Card>
     );
   }
   if (quiz.isSuccess && !question) {
     return (
-      <Card title="Quiz">
+      <Card title={name}>
         <p>
           Done: {right} of {questions.length} right.
         </p>
@@ -87,7 +100,7 @@ export function QuizPanel({
   if (!question) return null;
 
   return (
-    <Card title={`Quiz · question ${position + 1} of ${questions.length}`}>
+    <Card title={`${name} · question ${position + 1} of ${questions.length}`}>
       <p className="mb-3 font-semibold text-slate-900">{question.question}</p>
 
       {confidence === null && !reported && (

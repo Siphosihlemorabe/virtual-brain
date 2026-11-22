@@ -386,6 +386,23 @@ function and running it. (Remove them afterwards.)
   `mastered`, `recent` and `overconfident_seen`. Then check.
 - **Done when:** the test passes with your hand-worked values, and you can explain each one.
 
+## Slice 1, M5a: spaced reviews
+
+### Exercise 39 ★★: A daily limit
+- **Practise:** pure functions, test-first (§3.1)
+- **Look at:** `backend/src/vb/learning/queue.py`, `tests/unit/test_f12_queue.py`
+- **Do:** add `limit(sequence, n)` so a review session has at most `n` questions, but never cuts a confused pair
+  in half (if the last kept question's partner is next, keep both). Tests first.
+- **Done when:** your tests pass, including the pair at the cut.
+
+### Exercise 40 ★: Read the order out loud
+- **Practise:** sorting by several keys (§3.1)
+- **Look at:** `order` in `learning/queue.py`
+- **Do:** write five `DueConcept`s on paper with different flags and recall values, sort them by hand, then
+  check with a test. Change the key so overconfident comes *before* confident errors, and say which you think is
+  better for learning, and why (hint: research §2, hypercorrection).
+- **Done when:** your hand order matches the test, and you've written your two sentences.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

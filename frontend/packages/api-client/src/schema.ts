@@ -217,9 +217,6 @@ export interface paths {
         /**
          * Lecture Quiz
          * @description The lecture's live questions, segment by segment, each with its options in a fresh random order.
-         *
-         *     Shuffling every time stops the learner from learning a position ("it's usually B") instead of the idea, and
-         *     hides any position habit of the Tutor. Each option keeps its own number, which is what an answer sends back.
          */
         get: operations["lecture_quiz_v1_lectures__lecture_id__quiz_get"];
         put?: never;
@@ -299,6 +296,26 @@ export interface paths {
          * @description How often your questions were reported, per prompt version (F20 quality tracking).
          */
         get: operations["dispute_rates_v1_quality_disputes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews
+         * @description The questions due for review now, one per due concept, answered like the quiz (POST /items/{id}/attempts).
+         */
+        get: operations["reviews_v1_courses__course_id__reviews_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1143,6 +1160,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisputeRate"][];
+                };
+            };
+        };
+    };
+    reviews_v1_courses__course_id__reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

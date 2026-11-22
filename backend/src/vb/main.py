@@ -9,6 +9,7 @@ from vb.agents import api as agents_api
 from vb.core import health
 from vb.core.config import Settings, get_settings
 from vb.courses import api as courses_api
+from vb.learning import api as learning_api
 from vb.llm.service import check_prompt_pins
 from vb.quiz import api as quiz_api
 
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(courses_api.router, prefix="/v1")
     app.include_router(agents_api.router, prefix="/v1")
     app.include_router(quiz_api.router, prefix="/v1")
+    app.include_router(learning_api.router, prefix="/v1")
     return app
 
 
