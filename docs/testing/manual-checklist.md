@@ -18,7 +18,7 @@ separately on a throwaway SQLite database.
 - [ ] **Lines.** Prerequisite links are solid grey lines; confirmed confusions are dashed amber lines.
 - [ ] **Click.** Clicking a node shows its details (Learned, Would recall today, Due now…), the same as clicking
       its name in the row of buttons below.
-- [ ] **Reduced motion.** Turn on Windows' "Show animations" off (Settings → Accessibility → Visual effects),
+- [ ] **Reduced motion.** Turn Windows' "Animation effects" off (Settings → Accessibility → Visual effects),
       reload: the brain doesn't rotate and nothing pulses.
 - [ ] **No WebGL.** In a browser with WebGL off, the page says "The 3D view needs WebGL…" and the list and buttons
       still work.

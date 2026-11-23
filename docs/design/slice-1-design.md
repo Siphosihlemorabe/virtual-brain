@@ -19,6 +19,11 @@ concepts but made names less stable, so v1 stays (`docs/evaluation/m2-planner.md
 **M2 closed 22 November (agreed).** No real lecture produced a flag in 4 lectures and 12 questions, so the "real
 flag → fix → re-check" check was accepted as shown by the scripted pipeline tests and the evaluation set (12/12
 planted faults caught). The M3 hand audit looks again.
+
+**Built 22-23 November:** M3 (quiz, "This is wrong", audit tools), M4 (the Brain model), M5 (reviews, the
+Brain page and the 3D view) and M6 (capture: consent, upload, transcription, the extension). Not yet checked in a
+real browser or with real audio: see `docs/testing/manual-checklist.md`. M7 (the learning test) is next, and is
+the learner's to run.
 Imported transcripts are split into ~5-minute segments when timed, ~700 words when not. The quiz lives in the web
 app first and moves into the extension side panel in M6.
 
