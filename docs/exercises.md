@@ -447,6 +447,22 @@ function and running it. (Remove them afterwards.)
   that the API now asks you to accept again.
 - **Done when:** `GET /v1/consent` shows `accepted: false` for the new version, and the tests still pass.
 
+## Slice 1, M6b: capture, extension
+
+### Exercise 46 ★★: Capture for real (manual)
+- **Practise:** loading an unpacked extension, following messages between its parts
+- **Look at:** `docs/testing/manual-checklist.md` (M6), `frontend/apps/extension/src/messages.ts`
+- **Do:** work through the M6 checklist with a short video you're allowed to record. While it runs, open
+  `chrome://extensions` → Virtual Brain → "service worker" and "offscreen.html" consoles, and watch the messages.
+- **Done when:** every box is ticked, or you've written down exactly what didn't happen.
+
+### Exercise 47 ★★: A segment length setting
+- **Practise:** `chrome.storage`, pure functions, tests (§3.10)
+- **Look at:** `capture/session.ts` (`SEGMENT_SECONDS`, `CaptureClock`), `CapturePanel.tsx`
+- **Do:** let the learner choose 3, 5 or 10 minutes in the side panel, saved with `chrome.storage.local`, and pass
+  it to the recorder in the `start` message. Make `CaptureClock` take the length; update its tests first.
+- **Done when:** the clock tests cover 3 and 10 minutes, and the choice survives closing the panel.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

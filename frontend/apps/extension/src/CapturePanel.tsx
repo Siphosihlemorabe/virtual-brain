@@ -1,0 +1,161 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ApiClient } from "@vb/api-client";
+import { Card } from "@vb/ui";
+import { useEffect, useState } from "react";
+
+import { activeTabStreamId, onRecorderNews, tellBackground } from "./chrome-api";
+
+const WEB_APP = "http://localhost:5173"; // where the questions and the Brain are shown (the quiz is in the web app)
+
+// The side panel (F1-F3): the capture notice first, then Start / Quiz me / Stop for the tab you're on.
+export function CapturePanel({ api }: { api: ApiClient }) {
+  const queryClient = useQueryClient();
+  const consent = useQuery({
+    queryKey: ["consent"],
+    queryFn: async () => (await api.GET("/v1/consent")).data!,
+  });
+  const accept = useMutation({
+    mutationFn: async (version: string) => api.POST("/v1/consent", { body: { notice_version: version } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["consent"] }),
+  });
+
+  if (!consent.data) return null;
+  if (!consent.data.accepted) {
+    return (
+      <Card title="Before you capture">
+        <p className="mb-3 text-sm whitespace-pre-wrap">{consent.data.notice}</p>
+        <button
+          type="button"
+          onClick={() => accept.mutate(consent.data.notice_version)}
+          className="rounded-lg bg-slate-900 px-3 py-1 text-white"
+        >
+          I understand, and accept
+        </button>
+      </Card>
+    );
+  }
+  return <Controls api={api} />;
+}
+
+function Controls({ api }: { api: ApiClient }) {
+  const courses = useQuery({ queryKey: ["courses"], queryFn: async () => (await api.GET("/v1/courses")).data ?? [] });
+  const [courseId, setCourseId] = useState<string>("");
+  const [title, setTitle] = useState(`Live session ${new Date().toLocaleDateString()}`);
+  const [capturing, setCapturing] = useState(false);
+  const [events, setEvents] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const chosenCourse = courseId || courses.data?.[0]?.id || "";
+
+  useEffect(
+    () =>
+      onRecorderNews((message) => {
+        if (message.type === "uploaded") {
+          setEvents((e) => [...e, `Segment from ${clock(message.startS)} sent: questions are being prepared.`]);
+        } else if (message.type === "upload-failed") {
+          setEvents((e) => [...e, `Couldn't send a segment: ${message.error}`]);
+        }
+      }),
+    [],
+  );
+
+  async function start() {
+    setError(null);
+    try {
+      // The click is what lets Chrome hand over this tab's audio, so ask for it first.
+      const streamId = await activeTabStreamId();
+      const { data: lecture } = await api.POST("/v1/courses/{course_id}/lectures", {
+        params: { path: { course_id: chosenCourse } },
+        body: { title },
+      });
+      tellBackground({ type: "start", streamId, lectureId: lecture!.id });
+      setCapturing(true);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  function stop() {
+    tellBackground({ type: "stop" });
+    setCapturing(false);
+  }
+
+  if (!courses.data) return null; // until the courses are known, Start couldn't know where to capture into
+  if (courses.data.length === 0) {
+    return (
+      <Card title="Capture">
+        <p className="text-sm">Create a course in the web app first ({WEB_APP}).</p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card title="Capture">
+      {!capturing ? (
+        <div className="space-y-2">
+          <label className="block text-sm">
+            Course
+            <select
+              value={chosenCourse}
+              onChange={(e) => setCourseId(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 p-1"
+            >
+              {courses.data?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            Lecture title
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 p-1"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => void start()}
+            disabled={!chosenCourse || !title.trim()}
+            className="rounded-lg bg-slate-900 px-3 py-1 text-white disabled:opacity-50"
+          >
+            Start
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="font-semibold text-red-700">● Capturing this tab (you can still hear it)</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => tellBackground({ type: "quiz-me" })}
+              className="rounded-lg border border-slate-300 px-3 py-1"
+            >
+              Quiz me
+            </button>
+            <button type="button" onClick={stop} className="rounded-lg bg-red-700 px-3 py-1 text-white">
+              Stop
+            </button>
+          </div>
+        </div>
+      )}
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      <ul className="mt-3 space-y-1 text-sm">
+        {events.map((event, i) => (
+          <li key={i}>{event}</li>
+        ))}
+      </ul>
+      {events.length > 0 && (
+        <a href={WEB_APP} target="_blank" rel="noreferrer" className="mt-2 block text-sm underline">
+          Open the questions in the web app
+        </a>
+      )}
+    </Card>
+  );
+}
+
+function clock(seconds: number): string {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}

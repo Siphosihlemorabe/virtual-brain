@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["vite/client", "chrome", "node"]
+    "types": ["vite/client", "chrome", "node", "@testing-library/jest-dom"]
   },
   "include": ["src", "vite.config.ts"]
 }

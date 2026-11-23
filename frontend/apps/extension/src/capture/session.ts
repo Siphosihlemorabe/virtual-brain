@@ -1,0 +1,47 @@
+// The parts of capture that don't need Chrome (F3): when a segment closes, where it starts, and uploading it.
+
+export const SEGMENT_SECONDS = 300; // ~5-minute segments, like imported transcripts (slice-1-design, decision D1)
+
+/** Times segments from the moment capture starts. `now` returns milliseconds (Date.now; tests pass their own). */
+export class CaptureClock {
+  private startedAt = 0;
+  private segmentStart = 0;
+
+  constructor(private readonly now: () => number) {}
+
+  start(): void {
+    this.startedAt = this.now();
+    this.segmentStart = this.startedAt;
+  }
+
+  shouldClose(): boolean {
+    return this.now() - this.segmentStart >= SEGMENT_SECONDS * 1000;
+  }
+
+  /** Close the current segment ("Quiz me", Stop, or the timer) and start the next one where it ended. */
+  closeSegment(): { startS: number; endS: number } {
+    const end = this.now();
+    const segment = { startS: (this.segmentStart - this.startedAt) / 1000, endS: (end - this.startedAt) / 1000 };
+    this.segmentStart = end;
+    return segment;
+  }
+}
+
+export type UploadedCapture = { id: string; status: string };
+
+/** POST one segment's audio to the API; it is kept there only until it is transcribed (F3). */
+export async function uploadSegment(
+  fetchImpl: typeof fetch,
+  apiUrl: string,
+  lectureId: string,
+  audio: Blob,
+  startS: number,
+): Promise<UploadedCapture> {
+  const form = new FormData();
+  form.append("start_s", String(startS));
+  form.append("audio", audio, "segment.webm");
+  const response = await fetchImpl(`${apiUrl}/v1/lectures/${lectureId}/captures`, { method: "POST", body: form });
+  const body = (await response.json()) as { detail?: string } & UploadedCapture;
+  if (!response.ok) throw new Error(body.detail ?? `upload failed (${response.status})`);
+  return { id: body.id, status: body.status };
+}

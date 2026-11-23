@@ -1,0 +1,126 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { createApiClient } from "@vb/api-client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { FromOffscreen, ToBackground } from "./messages";
+
+// The Chrome calls are replaced: tests can't capture a real tab.
+const told: ToBackground[] = [];
+let news: ((message: FromOffscreen) => void) | null = null;
+vi.mock("./chrome-api", () => ({
+  activeTabStreamId: vi.fn(async () => "stream-1"),
+  tellBackground: (message: ToBackground) => told.push(message),
+  onRecorderNews: (listener: (message: FromOffscreen) => void) => {
+    news = listener;
+    return () => undefined;
+  },
+}));
+
+const { CapturePanel } = await import("./CapturePanel");
+
+function fakeServer(accepted: boolean) {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  let consented = accepted;
+  const fetchImpl: typeof fetch = async (input) => {
+    const request = input as Request;
+    const path = new URL(request.url).pathname;
+    const body = request.method === "POST" ? await request.json() : null;
+    calls.push({ method: request.method, path, body });
+    if (path === "/v1/consent" && request.method === "POST") consented = true;
+    if (path === "/v1/consent") {
+      const status = {
+        notice_version: "capture-2026-11",
+        notice: "Only the audio of the tab you choose.",
+        accepted: consented,
+        accepted_at: null,
+      };
+      return new Response(JSON.stringify(status), { status: request.method === "POST" ? 201 : 200 });
+    }
+    if (path === "/v1/courses")
+      return new Response(
+        JSON.stringify([
+          { id: "course-1", name: "AWS", platform: null, exam_code: null, created_at: "2026-11-23T10:00:00Z" },
+        ]),
+        { status: 200 },
+      );
+    if (path === "/v1/courses/course-1/lectures")
+      return new Response(
+        JSON.stringify({
+          id: "lec-1",
+          title: "Live",
+          source: "capture",
+          segment_count: 0,
+          course_id: "course-1",
+          created_at: "2026-11-23T10:00:00Z",
+        }),
+        { status: 201 },
+      );
+    return new Response("{}", { status: 404 });
+  };
+  return { calls, api: createApiClient("http://api.test", fetchImpl) };
+}
+
+function renderPanel(accepted: boolean) {
+  const server = fakeServer(accepted);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CapturePanel api={server.api} />
+    </QueryClientProvider>,
+  );
+  return server;
+}
+
+describe("CapturePanel (F1-F3)", () => {
+  beforeEach(() => {
+    told.length = 0;
+    news = null;
+  });
+
+  it("shows what is captured, and nothing can start until it is accepted (F1)", async () => {
+    const server = renderPanel(false);
+    expect(await screen.findByText(/Only the audio of the tab you choose/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "I understand, and accept" }));
+    expect(await screen.findByRole("button", { name: "Start" })).toBeInTheDocument();
+    expect(server.calls).toContainEqual({
+      method: "POST",
+      path: "/v1/consent",
+      body: { notice_version: "capture-2026-11" },
+    });
+  });
+
+  it("Start makes a lecture and starts capturing this tab only after the click (F2)", async () => {
+    const server = renderPanel(true);
+    fireEvent.change(await screen.findByLabelText("Lecture title"), { target: { value: "Live: EC2" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+
+    expect(await screen.findByText(/Capturing this tab/)).toBeInTheDocument();
+    expect(server.calls).toContainEqual({
+      method: "POST",
+      path: "/v1/courses/course-1/lectures",
+      body: { title: "Live: EC2" },
+    });
+    expect(told).toEqual([{ type: "start", streamId: "stream-1", lectureId: "lec-1" }]);
+  });
+
+  it("Quiz me closes the segment, and Stop ends capture straight away (F2, F3)", async () => {
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Quiz me" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(told.map((m) => m.type)).toEqual(["start", "quiz-me", "stop"]);
+    expect(await screen.findByRole("button", { name: "Start" })).toBeInTheDocument();
+  });
+
+  it("reports each uploaded segment, and any failure, as they happen (F3)", async () => {
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/);
+    news!({ type: "uploaded", captureId: "cap-1", startS: 300 });
+    expect(await screen.findByText("Segment from 5:00 sent: questions are being prepared.")).toBeInTheDocument();
+    news!({ type: "upload-failed", error: "Error: network down" });
+    expect(await screen.findByText(/Couldn't send a segment: Error: network down/)).toBeInTheDocument();
+  });
+});
