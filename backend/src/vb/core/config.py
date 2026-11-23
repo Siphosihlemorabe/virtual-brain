@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     llm_prompt_models: dict[str, str] = {}  # per prompt, e.g. {"tutor": "claude-sonnet-5"}
     llm_prompt_versions: dict[str, int] = {}  # pin a prompt's version, e.g. {"planner": 1}; default: the newest file
 
+    # Capture (F3): who turns tab audio into text. "fake" (tests, CI) or "faster_whisper" (local, needs
+    # `uv sync --extra capture`). Audio waits in capture_dir (default: a temp folder) only until it is transcribed.
+    transcriber: Literal["fake", "faster_whisper"] = "fake"
+    whisper_model: str = "small"
+    capture_dir: str | None = None
+
     # Who is asking. "dev": every request is one fixed local learner (development only; refused when
     # environment is prod). "cognito": real login (stage 3).
     auth_mode: Literal["dev", "cognito"] = "dev"

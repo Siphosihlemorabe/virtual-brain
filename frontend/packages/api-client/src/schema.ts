@@ -38,6 +38,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Consent
+         * @description The capture notice, and whether you have accepted this version of it (F1).
+         */
+        get: operations["get_consent_v1_consent_get"];
+        put?: never;
+        /**
+         * Accept Consent
+         * @description Accept the notice. Only the current version can be accepted: you must have seen the text that applies.
+         */
+        post: operations["accept_consent_v1_consent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/exams": {
         parameters: {
             query?: never;
@@ -86,7 +110,11 @@ export interface paths {
         /** List Lectures */
         get: operations["list_lectures_v1_courses__course_id__lectures_get"];
         put?: never;
-        post?: never;
+        /**
+         * Create Capture Lecture
+         * @description An empty lecture to capture into from the extension. Capturing needs the notice accepted (F1).
+         */
+        post: operations["create_capture_lecture_v1_courses__course_id__lectures_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -344,6 +372,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/lectures/{lecture_id}/captures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Capture
+         * @description 202: stored until transcribed, then deleted. Follow it with GET /v1/captures/{id}.
+         */
+        post: operations["upload_capture_v1_lectures__lecture_id__captures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/captures/{capture_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Capture */
+        get: operations["get_capture_v1_captures__capture_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -393,6 +458,19 @@ export interface components {
              * @description A .vtt, .srt, .txt or .docx transcript
              */
             file: string;
+        };
+        /** Body_upload_capture_v1_lectures__lecture_id__captures_post */
+        Body_upload_capture_v1_lectures__lecture_id__captures_post: {
+            /**
+             * Start S
+             * @description Where this stretch starts in the lecture, in seconds
+             */
+            start_s: number;
+            /**
+             * Audio
+             * @description Tab audio from the extension (audio/webm)
+             */
+            audio: string;
         };
         /**
          * BrainNode
@@ -447,6 +525,39 @@ export interface components {
             /** Confusions */
             confusions: components["schemas"]["ConfusionLink"][];
         };
+        /**
+         * Capture
+         * @description One uploaded stretch of tab audio and its transcription (F3). Its id is the transcription job's id.
+         */
+        Capture: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** Start S */
+            start_s: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+            /** Error */
+            error: string | null;
+        };
+        /**
+         * CaptureLectureIn
+         * @description A lecture to capture into (F3): it starts empty, and each captured stretch becomes a segment.
+         */
+        CaptureLectureIn: {
+            /** Title */
+            title: string;
+        };
         /** ConceptRef */
         ConceptRef: {
             /**
@@ -480,6 +591,22 @@ export interface components {
             confused_with_id: string;
             /** Count */
             count: number;
+        };
+        /** ConsentIn */
+        ConsentIn: {
+            /** Notice Version */
+            notice_version: string;
+        };
+        /** ConsentStatus */
+        ConsentStatus: {
+            /** Notice Version */
+            notice_version: string;
+            /** Notice */
+            notice: string;
+            /** Accepted */
+            accepted: boolean;
+            /** Accepted At */
+            accepted_at: string | null;
         };
         /** Course */
         Course: {
@@ -834,6 +961,59 @@ export interface operations {
             };
         };
     };
+    get_consent_v1_consent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentStatus"];
+                };
+            };
+        };
+    };
+    accept_consent_v1_consent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_exams_v1_exams_get: {
         parameters: {
             query?: never;
@@ -925,6 +1105,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Lecture"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_capture_lecture_v1_courses__course_id__lectures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureLectureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lecture"];
                 };
             };
             /** @description Validation Error */
@@ -1333,6 +1548,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrainSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_capture_v1_lectures__lecture_id__captures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_capture_v1_lectures__lecture_id__captures_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_capture_v1_captures__capture_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                capture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capture"];
                 };
             };
             /** @description Validation Error */

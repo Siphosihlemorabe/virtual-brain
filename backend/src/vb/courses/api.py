@@ -11,7 +11,7 @@ from vb.accounts.schemas import Learner
 from vb.core.db import get_session
 from vb.core.jobs import repository as jobs
 from vb.courses import repository
-from vb.courses.schemas import Course, CourseIn, ExamSkeleton, Lecture, PastedLectureIn, Segment
+from vb.courses.schemas import CaptureLectureIn, Course, CourseIn, ExamSkeleton, Lecture, PastedLectureIn, Segment
 from vb.courses.transcripts import TranscriptError, detect_format, parse, split_into_segments
 
 router = APIRouter(tags=["courses"])
@@ -48,6 +48,15 @@ def list_courses(session: SessionDep, learner: LearnerDep) -> list[Course]:
 def list_lectures(course_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> list[Lecture]:
     _own_course(session, course_id, learner)
     return repository.lectures_for(session, course_id)
+
+
+@router.post("/courses/{course_id}/lectures", status_code=status.HTTP_201_CREATED)
+def create_capture_lecture(
+    course_id: uuid.UUID, body: CaptureLectureIn, session: SessionDep, learner: LearnerDep
+) -> Lecture:
+    """An empty lecture to capture into from the extension. Capturing needs the notice accepted (F1)."""
+    _own_course(session, course_id, learner)
+    return repository.create_lecture(session, course_id, body.title, "capture", [])
 
 
 @router.post("/courses/{course_id}/lectures/paste", status_code=status.HTTP_201_CREATED)

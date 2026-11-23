@@ -92,3 +92,9 @@ class CourseTaskStatement(BaseModel):
     id: uuid.UUID
     code: str  # e.g. "2.1"
     text: str
+
+
+class CaptureLectureIn(BaseModel):
+    """A lecture to capture into (F3): it starts empty, and each captured stretch becomes a segment."""
+
+    title: str = Field(min_length=1, max_length=300)

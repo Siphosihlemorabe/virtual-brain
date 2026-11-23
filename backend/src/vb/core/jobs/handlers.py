@@ -5,9 +5,11 @@ A handler takes (payload, JobContext); see runner.py.
 
 from vb.agents.dispute import review_report_handler
 from vb.agents.pipeline import process_segment_handler
+from vb.capture.transcribe import transcribe_capture_handler
 from vb.core.jobs.runner import Handler
 
 HANDLERS: dict[str, Handler] = {
     "process_segment": process_segment_handler(),  # a segment → concepts and reviewed questions (F4-F6)
     "review_report": review_report_handler(),  # "This is wrong" → the Reviewer's verdict (F20)
+    "transcribe_capture": transcribe_capture_handler(),  # tab audio → a segment, audio deleted (F3)
 }

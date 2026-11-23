@@ -429,6 +429,24 @@ function and running it. (Remove them afterwards.)
 - **Do:** answer a few questions on a demo lecture, then work through every line of the M5c checklist.
 - **Done when:** every box is ticked, or you've written down what didn't match.
 
+## Slice 1, M6a: capture, backend
+
+### Exercise 44 ★★: Sweep forgotten audio
+- **Practise:** files, time, test-first (§3.5)
+- **Look at:** `capture/api.py` (`capture_dir`), `capture/transcribe.py`
+- **Do:** if the worker crashes hard, an audio file can be left behind. Write `sweep(folder, older_than)` that
+  deletes audio files older than a day, and call it when the worker starts. Test it with files whose times you
+  set (`os.utime`).
+- **Done when:** old files go, recent ones (still waiting for the worker) stay, and the test proves both.
+
+### Exercise 45 ★: Read the notice as a learner
+- **Practise:** consent and plain language
+- **Look at:** `accounts/consent.py`
+- **Do:** read the notice as if you knew nothing about the app. Is anything unclear or missing (e.g. how long
+  transcripts are kept, how to delete them)? Write a `capture-2026-12` version, bump `NOTICE_VERSION`, and check
+  that the API now asks you to accept again.
+- **Done when:** `GET /v1/consent` shows `accepted: false` for the new version, and the tests still pass.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

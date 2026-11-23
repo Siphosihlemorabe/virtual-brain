@@ -13,3 +13,14 @@ class Learner(BaseModel):
     created_at: datetime
     email: str | None
     display_name: str | None
+
+
+class ConsentStatus(BaseModel):
+    notice_version: str
+    notice: str  # the text to show before the first capture (F1)
+    accepted: bool
+    accepted_at: datetime | None
+
+
+class ConsentIn(BaseModel):
+    notice_version: str  # the version the learner saw: accepting an older text doesn't count

@@ -4,12 +4,14 @@ Functions take a Session from the caller and never commit: the caller decides wh
 """
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from vb.accounts.models import LearnerRecord
+from vb.accounts.models import ConsentRecord, LearnerRecord
 from vb.accounts.schemas import Learner
+from vb.core.db import utcnow
 
 
 def create_learner(session: Session, email: str | None = None, display_name: str | None = None) -> Learner:
@@ -30,3 +32,21 @@ def get_or_create_learner_by_email(session: Session, email: str, display_name: s
     if record is None:
         return create_learner(session, email=email, display_name=display_name)
     return Learner.model_validate(record)
+
+
+def record_consent(session: Session, learner_id: uuid.UUID, notice_version: str) -> datetime:
+    accepted_at = utcnow()
+    session.add(ConsentRecord(learner_id=learner_id, notice_version=notice_version, accepted_at=accepted_at))
+    session.flush()
+    return accepted_at
+
+
+def consent_accepted_at(session: Session, learner_id: uuid.UUID, notice_version: str) -> datetime | None:
+    """When this learner last accepted this version of the notice, or None."""
+    stmt = (
+        select(ConsentRecord.accepted_at)
+        .where(ConsentRecord.learner_id == learner_id, ConsentRecord.notice_version == notice_version)
+        .order_by(ConsentRecord.accepted_at.desc())
+        .limit(1)
+    )
+    return session.scalars(stmt).first()

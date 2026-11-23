@@ -159,6 +159,24 @@ def create_lecture(
     return _lecture(session, lecture)
 
 
+def add_segment(session: Session, lecture_id: uuid.UUID, cues: list[Cue], transcriber: str) -> Segment:
+    """Append one segment to a lecture (e.g. a capture just transcribed), numbered after the ones it has."""
+    count = session.scalar(
+        select(func.count()).select_from(SegmentRecord).where(SegmentRecord.lecture_id == lecture_id)
+    )
+    record = SegmentRecord(
+        lecture_id=lecture_id,
+        position=count or 0,
+        start_s=cues[0].start,
+        end_s=cues[-1].end,
+        transcript=[{"start": c.start, "end": c.end, "text": c.text} for c in cues],
+        transcriber=transcriber,
+    )
+    session.add(record)
+    session.flush()
+    return _segment(record)
+
+
 def lectures_for(session: Session, course_id: uuid.UUID) -> list[Lecture]:
     stmt = select(LectureRecord).where(LectureRecord.course_id == course_id).order_by(LectureRecord.created_at)
     return [_lecture(session, r) for r in session.scalars(stmt)]
