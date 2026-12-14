@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 23 November 2026 (slice 1, M6b). Updated after every step.
+Last updated: 30 November 2026 (deploy prep, D1). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -59,6 +59,8 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M5c** | The 3D brain (F14): every visual is a number (colour = mastery, glow = recall today, pulse = due, amber ring = overconfident, solid/dashed lines = prerequisites/confusions); procedural brain outline; click or the concept buttons show the same facts as the list; no motion with reduced motion; lazy-loaded; works without WebGL | `frontend/apps/web/src/brain/encoding.ts` (all the meaning), `scene.ts` (three.js drawing), `Brain3D.tsx`, `docs/testing/manual-checklist.md` | Encoding data visually, testing mappings not pixels, code splitting, accessibility, graceful fallback |
 | **Slice 1, M6a** | Capture, backend (F1-F3): the capture notice and its acceptance (versioned, timestamped); an empty lecture to capture into; `POST /lectures/{id}/captures` stores tab audio only until a `transcribe_capture` job turns it into a segment for the agents; audio deleted after success or the last failed try; a `Transcriber` port (fake, or local faster-whisper as an optional extra) | `accounts/consent.py`, `capture/` (`api.py`, `transcribe.py`, `transcriber.py`), migration 0028, `courses/repository.py` (`add_segment`) | Consent as data, ports and adapters again, temporary files and `finally`, optional dependencies |
 | **Slice 1, M6b** | Capture, extension (F1-F3): the side panel shows the notice and Accept, then Start / Quiz me / Stop for the current tab; the background worker shows a REC badge and runs an offscreen recorder that plays the sound back, closes a segment every 5 minutes or on Quiz me, and uploads it; still no content scripts | `frontend/apps/extension/src/` (`CapturePanel.tsx`, `background.ts`, `offscreen.ts`, `capture/session.ts`, `chrome-api.ts`, `messages.ts`), `public/manifest.json`, `docs/testing/manual-checklist.md` | Chrome MV3 (service worker, offscreen document, tabCapture), message passing, testing around a platform you can't run |
+| **Fix: save before answering** | Found by running the manual checklist (27 Nov): the API sent its answer, *then* saved, so a failed save still looked like success (consent "accepted" but not stored; an upload "accepted" but its audio left on disk forever). Now every endpoint saves before it answers (one shared `SessionDep`), and an upload whose save fails deletes its audio | `core/db.py` (`SessionDep`), every `api.py`, `accounts/auth.py`, `capture/api.py`, `tests/api/test_unit_of_work.py`, `tests/api/test_f3_capture.py` | When a request's work is saved, FastAPI dependency scopes, cleaning up after a failure, tests that make the database fail |
+| **Deploy prep, D1** | The extension can be built for a real API: `VITE_API_URL` and `VITE_WEB_URL` (in `apps/extension/.env.local`) set where it sends audio and where its link points; the build writes the manifest with that one site as its only host permission, and refuses plain `http://` anywhere but this computer. The manifest moved out of `public/` (copied unchanged) to the app's folder | `frontend/apps/extension/` (`manifest.json`, `src/manifest.ts`, `src/config.ts`, `vite.config.ts`) | Build-time configuration, Vite plugins, origins and host permissions, failing the build early |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -232,6 +234,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Meaning separate from drawing** | `encoding.ts` decides what every colour, glow and line means (pure, tested); `scene.ts` only draws it with three.js. A test of pixels would be fragile; a test of meaning is exact | `brain/encoding.ts`, `brain/encoding.test.ts` |
 | **Code splitting (`lazy`)** | `lazy(() => import("./Brain3D"))` puts three.js in its own file, downloaded only when the 3D view is shown | `brain/BrainPanel.tsx` |
 | **Graceful fallback** | If WebGL fails, catch it and show the list and buttons; the 3D view is optional by design | `brain/Brain3D.tsx` |
+| **Build-time configuration** | `import.meta.env.VITE_…` values are written into the built files by Vite; changing one means building again. Only `VITE_`-prefixed values reach the code, so other secrets in `.env` files never end up in the browser | `apps/extension/src/config.ts`, `apps/web/src/api.ts` |
+| **Vite plugins** | Small objects with hooks Vite calls while building; ours uses `generateBundle` to add a file (`this.emitFile`) to the output | `apps/extension/vite.config.ts` (`manifest`) |
 | **Chrome MV3 pieces** | Side panel (the UI), background service worker (always there, no audio), offscreen document (a hidden page that can record); they talk by messages | `frontend/apps/extension/src/` (`messages.ts` has every message) |
 | **Testing around a platform** | Keep Chrome calls in one thin file (`chrome-api.ts`) and mock it; put the logic (segment timing, uploads) in plain functions; what's left goes on a manual checklist | `CapturePanel.test.tsx`, `capture/session.test.ts`, `docs/testing/manual-checklist.md` |
 | **Polling that stops** | `refetchInterval` asks again every 2 s only while a segment is queued or running; then it stops | `agents/ProgressPanel.tsx` (`pollEvery`) |
@@ -242,10 +246,10 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 
 | Concept | In one line | Where |
 |---|---|---|
-| **Manifest V3** | The file declaring what an extension is and may do | `apps/extension/public/manifest.json` |
+| **Manifest V3** | The file declaring what an extension is and may do | `apps/extension/manifest.json` (the base); the build adds the API's site |
 | **Service worker** | The extension's background script (wakes on events) | `apps/extension/src/background.ts` |
 | **Side panel** | A page docked beside the website you're on | `sidepanel.html`, `sidepanel.tsx` |
-| **Permissions and host permissions** | What the extension may use, and which sites it may call | `manifest.json` |
+| **Permissions and host permissions** | What the extension may use, and which sites it may call. A host permission names an **origin** (scheme + host + port, e.g. `https://api.example.com`), so `/*` after it means "any path on that site" | `manifest.json`, `src/manifest.ts` |
 | **Content scripts** (we have none) | Code injected into web pages. We avoid them so we never read course pages | `manifest.test.ts` |
 
 ## 4. Decisions made, with alternatives
@@ -308,6 +312,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 23 Nov | The capture notice is versioned; only the current version can be accepted | One "accepted" flag | If what is captured changes, the learner must see and accept the new text | — |
 | 23 Nov | Local faster-whisper as an optional extra; the default transcriber is the fake | Amazon Transcribe; always installing Whisper | Transcribe is Paid-plan only and batch-only in eu-north-1; Whisper is heavy and CI doesn't need it | Deployment (Whisper on the server) |
 | 23 Nov | A capture's id is its transcription job's id | A separate capture table | The job already holds the status, error and lecture; no audio data needs a table | Captures need more than status |
+| 27 Nov | Every endpoint gets its session from one `SessionDep` with `scope="function"`, so changes are saved before the response is sent | FastAPI's default (save after the response); committing by hand in each endpoint | With the default, a failed save is invisible to the caller. FastAPI shares a dependency within a request only when its scope matches, so `auth.py` and the endpoints must use the same declaration, or one request gets two sessions (a test checks this) | — |
+| 27 Nov | The capture upload saves its job itself and deletes the audio if that fails | Leaving clean-up to a sweep of old files (exercise 44) | Without a saved job nothing would ever transcribe or delete the file, and the notice promises audio is never kept; the sweep is still worth having for a hard crash | — |
 | 22 Nov | three.js from npm, lazy-loaded | The hackathon's bundled `three.min.js` | Typed, versioned with the lockfile, and kept out of the main bundle (544 kB chunk vs 281 kB page) | — |
 | 22 Nov | Nodes placed by a Fibonacci sphere inside an ellipsoid with a fissure | A force layout; a 3D brain model | Deterministic (no reshuffle on refresh), no licence questions, cheap | Clusters by lecture are wanted (design §10 lobes) |
 | 22 Nov | Every concept is also a button under the canvas | Only clicking in 3D | Keyboard and screen-reader access, and a way in when WebGL is missing | — |
@@ -337,9 +343,13 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 21 Nov | Retry re-queues the same job with fresh attempts, keeping the last error until it succeeds | A new job per retry | One job per segment keeps the log in one place | — |
 | 21 Nov | Concepts are listed under the lecture that first taught them | Every lecture that mentions them | Matches `first_segment_id`; per-lecture mentions aren't stored yet | Learners want "everything this lecture covered" |
 | 21 Nov | The claude CLI gets its system prompt in a file (`--system-prompt-file`) | Removing line breaks from prompts; putting the system prompt in the user message | Keeps prompts as written; works on every platform | — |
+| 30 Nov | Deploy to **one server** (option B): the same containers as local development on one EC2 server in eu-north-1 | A: serverless (Lambda, SQS, DSQL); C: ECS Fargate, RDS, load balancer | The code runs as it is (API and worker share the disk where audio waits; the jobs table stays); fastest way to use it on DataCamp; about $15–25/month (estimate, to check with AWS pricing before deploying) | Credits run low, or more learners than one server handles |
+| 30 Nov | Log in with **Amazon Cognito** before anything is deployed | A personal access token (one secret, single user) | The agreed plan (spec F1); one sign-in for the web app and the extension; ready for other users | — |
+| 30 Nov | The extension's manifest is written by the build, with the API's site as its only host permission | A hand-edited manifest per address; `<all_urls>` | The code and the manifest can't disagree, and the extension can still reach only our API | — |
+| 30 Nov | The build refuses a plain `http://` API address except `localhost` / `127.0.0.1` | Allowing any address | Audio and (soon) login tokens would cross the internet unencrypted; failing the build is the earliest place to catch it | — |
+| 30 Nov | No zip of the extension yet: load the built `dist/` folder | A `package` script that zips `dist/` | For personal use Chrome loads the folder; a zip only matters for the Chrome Web Store, which waits for the legal check (stage 4) | Publishing to the Chrome Web Store |
 
-Planned but not yet decided: deployment option (A serverless / B one server / C containers), DSQL vs RDS,
-cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
+Planned but not yet decided: cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
 
 ## 5. Things that went wrong and what they teach
 
@@ -369,6 +379,7 @@ Real mistakes from this project, kept because each one is a lesson.
 | A review of M2d found nine problems in code that worked on the happy path: one failure lost a whole run; `--runs 1` "worked" but scored nothing; files with the same name merged; a typo in a pin was ignored; the prompt version was decided twice; a test passed whatever the code did | Ask "what if it fails halfway, the input is odd, or the setting is misspelt?"; a test must be able to fail (it needs inputs where the answer differs) |
 | A quiz test faked `performance.now()`, but React calls it too and used up the fake values | Don't fake a global the framework also uses; pass the dependency in (a `now` prop) |
 | Scripted edits with backslashes lost them (`\n` became a real line break) three times | Use a direct file edit for code with escapes, and run the tests after every edit |
+| 278 tests passed, yet the app answered "201 accepted" for consent it never saved. The tests replace the session with one that never commits, so the commit (and its timing) was never tested. Running the app for real, with the worker busy, made SQLite refuse the save | Test the real thing at least once (the manual checklist); when a test swaps out a part, ask what that part did that is now untested |
 
 ## 6. A study order and good sources
 

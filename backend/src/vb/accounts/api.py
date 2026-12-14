@@ -3,17 +3,15 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 
 from vb.accounts import repository
 from vb.accounts.auth import current_learner
 from vb.accounts.consent import NOTICE, NOTICE_VERSION
 from vb.accounts.schemas import ConsentIn, ConsentStatus, Learner
-from vb.core.db import get_session
+from vb.core.db import SessionDep
 
 router = APIRouter(tags=["accounts"])
 
-SessionDep = Annotated[Session, Depends(get_session)]
 LearnerDep = Annotated[Learner, Depends(current_learner)]
 
 

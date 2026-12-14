@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
-from vb.core.db import get_session, utcnow
+from vb.core.db import SessionDep, utcnow
 from vb.core.jobs import repository as jobs
 from vb.courses import repository as courses
 from vb.learning.brain import rebuild_concept
@@ -28,7 +28,6 @@ from vb.quiz.schemas import (
 
 router = APIRouter(tags=["quiz"])
 
-SessionDep = Annotated[Session, Depends(get_session)]
 LearnerDep = Annotated[Learner, Depends(current_learner)]
 
 

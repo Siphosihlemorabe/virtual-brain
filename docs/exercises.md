@@ -463,6 +463,41 @@ function and running it. (Remove them afterwards.)
   it to the recorder in the `start` message. Make `CaptureClock` take the length; update its tests first.
 - **Done when:** the clock tests cover 3 and 10 minutes, and the choice survives closing the panel.
 
+## Fix: save before answering
+
+### Exercise 48 ★★: Make a save fail on purpose
+- **Practise:** FastAPI dependencies with `yield`, test fixtures, testing failure paths (§3.2, §3.7)
+- **Look at:** `core/db.py` (`SessionDep`), `tests/api/conftest.py` (`SavingSwitch`, `real_session_client`),
+  `tests/api/test_unit_of_work.py`
+- **Do:** pick another endpoint that saves something (e.g. `POST /v1/courses`). Write a test with
+  `real_session_client` and `saving.fail()` that proves it answers 500 and that the course isn't there afterwards.
+  Then, on a scratch branch, change `SessionDep` back to `Depends(get_session)` and run your test: it should fail.
+- **Done when:** your test passes with `scope="function"` and fails without it, and you can say in one sentence
+  why the order "save, then answer" matters.
+
+## Deploy prep, D1: the extension for a real address
+
+### Exercise 49 ★: See what the build bakes in
+- **Practise:** build-time configuration (§3.9), host permissions (§3.10)
+- **Look at:** `apps/extension/src/config.ts`, `apps/extension/vite.config.ts`
+- **Do:** create `apps/extension/.env.local` with `VITE_API_URL=https://api.example.com`, build the extension, and
+  open `dist/manifest.json`. Then search `dist/` for `api.example.com`: which files contain it, and why both? Load
+  the folder in `chrome://extensions` and open Details → Site access. Delete `.env.local` and build again.
+- **Done when:** you can say where the address lives after a build, and why changing `.env.local` alone (without
+  building) changes nothing in Chrome.
+
+### Exercise 50 ★★: The web app's address check
+- **Practise:** pure functions with tests first, Vite config (§3.7, §3.9)
+- **Look at:** `apps/extension/src/manifest.ts` (the check), `apps/extension/vite.config.ts`, `apps/web/src/api.ts`,
+  `apps/web/vite.config.ts`
+- **Do:** the web app reads `VITE_API_URL` too, but nothing checks it. In the web app, write a function
+  `checkApiUrl(url)` with its tests first: it accepts `https://…` and `http://localhost…`, and throws a message
+  naming `VITE_API_URL` for anything else. Call it from `apps/web/vite.config.ts` so a build with a bad address
+  stops. Write it yourself rather than importing the extension's, then compare the two.
+- **Done when:** your tests cover a good address, plain http on another host and a non-address; a build with
+  `VITE_API_URL=http://example.com` fails with your message; and you can say why the check runs at build time
+  rather than in the browser.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

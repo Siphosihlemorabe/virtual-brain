@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
-from vb.core.db import get_session
+from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
 from vb.courses import repository
 from vb.courses.schemas import CaptureLectureIn, Course, CourseIn, ExamSkeleton, Lecture, PastedLectureIn, Segment
@@ -19,7 +19,6 @@ router = APIRouter(tags=["courses"])
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB: far more than any lecture transcript
 PERMISSION_NEEDED = "Confirm you have permission to use this transcript. It may contain other people's words."
 
-SessionDep = Annotated[Session, Depends(get_session)]
 LearnerDep = Annotated[Learner, Depends(current_learner)]
 
 

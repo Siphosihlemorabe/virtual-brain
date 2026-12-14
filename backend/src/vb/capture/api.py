@@ -13,7 +13,7 @@ from vb.accounts.consent import has_accepted
 from vb.accounts.schemas import Learner
 from vb.capture.schemas import Capture
 from vb.core.config import get_settings
-from vb.core.db import get_session
+from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
 from vb.core.jobs.schemas import Job
 from vb.courses import repository as courses
@@ -23,7 +23,6 @@ router = APIRouter(tags=["capture"])
 MAX_CAPTURE_BYTES = 25 * 1024 * 1024  # 25 MB: about an hour of speech at the extension's bit rate
 CHUNK = 1024 * 1024
 
-SessionDep = Annotated[Session, Depends(get_session)]
 LearnerDep = Annotated[Learner, Depends(current_learner)]
 
 
@@ -63,12 +62,17 @@ def upload_capture(
                 )
             out.write(chunk)
 
-    job = jobs.enqueue(
-        session,
-        "transcribe_capture",
-        {"lecture_id": str(lecture_id), "path": str(path), "start_s": start_s},
-        subject=f"capture:{lecture_id}",
-    )
+    try:
+        job = jobs.enqueue(
+            session,
+            "transcribe_capture",
+            {"lecture_id": str(lecture_id), "path": str(path), "start_s": start_s},
+            subject=f"capture:{lecture_id}",
+        )
+        session.commit()  # saved here, not at the end of the request, so a failure can still delete the audio
+    except Exception:
+        path.unlink(missing_ok=True)  # no saved job means nothing would ever transcribe or delete this file
+        raise
     return _capture(job)
 
 

@@ -8,19 +8,19 @@ separately on a throwaway SQLite database.
 
 ## M5c: the 3D brain (F14)
 
-- [ ] **Shows real data.** With a course that has answered concepts, open the web app: "Your Brain" shows the
+- [x] **Shows real data.** With a course that has answered concepts, open the web app: "Your Brain" shows the
       list first, then the 3D brain. Answered concepts are coloured (grey → violet with mastery); never-answered
       ones are grey and dim.
-- [ ] **Glow dims as you forget.** Note a concept's glow, then look again a day or more later: it is dimmer
+- [x] **Glow dims as you forget.** Note a concept's glow, then look again a day or more later: it is dimmer
       (lower "Would recall today").
 - [ ] **Due pulses.** A concept listed under "Due now" pulses gently.
-- [ ] **Overconfident ring.** A concept under "Overconfident" has an amber ring.
-- [ ] **Lines.** Prerequisite links are solid grey lines; confirmed confusions are dashed amber lines.
-- [ ] **Click.** Clicking a node shows its details (Learned, Would recall today, Due now…), the same as clicking
+- [x] **Overconfident ring.** A concept under "Overconfident" has an amber ring.
+- [x] **Lines.** Prerequisite links are solid grey lines; confirmed confusions are dashed amber lines.
+- [x] **Click.** Clicking a node shows its details (Learned, Would recall today, Due now…), the same as clicking
       its name in the row of buttons below.
-- [ ] **Reduced motion.** Turn Windows' "Animation effects" off (Settings → Accessibility → Visual effects),
+- [x] **Reduced motion.** Turn Windows' "Animation effects" off (Settings → Accessibility → Visual effects),
       reload: the brain doesn't rotate and nothing pulses.
-- [ ] **No WebGL.** In a browser with WebGL off, the page says "The 3D view needs WebGL…" and the list and buttons
+- [x] **No WebGL.** In a browser with WebGL off, the page says "The 3D view needs WebGL…" and the list and buttons
       still work.
 
 ## M6: capture from a tab (F1-F3)
@@ -28,7 +28,12 @@ separately on a throwaway SQLite database.
 Setup: the backend with real transcription (`cd backend && uv sync --extra capture`, then run the worker with
 `VB_TRANSCRIBER=faster_whisper`, and `VB_LLM_PROVIDER=claude_cli` for questions). Build the extension
 (`cd frontend && npm run build -w @vb/extension`) and load `frontend/apps/extension/dist` in
-`chrome://extensions` → Developer mode → Load unpacked.
+`chrome://extensions` → Developer mode → Load unpacked. To use an API that isn't on this computer, first put
+`VITE_API_URL=https://…` and `VITE_WEB_URL=https://…` in `frontend/apps/extension/.env.local`, then build.
+
+- [ ] **Only our API (F2, D1).** In `chrome://extensions` → Virtual Brain → Details → Site access, the only site
+      listed is the API's (`localhost:8000`, or the `VITE_API_URL` you built with). The service worker shows no
+      errors.
 
 - [ ] **Notice first (F1).** Open a lecture video in a tab, click the Virtual Brain icon: the side panel shows the
       notice and "I understand, and accept", and no Start button until you accept.
@@ -44,3 +49,27 @@ Setup: the backend with real transcription (`cd backend && uv sync --extra captu
       `.webm` file.
 - [ ] **A failure is clear (F3).** Stop the backend, Quiz me: the panel says "Couldn't send a segment: …", and
       nothing else breaks once the backend is back.
+
+## Results, 27 November (run by Claude on a throwaway SQLite database)
+
+Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the
+web app's quiz plus 2 through the API, then the memory dates moved back 3 days in the throwaway database.
+
+- **M5c, ticked above.** Glow: "Would recall today" fell from 100% to 83%, and AWS Direct Connect (0.40) is
+  visibly greyer; 0.66 and 0.95 are hard to tell apart at this size. Reduced motion and no WebGL were
+  **simulated in the page** (the real `Brain3D` rendered with `matchMedia` and `getContext` replaced), not set in
+  Windows or Chrome. The brain only reads reduced motion when it first draws, so changing the setting needs a
+  reload (as the line says).
+- **Due pulses: not confirmed.** The node is small and rotating; couldn't see a pulse with certainty.
+- **Seen in passing:** a large empty band above the 3D brain, and the brain is drawn small. A node's details don't
+  mention its confusion (the list above does).
+- **M6, backend only.** The extension wasn't loaded (it needs `chrome://extensions` and a click on its icon, which
+  automation can't do). Through the API: consent is stored with a time; a 24-second spoken clip was transcribed
+  word for word by faster-whisper with times offset by `start_s`, became segment 4 ("Preparing questions…", then 1
+  question, cited at 10:11–10:19), and its audio file was deleted.
+- **Bugs found and fixed:** the API answered before saving, so a failed save looked like success (consent
+  "accepted" but not stored; an upload accepted but its audio left on disk). See the learning guide, "Fix: save
+  before answering".
+- **Open:** while the worker waits for the language model it keeps its database transaction open; on SQLite that
+  locks every save in the API for 30-90 s. Imported segments can overlap in time (segment 1 ends 5:10, segment 2
+  starts 3:50) when a timed block is split.

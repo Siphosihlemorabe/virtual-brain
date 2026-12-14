@@ -8,8 +8,9 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import lru_cache
-from typing import Any
+from typing import Annotated, Any
 
+from fastapi import Depends
 from sqlalchemy import DateTime, Dialect, Engine, MetaData, Uuid, create_engine, event
 from sqlalchemy.engine import Connection, make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
@@ -120,6 +121,12 @@ def unit_of_work(make_session: Callable[[], Session]) -> Iterator[Session]:
 
 
 def get_session() -> Iterator[Session]:
-    """FastAPI dependency: one unit of work per request. Endpoints ask for it with Depends(get_session)."""
+    """FastAPI dependency: one unit of work per request. Endpoints ask for it through SessionDep."""
     with unit_of_work(session_maker()) as session:
         yield session
+
+
+# Every endpoint and the login check use this one declaration. scope="function" saves the changes *before* the
+# response is sent, so a failed save is an error (500), never a success; FastAPI's default saves after.
+# One declaration also means one session per request: FastAPI shares a dependency only when its scope matches.
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]

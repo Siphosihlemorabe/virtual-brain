@@ -148,6 +148,10 @@ seed script loads one sample course with a recorded transcript.
 
 ### In AWS (eu-north-1, all free-plan services)
 
+**Decided 30 November 2026: option B, one server** (`tech-stack.md` §4): one EC2 server in eu-north-1 runs the same
+containers as local development (PostgreSQL, the API, the worker), plus a proxy for HTTPS. Login is **Amazon
+Cognito**. The table below is the earlier container plan (option C); the deployment step replaces it.
+
 | Need | Service | Why |
 |---|---|---|
 | API and worker containers | **Amazon ECS on Fargate**, two services from one image in **ECR** | No servers to manage. The worker needs CPU for Whisper, which suits containers better than Lambda. |
@@ -207,4 +211,5 @@ The legacy maths app keeps working throughout, for demos, until we decide to ret
    budget is still to set.
 2. ~~React for the frontend~~ **Agreed** (product spec D10).
 3. ~~Which GitHub repo is home?~~ **Agreed: the fork, `Siphosihlemorabe/virtual-brain`** (product spec D11).
-4. **When to deploy:** this plan stays local until slice 1 works (stage 3). Is that right?
+4. ~~When to deploy~~ **Agreed 30 November:** prepare the code first (deploy prep D1–D5, ending with a
+   production-mode rehearsal on this computer), then deploy as option B (§6).

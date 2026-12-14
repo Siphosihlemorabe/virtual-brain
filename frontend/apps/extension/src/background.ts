@@ -1,8 +1,7 @@
 // The extension's background worker (F2): opens the side panel, keeps the offscreen recorder running while
 // capturing, and shows a REC badge so you always know when the tab is being captured.
+import { API_URL } from "./config";
 import type { FromOffscreen, ToBackground, ToOffscreen } from "./messages";
-
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((error: unknown) => console.error(error));
 

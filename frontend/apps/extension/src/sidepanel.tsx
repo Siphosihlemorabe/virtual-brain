@@ -7,9 +7,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { CapturePanel } from "./CapturePanel";
+import { API_URL } from "./config";
 
 // host_permissions in the manifest let the extension call this address directly.
-const api = createApiClient(import.meta.env.VITE_API_URL ?? "http://localhost:8000");
+const api = createApiClient(API_URL);
 const queryClient = new QueryClient();
 
 createRoot(document.getElementById("root")!).render(

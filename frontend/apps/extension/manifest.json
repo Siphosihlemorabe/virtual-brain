@@ -4,7 +4,6 @@
   "version": "0.1.0",
   "description": "Turns what you study online into practice, and remembers what you know.",
   "permissions": ["sidePanel", "storage", "tabCapture", "offscreen"],
-  "host_permissions": ["http://localhost:8000/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

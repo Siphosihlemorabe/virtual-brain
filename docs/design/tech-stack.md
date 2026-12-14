@@ -107,8 +107,10 @@ are estimates, to be confirmed with AWS pricing tools before any deployment.
 
 ## 6. Decisions still needed
 
-1. Deployment: A, B or C.
-2. Database: Aurora DSQL with local PostgreSQL, or RDS PostgreSQL.
+1. ~~Deployment~~ **Decided 30 November: B, one server**, so the code runs as it is (API and worker share the disk
+   where audio waits; the jobs table stays). Costs to be checked with AWS pricing before deploying.
+2. ~~Database~~ **Follows from B:** PostgreSQL in a container on the same server, as in local development.
+   Backups are designed with the deployment step.
 3. ~~Database access~~ **Decided: SQLAlchemy 2.0 ORM + Alembic**, portable (§3.2, `database.md`).
 4. Confirm credits and plan end date.
 5. Library choices: TanStack Query, Tailwind, react-three-fiber, openapi-typescript.

@@ -10,12 +10,11 @@ from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
 from vb.agents import progress
 from vb.agents.schemas import LectureConcept, SegmentProgress
-from vb.core.db import get_session
+from vb.core.db import SessionDep
 from vb.courses import repository as courses
 
 router = APIRouter(tags=["agents"])
 
-SessionDep = Annotated[Session, Depends(get_session)]
 LearnerDep = Annotated[Learner, Depends(current_learner)]
 
 

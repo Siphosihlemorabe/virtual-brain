@@ -4,8 +4,7 @@ import { Card } from "@vb/ui";
 import { useEffect, useState } from "react";
 
 import { activeTabStreamId, onRecorderNews, tellBackground } from "./chrome-api";
-
-const WEB_APP = "http://localhost:5173"; // where the questions and the Brain are shown (the quiz is in the web app)
+import { WEB_URL } from "./config"; // where the questions and the Brain are shown (the quiz is in the web app)
 
 // The side panel (F1-F3): the capture notice first, then Start / Quiz me / Stop for the tab you're on.
 export function CapturePanel({ api }: { api: ApiClient }) {
@@ -83,7 +82,7 @@ function Controls({ api }: { api: ApiClient }) {
   if (courses.data.length === 0) {
     return (
       <Card title="Capture">
-        <p className="text-sm">Create a course in the web app first ({WEB_APP}).</p>
+        <p className="text-sm">Create a course in the web app first ({WEB_URL}).</p>
       </Card>
     );
   }
@@ -147,7 +146,7 @@ function Controls({ api }: { api: ApiClient }) {
         ))}
       </ul>
       {events.length > 0 && (
-        <a href={WEB_APP} target="_blank" rel="noreferrer" className="mt-2 block text-sm underline">
+        <a href={WEB_URL} target="_blank" rel="noreferrer" className="mt-2 block text-sm underline">
           Open the questions in the web app
         </a>
       )}

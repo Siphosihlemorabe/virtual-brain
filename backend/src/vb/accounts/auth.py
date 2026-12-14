@@ -3,12 +3,11 @@
 from typing import Annotated
 
 from fastapi import Depends, HTTPException
-from sqlalchemy.orm import Session
 
 from vb.accounts.repository import get_or_create_learner_by_email
 from vb.accounts.schemas import Learner
 from vb.core.config import Settings, get_settings
-from vb.core.db import get_session
+from vb.core.db import SessionDep
 
 
 def check_auth_config(settings: Settings) -> None:
@@ -18,7 +17,7 @@ def check_auth_config(settings: Settings) -> None:
 
 
 def current_learner(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> Learner:
     if settings.auth_mode == "dev":

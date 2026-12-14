@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from tests.api.conftest import SavingSwitch
 from vb.accounts.consent import NOTICE_VERSION
 from vb.accounts.repository import create_learner
 from vb.core.jobs import repository as jobs
@@ -65,6 +66,18 @@ def test_f3_an_upload_is_stored_temporarily_and_queued_for_transcription(
     assert (job.payload["lecture_id"], job.payload["start_s"]) == (lecture_id, 300.0)
     stored = Path(job.payload["path"])
     assert stored.parent == capture_dir and stored.read_bytes() == AUDIO  # kept only until the job is done
+
+
+def test_f3_if_the_upload_cant_be_saved_its_audio_is_deleted(
+    real_session_client: TestClient, saving: SavingSwitch, capture_dir: Path
+) -> None:
+    # Found by the manual checklist (27 Nov): the API answered 202 while the save failed, and the audio stayed
+    # on disk with no job to transcribe or delete it.
+    consent(real_session_client)
+    lecture_id = new_lecture(real_session_client)
+    saving.fail()
+    assert upload(real_session_client, lecture_id).status_code == 500
+    assert list(capture_dir.iterdir()) == []
 
 
 def test_f3_the_capture_can_be_followed(client: TestClient) -> None:
