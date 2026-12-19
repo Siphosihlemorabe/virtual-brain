@@ -149,8 +149,27 @@ describe("CapturePanel (F1-F3)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     await screen.findByText(/Capturing this tab/);
     news!({ type: "uploaded", captureId: "cap-1", startS: 300 });
-    expect(await screen.findByText("Segment from 5:00 sent: questions are being prepared.")).toBeInTheDocument();
+    expect(await screen.findByText("Segment from 5:00 sent: transcribing…")).toBeInTheDocument();
     news!({ type: "upload-failed", error: "Error: network down" });
     expect(await screen.findByText(/Couldn't send a segment: Error: network down/)).toBeInTheDocument();
+  });
+
+  it("says when a segment had no speech, so no questions will come (F3)", async () => {
+    // Found in the first real test (19 Dec): a silent capture just never produced questions.
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/);
+    news!({ type: "transcribed", startS: 0, speechFound: false });
+    expect(
+      await screen.findByText(
+        "Segment from 0:00: no speech was heard, so there are no questions. Was the video playing?",
+      ),
+    ).toBeInTheDocument();
+    news!({ type: "transcribed", startS: 300, speechFound: true });
+    expect(await screen.findByText("Segment from 5:00 transcribed: questions are on their way.")).toBeInTheDocument();
+    news!({ type: "transcription-failed", startS: 600, error: "the model could not be loaded" });
+    expect(
+      await screen.findByText("Segment from 10:00 couldn't be transcribed: the model could not be loaded"),
+    ).toBeInTheDocument();
   });
 });

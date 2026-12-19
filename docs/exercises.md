@@ -554,6 +554,19 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your test and all the old ones pass, and you can explain which number or idea fixed it and what
   it might now miss (for example, a slide that changes only inside that corner).
 
+## Fix: say when no speech was heard
+
+### Exercise 55 ★★: Follow a job until it's done
+- **Practise:** polling with a limit, injecting a `wait` function, a job's `result` (§3.5, §3.7)
+- **Look at:** `apps/extension/src/capture/session.ts` (`followCapture`) and its tests,
+  `backend/src/vb/capture/transcribe.py` (`set_result`)
+- **Do:** the web app shows "Preparing questions…" for a segment. Write `followSegment(fetch, apiUrl, segmentId,
+  wait, tries)` for the web app that asks the segment's progress endpoint until its questions are ready or it
+  failed. Tests first, with a fake fetch and a `wait` that doesn't sleep: ready on the third ask; failed with a
+  reason; gives up after `tries`.
+- **Done when:** your three tests pass without any real waiting, and you can say why `wait` is a parameter
+  instead of a `setTimeout` written inside the loop.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

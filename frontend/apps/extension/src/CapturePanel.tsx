@@ -50,9 +50,17 @@ function Controls({ api }: { api: ApiClient }) {
     () =>
       onRecorderNews((message) => {
         if (message.type === "uploaded") {
-          setEvents((e) => [...e, `Segment from ${clock(message.startS)} sent: questions are being prepared.`]);
+          setEvents((e) => [...e, `Segment from ${clock(message.startS)} sent: transcribing…`]);
         } else if (message.type === "upload-failed") {
           setEvents((e) => [...e, `Couldn't send a segment: ${message.error}`]);
+        } else if (message.type === "transcribed") {
+          const at = clock(message.startS);
+          const said = message.speechFound
+            ? `Segment from ${at} transcribed: questions are on their way.`
+            : `Segment from ${at}: no speech was heard, so there are no questions. Was the video playing?`;
+          setEvents((e) => [...e, said]);
+        } else if (message.type === "transcription-failed") {
+          setEvents((e) => [...e, `Segment from ${clock(message.startS)} couldn't be transcribed: ${message.error}`]);
         } else if (message.type === "screenshot-kept") {
           setScreenshots((n) => n + 1);
         } else if (message.type === "screenshot-failed") {

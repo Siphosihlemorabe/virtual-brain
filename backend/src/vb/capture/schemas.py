@@ -33,3 +33,4 @@ class Capture(BaseModel):
     start_s: float  # where it starts in the lecture
     status: JobStatus  # queued | running | done | failed
     error: str | None  # why it failed, after the last try (the audio is then deleted: capture that part again)
+    speech_found: bool | None  # once transcribed: False means silence (was the video playing?), so no questions

@@ -78,6 +78,14 @@ def finish(session: Session, job_id: uuid.UUID) -> None:
     session.expire_all()
 
 
+def set_result(session: Session, job_id: uuid.UUID, result: dict[str, Any]) -> None:
+    """What the handler found, for whoever follows the job (saved with the handler's other work)."""
+    job = session.get(JobRecord, job_id)
+    if job is not None:
+        job.result = result
+        session.flush()
+
+
 def fail(session: Session, job_id: uuid.UUID, error: str, final: bool = False) -> None:
     """Back to the queue for another try, or failed for good after MAX_ATTEMPTS (or straight away if final)."""
     job = session.get(JobRecord, job_id)

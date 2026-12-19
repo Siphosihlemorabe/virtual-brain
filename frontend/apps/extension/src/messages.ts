@@ -19,6 +19,8 @@ export type ToOffscreen =
 export type FromOffscreen =
   | { type: "uploaded"; captureId: string; startS: number }
   | { type: "upload-failed"; error: string }
+  | { type: "transcribed"; startS: number; speechFound: boolean }
+  | { type: "transcription-failed"; startS: number; error: string }
   | { type: "screenshot-kept"; trigger: "auto" | "manual"; atS: number }
   | { type: "screenshot-failed"; error: string }
   | { type: "stopped" };

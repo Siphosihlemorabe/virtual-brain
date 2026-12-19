@@ -51,6 +51,26 @@ export async function uploadSegment(
   return { id: body.id, status: body.status };
 }
 
+export type CaptureOutcome = { speechFound: boolean } | { error: string };
+
+/** Asks the API every few seconds until the segment is transcribed; null if it takes longer than `tries` asks. */
+export async function followCapture(
+  fetchImpl: typeof fetch,
+  apiUrl: string,
+  captureId: string,
+  wait: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 5000)),
+  tries = 180, // 15 minutes at 5 s: transcription waits its turn behind earlier segments
+): Promise<CaptureOutcome | null> {
+  for (let i = 0; i < tries; i++) {
+    if (i > 0) await wait();
+    const response = await fetchImpl(`${apiUrl}/v1/captures/${captureId}`);
+    const body = (await response.json()) as { status: string; speech_found: boolean | null; error: string | null };
+    if (body.status === "done") return { speechFound: body.speech_found ?? false };
+    if (body.status === "failed") return { error: body.error ?? "transcription failed" };
+  }
+  return null;
+}
+
 /** POST one picture of the tab to the API; it is kept until the learner deletes it (F21). */
 export async function uploadScreenshot(
   fetchImpl: typeof fetch,

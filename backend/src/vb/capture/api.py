@@ -176,6 +176,7 @@ def _capture(job: Job) -> Capture:
         start_s=float(job.payload["start_s"]),
         status=job.status,
         error=job.error if job.status == "failed" else None,
+        speech_found=(job.result or {}).get("speech_found"),
     )
 
 

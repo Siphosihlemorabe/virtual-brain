@@ -210,6 +210,7 @@ itself is in the image store (a local folder now, private S3 when deployed), und
 | `payload` | JSON | Inputs |
 | `attempts` | Integer | Times started; failed for good after 3 (added in stage 0 step 4) |
 | `error` | Text, nullable | The last error |
+| `result` | JSON, nullable | What the handler found, for whoever follows the job, e.g. `{"speech_found": false}` (added 19 Dec, migration 0031) |
 | `started_at`, `finished_at` | DateTime, nullable | |
 
 A runner **claims** a job with `UPDATE … SET status = 'running' WHERE id = … AND status = 'queued'`; only one

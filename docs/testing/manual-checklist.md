@@ -46,6 +46,7 @@ Setup: the backend with real transcription (`cd backend && uv sync --extra captu
 - [ ] **You still hear it (F2).** The lecture's sound keeps playing while it's captured.
 - [ ] **Quiz me (F3).** Click Quiz me: the panel says "Segment from 0:00 sent…", and within a few minutes the web
       app shows a new segment preparing questions for that lecture.
+- [ ] **Silence is explained (F3).** Start with the video paused, wait 20 s, Quiz me: after "sent: transcribing…", the panel says "no speech was heard, so there are no questions. Was the video playing?"
 - [ ] **Five-minute segments (F3).** Leave it running past 5 minutes: a segment is sent by itself.
 - [ ] **Stop (F2).** Stop ends capture at once: the badge disappears, and the last stretch is sent.
 - [ ] **Audio deleted (F3).** After a segment is transcribed, the folder `%TEMP%\vb-captures` doesn't keep its

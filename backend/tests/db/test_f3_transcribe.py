@@ -94,3 +94,17 @@ def test_f3_segments_are_numbered_in_the_order_they_arrive(session: Session, tmp
     )
     run(session, second.id, FakeTranscriber(LINES))
     assert [s.position for s in courses.segments_for(session, lecture_id)][position] == position
+
+
+def test_f3_the_capture_records_whether_speech_was_heard(session: Session, tmp_path: Path) -> None:
+    # Found in the first real test (19 Dec): a 3.6 s capture had no speech, and nothing told the learner.
+    _, quiet_job, _ = queued_capture(session, tmp_path)
+    run(session, quiet_job, FakeTranscriber([]))
+    quiet = jobs.get_job(session, quiet_job)
+    assert quiet is not None and quiet.result == {"speech_found": False}
+
+    lecture_id, spoken_job, _ = queued_capture(session, tmp_path)
+    run(session, spoken_job, FakeTranscriber(LINES))
+    spoken = jobs.get_job(session, spoken_job)
+    [segment] = courses.segments_for(session, lecture_id)
+    assert spoken is not None and spoken.result == {"speech_found": True, "segment_id": str(segment.id)}

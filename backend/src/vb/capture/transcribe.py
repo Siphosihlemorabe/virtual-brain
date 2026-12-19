@@ -40,8 +40,10 @@ def transcribe_capture(ctx: JobContext, transcriber: Transcriber, payload: dict[
                 ctx.session, "process_segment", {"segment_id": str(segment.id)}, subject=f"segment:{segment.id}"
             )
             ctx.log(AGENT, "info", f"{len(lines)} lines transcribed into segment {segment.position + 1}")
+            jobs.set_result(ctx.session, ctx.job_id, {"speech_found": True, "segment_id": str(segment.id)})
         else:
             ctx.log(AGENT, "info", "no speech found in this capture")
+            jobs.set_result(ctx.session, ctx.job_id, {"speech_found": False})  # so the learner can be told
         done = True
     finally:
         if done or last_try:

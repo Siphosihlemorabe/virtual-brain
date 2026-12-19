@@ -629,6 +629,8 @@ export interface components {
             status: "queued" | "running" | "done" | "failed";
             /** Error */
             error: string | null;
+            /** Speech Found */
+            speech_found: boolean | null;
         };
         /**
          * CaptureLectureIn

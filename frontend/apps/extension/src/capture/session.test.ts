@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CaptureClock, SEGMENT_SECONDS, uploadScreenshot, uploadSegment } from "./session";
+import { CaptureClock, followCapture, SEGMENT_SECONDS, uploadScreenshot, uploadSegment } from "./session";
 
 describe("CaptureClock (F3): when segments close and where they start", () => {
   it("closes a segment after the configured length", () => {
@@ -97,5 +97,40 @@ describe("uploadScreenshot (F21)", () => {
     await expect(
       uploadScreenshot(fetchImpl as typeof fetch, "http://api.test", "lec-1", new Blob(), 0, "auto"),
     ).rejects.toThrow("Only PNG, JPEG or WebP pictures are kept.");
+  });
+});
+
+describe("followCapture (F3): what became of an uploaded segment", () => {
+  function server(...answers: object[]) {
+    const asked: string[] = [];
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      asked.push(String(url));
+      return new Response(JSON.stringify(answers[Math.min(asked.length - 1, answers.length - 1)]), { status: 200 });
+    });
+    return { asked, fetchImpl: fetchImpl as typeof fetch };
+  }
+  const noWait = async () => undefined;
+
+  it("asks until the capture is transcribed, then says whether speech was heard", async () => {
+    const { asked, fetchImpl } = server(
+      { status: "queued", speech_found: null, error: null },
+      { status: "running", speech_found: null, error: null },
+      { status: "done", speech_found: false, error: null },
+    );
+    expect(await followCapture(fetchImpl, "http://api.test", "cap-1", noWait)).toEqual({ speechFound: false });
+    expect(asked).toEqual(Array(3).fill("http://api.test/v1/captures/cap-1"));
+  });
+
+  it("reports a failed transcription with its reason", async () => {
+    const { fetchImpl } = server({ status: "failed", speech_found: null, error: "the model could not be loaded" });
+    expect(await followCapture(fetchImpl, "http://api.test", "cap-1", noWait)).toEqual({
+      error: "the model could not be loaded",
+    });
+  });
+
+  it("gives up after a while instead of asking forever", async () => {
+    const { asked, fetchImpl } = server({ status: "queued", speech_found: null, error: null });
+    expect(await followCapture(fetchImpl, "http://api.test", "cap-1", noWait, 4)).toBeNull();
+    expect(asked).toHaveLength(4);
   });
 });

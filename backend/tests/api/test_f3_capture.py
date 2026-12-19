@@ -107,3 +107,14 @@ def test_f3_another_learners_lecture_or_capture_is_not_found(client: TestClient,
     assert upload(client, str(lecture.id)).status_code == 404
     theirs = jobs.enqueue(session, "transcribe_capture", {"lecture_id": str(lecture.id), "path": "x", "start_s": 0})
     assert client.get(f"/v1/captures/{theirs.id}").status_code == 404
+
+
+def test_f3_a_capture_says_whether_speech_was_heard_once_transcribed(client: TestClient, session: Session) -> None:
+    consent(client)
+    capture = upload(client, new_lecture(client)).json()
+    assert client.get(f"/v1/captures/{capture['id']}").json()["speech_found"] is None  # not transcribed yet
+
+    jobs.set_result(session, uuid.UUID(capture["id"]), {"speech_found": False})
+    jobs.finish(session, uuid.UUID(capture["id"]))
+    body = client.get(f"/v1/captures/{capture['id']}").json()
+    assert (body["status"], body["speech_found"]) == ("done", False)

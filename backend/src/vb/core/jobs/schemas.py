@@ -20,6 +20,7 @@ class Job(BaseModel):
     payload: dict[str, Any]
     attempts: int
     error: str | None
+    result: dict[str, Any] | None  # what the handler found, once it has run
     started_at: datetime | None
     finished_at: datetime | None
 

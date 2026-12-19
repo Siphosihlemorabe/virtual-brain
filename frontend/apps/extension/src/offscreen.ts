@@ -5,7 +5,7 @@
 // It also looks at the tab's picture once a second and uploads a screenshot when the screen has changed (or on
 // "Add screenshot"). Only the audio is recorded: the video itself is never recorded or kept (F21).
 import { ScreenWatcher, thumbnail } from "./capture/frames";
-import { CaptureClock, uploadScreenshot, uploadSegment } from "./capture/session";
+import { CaptureClock, followCapture, uploadScreenshot, uploadSegment } from "./capture/session";
 import type { FromOffscreen, ToOffscreen } from "./messages";
 
 const SHOT_LONG_EDGE = 1568; // the largest picture the model reads without shrinking it (research §11.5)
@@ -69,14 +69,24 @@ function closeSegment(last: boolean): void {
   finished.onstop = () => {
     const audio = new Blob(chunks, { type: "audio/webm" });
     uploadSegment(fetch, apiUrl, lectureId, audio, startS)
-      .then((capture) => send({ type: "uploaded", captureId: capture.id, startS }))
+      .then((capture) => {
+        send({ type: "uploaded", captureId: capture.id, startS });
+        return follow(capture.id, startS); // the last segment is followed too, before this page may close
+      })
       .catch((error: unknown) => send({ type: "upload-failed", error: String(error) }))
       .finally(() => {
-        if (last) send({ type: "stopped" });
+        if (last && recorder === null) send({ type: "stopped" }); // not if a new capture has started meanwhile
       });
   };
   finished.stop();
   if (!last) record(new MediaStream(stream!.getAudioTracks()));
+}
+
+/** Tells the panel what became of a segment: speech (questions coming), silence, or a failed transcription. */
+async function follow(captureId: string, startS: number): Promise<void> {
+  const outcome = await followCapture(fetch, apiUrl, captureId).catch(() => null); // a lost answer isn't an error
+  if (outcome && "error" in outcome) send({ type: "transcription-failed", startS, error: outcome.error });
+  else if (outcome) send({ type: "transcribed", startS, speechFound: outcome.speechFound });
 }
 
 /** The current picture as a thumbnail for the change check, or null before the first picture arrives. */
