@@ -169,3 +169,39 @@ def test_f25_what_a_screenshot_showed_can_be_read_back(client: TestClient) -> No
     body = client.get(f"/v1/screenshots/{shot['id']}/reading").json()
     # Not read yet; and course-quiz answers stay off until detection is measured (F25), so nothing is asked.
     assert body == {"kind": None, "course_quiz": None, "ask_learner": False}
+
+
+def test_f25_a_screenshot_can_be_labelled_by_hand(client: TestClient, session: Session) -> None:
+    consent(client)
+    lecture_id = new_lecture(client)
+    shot = upload(client, lecture_id).json()
+    response = client.put(f"/v1/screenshots/{shot['id']}/hand-label", json={"kind": "quiz"})
+    assert response.status_code == 200 and response.json()["hand_kind"] == "quiz"
+    [listed] = client.get(f"/v1/lectures/{lecture_id}/screenshots").json()
+    assert (listed["kind"], listed["hand_kind"]) == (None, "quiz")  # not read yet; labelled by hand
+    assert client.put(f"/v1/screenshots/{shot['id']}/hand-label", json={"kind": "cat"}).status_code == 422
+
+
+def test_f25_the_labellers_accuracy_is_measured_against_the_hand_labels(client: TestClient, session: Session) -> None:
+    consent(client)
+    lecture_id = new_lecture(client)
+    # (what the screen reader saw, what the learner says it really is)
+    pairs = [
+        ("quiz", "quiz"),
+        ("quiz", "quiz"),
+        ("video", "quiz"),
+        ("quiz", "video"),
+        ("video", "video"),
+        (None, "other"),
+    ]
+    for seen, really in pairs:
+        shot = upload(client, lecture_id).json()
+        if seen:
+            screenshots.set_kind(session, uuid.UUID(shot["id"]), seen)
+        client.put(f"/v1/screenshots/{shot['id']}/hand-label", json={"kind": really})
+
+    body = client.get("/v1/quality/screen-labels").json()
+    assert (body["hand_labelled"], body["compared"], body["agreed"]) == (6, 5, 3)  # one wasn't read yet
+    assert body["accuracy"] == 0.6
+    assert (body["quizzes_found"], body["quizzes_missed"], body["false_quizzes"]) == (2, 1, 1)
+    assert body["measured"] is False  # needs 50 compared screenshots (spec F25)

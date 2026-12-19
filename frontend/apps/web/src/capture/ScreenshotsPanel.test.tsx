@@ -13,6 +13,8 @@ const SHOTS: Screenshot[] = [
     at_s: 3,
     trigger: "auto",
     content_type: "image/webp",
+    kind: "quiz",
+    hand_kind: null,
   },
   {
     id: "s2",
@@ -21,6 +23,8 @@ const SHOTS: Screenshot[] = [
     at_s: 75,
     trigger: "manual",
     content_type: "image/webp",
+    kind: null,
+    hand_kind: "video",
   },
 ];
 
@@ -28,9 +32,18 @@ const SHOTS: Screenshot[] = [
 function fakeServer(start: Screenshot[]) {
   let kept = [...start];
   const deleted: string[] = [];
+  const labelled: { path: string; body: unknown }[] = [];
   const fetchImpl: typeof fetch = async (input) => {
     const request = input as Request;
     const path = new URL(request.url).pathname;
+    if (path === "/v1/quality/screen-labels") {
+      const quality = { hand_labelled: 41, compared: 40, agreed: 37, accuracy: 0.925, quizzes_found: 6 };
+      return new Response(JSON.stringify({ ...quality, quizzes_missed: 1, false_quizzes: 2, measured: false }));
+    }
+    if (request.method === "PUT") {
+      labelled.push({ path, body: await request.json() });
+      return new Response(JSON.stringify({ ...kept[0], hand_kind: "other" }), { status: 200 });
+    }
     if (request.method === "DELETE") {
       const id = path.split("/")[3]!;
       deleted.push(id);
@@ -39,7 +52,7 @@ function fakeServer(start: Screenshot[]) {
     }
     return new Response(JSON.stringify(kept), { status: 200 });
   };
-  return { deleted, api: createApiClient("http://api.test", fetchImpl) };
+  return { deleted, labelled, api: createApiClient("http://api.test", fetchImpl) };
 }
 
 function renderPanel(shots: Screenshot[]) {
@@ -75,6 +88,27 @@ describe("ScreenshotsPanel (F21)", () => {
     await screen.findByText("1:15 · added by you");
     await expect.poll(() => screen.queryAllByRole("img").length).toBe(1);
     expect(server.deleted).toEqual(["s1"]);
+  });
+
+  it("shows what the screen reader saw, and lets you say what it really is (F25)", async () => {
+    const server = renderPanel(SHOTS);
+    expect(await screen.findByText("Seen as: quiz")).toBeInTheDocument();
+    expect(screen.getByText("Not read yet")).toBeInTheDocument();
+    const [first] = screen.getAllByLabelText("Really is");
+    expect((first as HTMLSelectElement).value).toBe(""); // not labelled by hand yet
+    fireEvent.change(first!, { target: { value: "other" } });
+    await expect
+      .poll(() => server.labelled)
+      .toEqual([{ path: "/v1/screenshots/s1/hand-label", body: { kind: "other" } }]);
+  });
+
+  it("shows how often the screen reader agrees with your labels, and whether that's enough yet (F25)", async () => {
+    renderPanel(SHOTS);
+    expect(
+      await screen.findByText(
+        "The screen reader agreed with your labels on 37 of 40 (93%): 6 quizzes found, 1 missed, 2 false. Label 10 more to finish measuring.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says when the lecture has no screenshots", async () => {

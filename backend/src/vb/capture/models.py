@@ -23,6 +23,8 @@ class ScreenshotRecord(Entity):
     image_key: Mapped[str] = mapped_column(String(200))  # where the ImageStore keeps it
     # F25 (0033): what the screen reader saw: video | quiz | coding_exercise | other; null until it is read.
     kind: Mapped[str | None] = mapped_column(String(20))
+    # F25 (0035): what the learner says it really is, to measure the screen reader against; null: not labelled.
+    hand_kind: Mapped[str | None] = mapped_column(String(20))
 
 
 class CourseQuizRecord(Entity):

@@ -54,6 +54,25 @@ def set_kind(session: Session, screenshot_id: uuid.UUID, kind: str) -> None:
         session.flush()
 
 
+def set_hand_kind(session: Session, screenshot_id: uuid.UUID, kind: str) -> Screenshot | None:
+    record = session.get(ScreenshotRecord, screenshot_id)
+    if record is None:
+        return None
+    record.hand_kind = kind
+    session.flush()
+    return Screenshot.model_validate(record)
+
+
+def labels_for_lectures(session: Session, lecture_ids: list[uuid.UUID]) -> list[tuple[str | None, str]]:
+    """(screen reader's kind, hand label) for every hand-labelled screenshot of these lectures."""
+    if not lecture_ids:
+        return []
+    query = select(ScreenshotRecord.kind, ScreenshotRecord.hand_kind).where(
+        ScreenshotRecord.lecture_id.in_(lecture_ids), ScreenshotRecord.hand_kind.is_not(None)
+    )
+    return [(kind, hand) for kind, hand in session.execute(query) if hand is not None]
+
+
 def add_course_quiz(
     session: Session,
     screenshot_id: uuid.UUID,

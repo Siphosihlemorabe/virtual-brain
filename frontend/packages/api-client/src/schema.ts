@@ -470,6 +470,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/screenshots/{screenshot_id}/hand-label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Label Screenshot
+         * @description Say what a screenshot really is, to measure the screen reader against (F25).
+         */
+        put: operations["label_screenshot_v1_screenshots__screenshot_id__hand_label_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quality/screen-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen Label Quality
+         * @description How well the screen reader's labels match yours, over your own screenshots (F25).
+         */
+        get: operations["screen_label_quality_v1_quality_screen_labels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/screenshots/{screenshot_id}": {
         parameters: {
             query?: never;
@@ -803,6 +843,14 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HandLabelIn */
+        HandLabelIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "quiz" | "coding_exercise" | "other";
+        };
         /**
          * ItemReport
          * @description A report and, once the Reviewer has checked it, its outcome (F20).
@@ -956,6 +1004,29 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * ScreenLabelQuality
+         * @description How often the screen reader agrees with the learner's own labels (F25). Course-quiz answers stay off until
+         *     this is measured on enough screenshots (spec F25: at least 50).
+         */
+        ScreenLabelQuality: {
+            /** Hand Labelled */
+            hand_labelled: number;
+            /** Compared */
+            compared: number;
+            /** Agreed */
+            agreed: number;
+            /** Accuracy */
+            accuracy: number | null;
+            /** Quizzes Found */
+            quizzes_found: number;
+            /** Quizzes Missed */
+            quizzes_missed: number;
+            /** False Quizzes */
+            false_quizzes: number;
+            /** Measured */
+            measured: boolean;
+        };
+        /**
          * Screenshot
          * @description One picture of the captured tab (F21), kept until the learner deletes it.
          *
@@ -986,6 +1057,10 @@ export interface components {
             trigger: "auto" | "manual";
             /** Content Type */
             content_type: string;
+            /** Kind */
+            kind?: string | null;
+            /** Hand Kind */
+            hand_kind?: string | null;
         };
         /**
          * ScreenshotReading
@@ -1919,6 +1994,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    label_screenshot_v1_screenshots__screenshot_id__hand_label_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screenshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandLabelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Screenshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    screen_label_quality_v1_quality_screen_labels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenLabelQuality"];
                 };
             };
         };

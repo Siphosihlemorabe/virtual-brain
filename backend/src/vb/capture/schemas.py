@@ -23,6 +23,29 @@ class Screenshot(BaseModel):
     at_s: float  # seconds from the start of the lecture's capture
     trigger: Literal["auto", "manual"]  # the screen changed, or the learner pressed "Add screenshot"
     content_type: str
+    kind: str | None = None  # what the screen reader saw (F25); None until read
+    hand_kind: str | None = None  # what the learner says it really is (F25); None until labelled
+
+
+ScreenKind = Literal["video", "quiz", "coding_exercise", "other"]
+
+
+class HandLabelIn(BaseModel):
+    kind: ScreenKind
+
+
+class ScreenLabelQuality(BaseModel):
+    """How often the screen reader agrees with the learner's own labels (F25). Course-quiz answers stay off until
+    this is measured on enough screenshots (spec F25: at least 50)."""
+
+    hand_labelled: int
+    compared: int  # labelled by hand AND read by the screen reader
+    agreed: int
+    accuracy: float | None  # agreed / compared; None with nothing to compare
+    quizzes_found: int  # really a quiz, and seen as one
+    quizzes_missed: int  # really a quiz, seen as something else
+    false_quizzes: int  # seen as a quiz, but isn't one
+    measured: bool  # compared >= MIN_HAND_LABELS
 
 
 class CourseQuiz(BaseModel):

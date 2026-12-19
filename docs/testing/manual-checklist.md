@@ -90,6 +90,17 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Delete asks first, then deletes.** Delete → "Yes, delete it": the screenshot disappears, and its `.webp`
       file is gone from `data/screenshots/`. Cancel leaves it.
 
+## M9: course quizzes (F25)
+
+- [ ] **Screenshots are read.** After capturing, each screenshot in the web app shows "Seen as: …" within a few
+      minutes (the worker reads them one by one).
+- [ ] **Label 50.** Use "Really is" on at least 50 screenshots from your course, including every quiz you met.
+      The panel then says "Enough to decide on course-quiz answers", with quizzes found, missed and false. Write
+      the numbers in `docs/evaluation/` and decide whether to switch on `VB_COURSE_QUIZ_ATTEMPTS=true`.
+- [ ] **When on: the panel asks.** After a course quiz, the side panel shows its question and "Right first try, no
+      hint" / "Wrong first try" / "Used a hint, retried, or skipped". The first two change the Brain; the third
+      doesn't; ignoring it changes nothing.
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the

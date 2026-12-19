@@ -14,7 +14,14 @@ from vb.accounts.consent import has_accepted
 from vb.accounts.schemas import Learner
 from vb.capture import repository as screenshots
 from vb.capture.images import ImageNotFound, image_store
-from vb.capture.schemas import Capture, CourseQuizOut, Screenshot, ScreenshotReading
+from vb.capture.schemas import (
+    Capture,
+    CourseQuizOut,
+    HandLabelIn,
+    ScreenLabelQuality,
+    Screenshot,
+    ScreenshotReading,
+)
 from vb.core.config import get_settings
 from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
@@ -24,6 +31,7 @@ from vb.courses import repository as courses
 router = APIRouter(tags=["capture"])
 
 MAX_CAPTURE_BYTES = 25 * 1024 * 1024  # 25 MB: about an hour of speech at the extension's bit rate
+MIN_HAND_LABELS = 50  # spec F25: quiz detection is measured on at least 50 hand-labelled screenshots
 MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024  # 2 MB: far more than one compressed picture of a tab needs
 CHUNK = 1024 * 1024
 
@@ -163,6 +171,40 @@ def get_screenshot_reading(screenshot_id: uuid.UUID, session: SessionDep, learne
         kind=kind,
         course_quiz=CourseQuizOut(id=quiz.id, question=quiz.question, options=quiz.options) if quiz else None,
         ask_learner=ask,
+    )
+
+
+@router.put("/screenshots/{screenshot_id}/hand-label")
+def label_screenshot(
+    screenshot_id: uuid.UUID, body: HandLabelIn, session: SessionDep, learner: LearnerDep
+) -> Screenshot:
+    """Say what a screenshot really is, to measure the screen reader against (F25)."""
+    _own_screenshot(session, screenshot_id, learner)
+    shot = screenshots.set_hand_kind(session, screenshot_id, body.kind)
+    assert shot is not None  # it was just found
+    return shot
+
+
+@router.get("/quality/screen-labels")
+def screen_label_quality(session: SessionDep, learner: LearnerDep) -> ScreenLabelQuality:
+    """How well the screen reader's labels match yours, over your own screenshots (F25)."""
+    lecture_ids = [
+        lec.id
+        for course in courses.courses_for(session, learner.id)
+        for lec in courses.lectures_for(session, course.id)
+    ]
+    labels = screenshots.labels_for_lectures(session, lecture_ids)
+    compared = [(seen, really) for seen, really in labels if seen is not None]
+    agreed = sum(seen == really for seen, really in compared)
+    return ScreenLabelQuality(
+        hand_labelled=len(labels),
+        compared=len(compared),
+        agreed=agreed,
+        accuracy=round(agreed / len(compared), 3) if compared else None,
+        quizzes_found=sum(seen == "quiz" and really == "quiz" for seen, really in compared),
+        quizzes_missed=sum(seen != "quiz" and really == "quiz" for seen, really in compared),
+        false_quizzes=sum(seen == "quiz" and really != "quiz" for seen, really in compared),
+        measured=len(compared) >= MIN_HAND_LABELS,
     )
 
 

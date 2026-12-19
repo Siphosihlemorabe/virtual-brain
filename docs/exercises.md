@@ -606,6 +606,18 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your unit and agent tests pass, and you can say why the cleaning is code and not an extra rule in
   the prompt.
 
+## M9b: measuring the screen reader
+
+### Exercise 59 ★★: Precision and recall
+- **Practise:** measuring a classifier, API tests (§3.7)
+- **Look at:** `backend/src/vb/capture/api.py` (`screen_label_quality`), the M9b test in
+  `tests/api/test_f21_screenshots.py`
+- **Do:** add `quiz_precision` (of the screenshots seen as quizzes, the share that really are) and `quiz_recall`
+  (of the real quizzes, the share that were seen), each None when it can't be computed. Tests first, including
+  the "can't be computed" cases. Then show them in the panel's line.
+- **Done when:** your tests pass, and you can explain with an example why a reader with 95% accuracy can still be
+  useless for finding quizzes.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.
