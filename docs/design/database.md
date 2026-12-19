@@ -128,6 +128,16 @@ Not per learner.
 | `prompt_version`, `model` | String | Who made it (architecture §3) |
 | `screenshot_id` | Uuid, nullable | The screenshot an image-based question rests on (F21, migration 0032); its `cited_quote` is then text on that screenshot. No foreign key: added to an existing table, and deleting a screenshot must keep the question's history |
 
+**`course_quiz_answer`**: how the learner did on a course's own quiz, in their own words (F25, migration 0036). Append-only, one per learner per quiz.
+
+| Column | Type | Notes |
+|---|---|---|
+| `learner_id` | Uuid → learner | |
+| `course_quiz_id` | Uuid → course_quiz | Unique with `learner_id`: asked once |
+| `outcome` | String | `right_first_try`, `wrong_first_try` (both count in the Brain) or `hint_retry_or_skip` (kept only so it isn't asked again) |
+| `concept_ids` | JSON | The quiz's concepts when answered, copied so the Brain never reads capture's tables (P2) |
+| `answered_at` | DateTime | |
+
 **`attempt`**: every answer. **Append-only: rows are never changed or deleted** (except by delete-my-data).
 
 | Column | Type | Notes |
@@ -269,8 +279,8 @@ runner's update can change the row, so no database-specific locking is needed (r
 
 ## 5. Delete my data (F16)
 
-In application code, in this order (P10): `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
-`concept_state` → `item` → `prerequisite` → `concept` → `screenshot` (and its image) → `segment` → `lecture` → `course` → `consent` → `learner`.
+In application code, in this order (P10): `course_quiz_answer` → `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
+`concept_state` → `item` → `prerequisite` → `concept` → `course_quiz` → `screenshot` (and its image) → `segment` → `lecture` → `course` → `consent` → `learner`.
 Items are per learner's segments, so they go too. Jobs and LLM call records keep no learning content; their
 `payload` is cleared. One transaction per table in batches (P9).
 

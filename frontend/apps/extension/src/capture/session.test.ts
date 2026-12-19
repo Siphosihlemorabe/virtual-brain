@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CaptureClock, followCapture, SEGMENT_SECONDS, uploadScreenshot, uploadSegment } from "./session";
+import {
+  CaptureClock,
+  followCapture,
+  followReading,
+  SEGMENT_SECONDS,
+  uploadScreenshot,
+  uploadSegment,
+} from "./session";
 
 describe("CaptureClock (F3): when segments close and where they start", () => {
   it("closes a segment after the configured length", () => {
@@ -132,5 +139,35 @@ describe("followCapture (F3): what became of an uploaded segment", () => {
     const { asked, fetchImpl } = server({ status: "queued", speech_found: null, error: null });
     expect(await followCapture(fetchImpl, "http://api.test", "cap-1", noWait, 4)).toBeNull();
     expect(asked).toHaveLength(4);
+  });
+});
+
+describe("followReading (F25): what a screenshot turned out to be", () => {
+  const noWait = async () => undefined;
+
+  it("asks until the screenshot has been read, then says whether to ask the learner about its quiz", async () => {
+    const answers = [
+      { kind: null, course_quiz: null, ask_learner: false },
+      {
+        kind: "quiz",
+        course_quiz: { id: "cq-1", question: "Which service stores objects?", options: ["S3", "EBS"] },
+        ask_learner: true,
+      },
+    ];
+    let asked = 0;
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(answers[Math.min(asked++, 1)]), { status: 200 }));
+    expect(await followReading(fetchImpl as typeof fetch, "http://api.test", "shot-1", noWait)).toEqual({
+      askLearner: true,
+      courseQuiz: { id: "cq-1", question: "Which service stores objects?" },
+    });
+    expect(fetchImpl).toHaveBeenCalledWith("http://api.test/v1/screenshots/shot-1/reading");
+  });
+
+  it("gives up after a while", async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify({ kind: null, course_quiz: null, ask_learner: false }), { status: 200 }),
+    );
+    expect(await followReading(fetchImpl as typeof fetch, "http://api.test", "shot-1", noWait, 3)).toBeNull();
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 });

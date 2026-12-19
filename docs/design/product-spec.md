@@ -262,6 +262,7 @@ learners try harder when correcting an agent (protégé effect, Chase et al., 20
 - Dispute rate per prompt version is recorded for quality tracking. **API**
 
 #### F21. Screenshots (slides, code, diagrams, quizzes)
+**Built 19 December 2026 (M8a-M8d).** Not yet checked in a real browser: `docs/testing/manual-checklist.md`.
 *As a learner, what I see on screen counts too, not only what I hear.*
 **Changed 19 December 2026:** automatic while capturing (was: only when I press "Add screenshot"). Research: R§11.1
 (transcript first; keyframes near the moment add to it; giving the model every frame makes questions worse).
@@ -305,6 +306,7 @@ official API. **Every one of these tools lets users download a transcript**, so 
 - Proposed for **slice 1**: cheap, and useful before the extension exists.
 
 #### F25. Course quizzes
+**Built 19 December 2026 (M9a-M9c).** Course-quiz answers are behind `VB_COURSE_QUIZ_ATTEMPTS` (off) until the Q check below is done.
 *As a learner, when the course quizzes me, the Brain learns from that too.*
 Added 19 December 2026. Research: R§11.2-11.3 (only a first try without a hint is good evidence; no confidence, so
 no calibration; quiz detection must be measured on my course before it is trusted).

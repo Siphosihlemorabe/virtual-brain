@@ -618,6 +618,18 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your tests pass, and you can explain with an example why a reader with 95% accuracy can still be
   useless for finding quizzes.
 
+## M9c: course-quiz answers count
+
+### Exercise 60 ★★★: Replay two kinds of evidence
+- **Practise:** merging event streams, pure functions, testing a formula by hand (§3.4, §3.7)
+- **Look at:** `backend/src/vb/learning/brain.py` (`_Event`, the replay loop), `tests/db/test_f25_platform_answers.py`
+- **Do:** by hand (paper or a calculator), work out P(mastery) after: our answer wrong (Sure), then a platform
+  answer right, then our answer right, with weight 0.5. Write that as a test first, then run it. Then change the
+  order (platform answer first) and predict before running whether the result changes and why.
+- **Done when:** your hand calculation matches the test to 4 decimals, and you can explain why the order of
+  evidence matters in BKT but the order of tie-breaking (`e.ours is None`) only matters for answers at the same
+  moment.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

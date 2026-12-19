@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
+from vb.capture import repository as capture
+from vb.core.config import get_settings
 from vb.core.db import SessionDep, utcnow
 from vb.core.jobs import repository as jobs
 from vb.courses import repository as courses
@@ -19,6 +21,8 @@ from vb.quiz.schemas import (
     CONFIDENCE_VALUE,
     AnswerIn,
     AnswerResult,
+    CourseQuizAnswerIn,
+    CourseQuizAnswerResult,
     DisputeRate,
     Item,
     ItemReport,
@@ -106,3 +110,26 @@ def _own_item(session: Session, item_id: uuid.UUID, learner: Learner) -> Item:
     if item is None or found is None or courses.get_course_for(session, found[0].id, learner.id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Question not found.")
     return item
+
+
+@router.post("/course-quizzes/{course_quiz_id}/answers", status_code=status.HTTP_201_CREATED)
+def answer_course_quiz(
+    course_quiz_id: uuid.UUID, body: CourseQuizAnswerIn, session: SessionDep, learner: LearnerDep
+) -> CourseQuizAnswerResult:
+    """How a course quiz went (F25). Only a first try without a hint counts, and only once this is switched on."""
+    found = capture.get_course_quiz(session, course_quiz_id)
+    course_id = courses.lecture_course_id(session, found.lecture_id) if found else None
+    if found is None or course_id is None or courses.get_course_for(session, course_id, learner.id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Course quiz not found.")
+    if not get_settings().course_quiz_attempts:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Course-quiz answers are switched off until quiz detection is measured."
+        )
+    if repository.has_answered_course_quiz(session, learner.id, course_quiz_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "You already said how this quiz went.")
+    repository.record_course_quiz_answer(session, learner.id, course_quiz_id, body.outcome, found.concept_ids)
+    counted = body.outcome in repository.COUNTED_OUTCOMES and bool(found.concept_ids)
+    if counted:
+        for concept_id in found.concept_ids:
+            rebuild_concept(session, learner.id, concept_id, now=utcnow())  # the Brain learns from it (F8, F9)
+    return CourseQuizAnswerResult(counted=counted, concepts=len(found.concept_ids) if counted else 0)

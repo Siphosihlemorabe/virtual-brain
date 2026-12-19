@@ -43,6 +43,7 @@ function Controls({ api }: { api: ApiClient }) {
   const [capturing, setCapturing] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
   const [screenshots, setScreenshots] = useState(0);
+  const [courseQuizzes, setCourseQuizzes] = useState<{ id: string; question: string }[]>([]); // to ask about
   const [error, setError] = useState<string | null>(null);
   const chosenCourse = courseId || courses.data?.[0]?.id || "";
 
@@ -61,6 +62,8 @@ function Controls({ api }: { api: ApiClient }) {
           setEvents((e) => [...e, said]);
         } else if (message.type === "transcription-failed") {
           setEvents((e) => [...e, `Segment from ${clock(message.startS)} couldn't be transcribed: ${message.error}`]);
+        } else if (message.type === "course-quiz") {
+          setCourseQuizzes((q) => [...q, { id: message.courseQuizId, question: message.question }]);
         } else if (message.type === "screenshot-kept") {
           setScreenshots((n) => n + 1);
         } else if (message.type === "screenshot-failed") {
@@ -84,6 +87,21 @@ function Controls({ api }: { api: ApiClient }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e)); // the message itself, without "Error:" in front
     }
+  }
+
+  // F25: only a first try without a hint counts in the Brain (research §11.2); the learner says which it was.
+  async function answerCourseQuiz(id: string, outcome: CourseQuizOutcome) {
+    setCourseQuizzes((q) => q.filter((quiz) => quiz.id !== id)); // asked once
+    const { data, error } = await api.POST("/v1/course-quizzes/{course_quiz_id}/answers", {
+      params: { path: { course_quiz_id: id } },
+      body: { outcome },
+    });
+    const said = error
+      ? `Couldn't record how the quiz went.`
+      : data?.counted
+        ? `Counted in your Brain (${data.concepts} concept${data.concepts === 1 ? "" : "s"}).`
+        : "Noted: it won't count in your Brain.";
+    setEvents((e) => [...e, said]);
   }
 
   function stop() {
@@ -161,6 +179,24 @@ function Controls({ api }: { api: ApiClient }) {
       )}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       {screenshots > 0 && <p className="mt-3 text-sm">Screenshots kept: {screenshots}</p>}
+      {courseQuizzes.map((quiz) => (
+        <div key={quiz.id} className="mt-3 space-y-2 rounded-lg border border-slate-300 p-2 text-sm">
+          <p className="font-semibold">How did this course quiz go?</p>
+          <p>{quiz.question}</p>
+          <div className="flex flex-wrap gap-2">
+            {COURSE_QUIZ_OUTCOMES.map(([outcome, label]) => (
+              <button
+                key={outcome}
+                type="button"
+                onClick={() => void answerCourseQuiz(quiz.id, outcome)}
+                className="rounded-lg border border-slate-300 px-2 py-1"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       <ul className="mt-3 space-y-1 text-sm">
         {events.map((event, i) => (
           <li key={i}>{event}</li>
@@ -174,6 +210,13 @@ function Controls({ api }: { api: ApiClient }) {
     </Card>
   );
 }
+
+type CourseQuizOutcome = "right_first_try" | "wrong_first_try" | "hint_retry_or_skip";
+const COURSE_QUIZ_OUTCOMES: [CourseQuizOutcome, string][] = [
+  ["right_first_try", "Right first try, no hint"],
+  ["wrong_first_try", "Wrong first try"],
+  ["hint_retry_or_skip", "Used a hint, retried, or skipped"],
+];
 
 function clock(seconds: number): string {
   const s = Math.floor(seconds);

@@ -5,7 +5,7 @@
 // It also looks at the tab's picture once a second and uploads a screenshot when the screen has changed (or on
 // "Add screenshot"). Only the audio is recorded: the video itself is never recorded or kept (F21).
 import { ScreenWatcher, thumbnail } from "./capture/frames";
-import { CaptureClock, followCapture, uploadScreenshot, uploadSegment } from "./capture/session";
+import { CaptureClock, followCapture, followReading, uploadScreenshot, uploadSegment } from "./capture/session";
 import type { FromOffscreen, ToOffscreen } from "./messages";
 
 const SHOT_LONG_EDGE = 1568; // the largest picture the model reads without shrinking it (research §11.5)
@@ -118,10 +118,19 @@ async function keepScreenshot(atS: number, trigger: "auto" | "manual"): Promise<
     const shot = new OffscreenCanvas(Math.round(video!.videoWidth * scale), Math.round(video!.videoHeight * scale));
     shot.getContext("2d")!.drawImage(video!, 0, 0, shot.width, shot.height);
     const image = await shot.convertToBlob({ type: "image/webp", quality: 0.8 });
-    await uploadScreenshot(fetch, apiUrl, lectureId, image, atS, trigger);
+    const { id } = await uploadScreenshot(fetch, apiUrl, lectureId, image, atS, trigger);
     send({ type: "screenshot-kept", trigger, atS });
+    void askIfCourseQuiz(id);
   } catch (error) {
     send({ type: "screenshot-failed", error: String(error) });
+  }
+}
+
+/** F25: once the screenshot is read, if it was a course quiz worth asking about, the panel asks how it went. */
+async function askIfCourseQuiz(screenshotId: string): Promise<void> {
+  const outcome = await followReading(fetch, apiUrl, screenshotId).catch(() => null); // a lost answer isn't an error
+  if (outcome?.askLearner && outcome.courseQuiz) {
+    send({ type: "course-quiz", courseQuizId: outcome.courseQuiz.id, question: outcome.courseQuiz.question });
   }
 }
 

@@ -274,7 +274,7 @@ checks still apply to each milestone under its new number; M1's capture checks n
 | M5 | Reviews + Brain page | Due queue interleaved; plain list; 3D brain with the §10 encodings |
 | M6 | Evaluation | The two-lecture test in §12 run and written up |
 
-**Added 19 December 2026 (agreed): M9, course quizzes (F25), after M8.** M9a: each screenshot is read (kind; a quiz's question and options, checked against the screenshot, linked to concepts). M9b: hand labels and the labeller's accuracy. M9c: the learner's "first try, no hint" answer counts in the Brain, behind a setting that stays off until detection is measured.
+**Added 19 December 2026 (agreed): M9, course quizzes (F25), after M8. Built 19 Dec (M9a-M9c); course-quiz answers stay off until the M9 checklist's 50 labels are done.** M9a: each screenshot is read (kind; a quiz's question and options, checked against the screenshot, linked to concepts). M9b: hand labels and the labeller's accuracy. M9c: the learner's "first try, no hint" answer counts in the Brain, behind a setting that stays off until detection is measured.
 
 **Added 19 December 2026 (agreed): M8, screenshots (F21), before the evaluation.** The first real test on DataCamp
 showed slides, code and quizzes carry much of the course (R§11). F25 (course quizzes) follows as M9.

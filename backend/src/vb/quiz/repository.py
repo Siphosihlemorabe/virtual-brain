@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vb.core.db import utcnow
-from vb.quiz.models import AttemptExclusionRecord, AttemptRecord, ItemRecord, ItemReportRecord
+from vb.quiz.models import AttemptExclusionRecord, AttemptRecord, CourseQuizAnswerRecord, ItemRecord, ItemReportRecord
 from vb.quiz.schemas import Attempt, ConceptAttempt, DisputeRate, Item, ItemReport
 
 
@@ -258,3 +258,53 @@ def live_items_for_concepts(session: Session, concept_ids: list[uuid.UUID]) -> d
     for record in session.scalars(stmt):
         by_concept.setdefault(record.concept_id, []).append(Item.model_validate(record))
     return by_concept
+
+
+COUNTED_OUTCOMES = {"right_first_try": True, "wrong_first_try": False}  # outcome → correct (F25)
+
+
+def record_course_quiz_answer(
+    session: Session,
+    learner_id: uuid.UUID,
+    course_quiz_id: uuid.UUID,
+    outcome: str,
+    concept_ids: list[uuid.UUID],
+    answered_at: datetime | None = None,
+) -> None:
+    session.add(
+        CourseQuizAnswerRecord(
+            learner_id=learner_id,
+            course_quiz_id=course_quiz_id,
+            outcome=outcome,
+            concept_ids=[str(c) for c in concept_ids],
+            answered_at=answered_at or utcnow(),
+        )
+    )
+    session.flush()
+
+
+def has_answered_course_quiz(session: Session, learner_id: uuid.UUID, course_quiz_id: uuid.UUID) -> bool:
+    stmt = select(CourseQuizAnswerRecord.id).where(
+        CourseQuizAnswerRecord.learner_id == learner_id, CourseQuizAnswerRecord.course_quiz_id == course_quiz_id
+    )
+    return session.scalars(stmt).first() is not None
+
+
+def platform_answers_for_concept(
+    session: Session, learner_id: uuid.UUID, concept_id: uuid.UUID
+) -> list[tuple[bool, datetime]]:
+    """(correct, when) for each counted course-quiz answer about this concept, oldest first (F25).
+
+    The concept ids are JSON, whose queries differ between databases (rule P6), so they are matched here in Python;
+    a learner has few course-quiz answers.
+    """
+    stmt = (
+        select(CourseQuizAnswerRecord)
+        .where(
+            CourseQuizAnswerRecord.learner_id == learner_id,
+            CourseQuizAnswerRecord.outcome.in_(list(COUNTED_OUTCOMES)),
+        )
+        .order_by(CourseQuizAnswerRecord.answered_at)
+    )
+    wanted = str(concept_id)
+    return [(COUNTED_OUTCOMES[r.outcome], r.answered_at) for r in session.scalars(stmt) if wanted in r.concept_ids]

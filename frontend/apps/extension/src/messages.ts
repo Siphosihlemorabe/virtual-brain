@@ -23,4 +23,5 @@ export type FromOffscreen =
   | { type: "transcription-failed"; startS: number; error: string }
   | { type: "screenshot-kept"; trigger: "auto" | "manual"; atS: number }
   | { type: "screenshot-failed"; error: string }
+  | { type: "course-quiz"; courseQuizId: string; question: string } // ask how it went (F25)
   | { type: "stopped" };

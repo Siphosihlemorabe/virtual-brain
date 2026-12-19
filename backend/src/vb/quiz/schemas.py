@@ -124,3 +124,14 @@ class ConceptAttempt(BaseModel):
     attempt: Attempt
     key_index: int
     distractor_concepts: list[uuid.UUID | None]
+
+
+class CourseQuizAnswerIn(BaseModel):
+    """How a course quiz went, in the learner's own words (F25)."""
+
+    outcome: Literal["right_first_try", "wrong_first_try", "hint_retry_or_skip"]
+
+
+class CourseQuizAnswerResult(BaseModel):
+    counted: bool  # True: it changed the Brain
+    concepts: int  # how many concepts it counted for

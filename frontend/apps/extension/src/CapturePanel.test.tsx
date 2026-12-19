@@ -45,6 +45,8 @@ function fakeServer(accepted: boolean) {
         ]),
         { status: 200 },
       );
+    if (path === "/v1/course-quizzes/cq-1/answers")
+      return new Response(JSON.stringify({ counted: true, concepts: 1 }), { status: 201 });
     if (path === "/v1/courses/course-1/lectures")
       return new Response(
         JSON.stringify({
@@ -142,6 +144,26 @@ describe("CapturePanel (F1-F3)", () => {
     expect(await screen.findByText("Screenshots kept: 2")).toBeInTheDocument();
     news!({ type: "screenshot-failed", error: "Error: network down" });
     expect(await screen.findByText(/Couldn't keep a screenshot: Error: network down/)).toBeInTheDocument();
+  });
+
+  it("after a course quiz, asks how it went, and says whether it counted (F25)", async () => {
+    const server = renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/);
+    news!({ type: "course-quiz", courseQuizId: "cq-1", question: "Which service stores objects?" });
+
+    expect(await screen.findByText("Which service stores objects?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wrong first try" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Used a hint, retried, or skipped" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Right first try, no hint" }));
+
+    expect(await screen.findByText("Counted in your Brain (1 concept).")).toBeInTheDocument();
+    expect(server.calls).toContainEqual({
+      method: "POST",
+      path: "/v1/course-quizzes/cq-1/answers",
+      body: { outcome: "right_first_try" },
+    });
+    expect(screen.queryByRole("button", { name: "Wrong first try" })).toBeNull(); // asked once
   });
 
   it("reports each uploaded segment, and any failure, as they happen (F3)", async () => {

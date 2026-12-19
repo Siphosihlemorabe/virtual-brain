@@ -332,6 +332,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/course-quizzes/{course_quiz_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Course Quiz
+         * @description How a course quiz went (F25). Only a first try without a hint counts, and only once this is switched on.
+         */
+        post: operations["answer_course_quiz_v1_course_quizzes__course_quiz_id__answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/courses/{course_id}/reviews": {
         parameters: {
             query?: never;
@@ -779,6 +799,24 @@ export interface components {
             platform?: string | null;
             /** Exam Code */
             exam_code?: string | null;
+        };
+        /**
+         * CourseQuizAnswerIn
+         * @description How a course quiz went, in the learner's own words (F25).
+         */
+        CourseQuizAnswerIn: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "right_first_try" | "wrong_first_try" | "hint_retry_or_skip";
+        };
+        /** CourseQuizAnswerResult */
+        CourseQuizAnswerResult: {
+            /** Counted */
+            counted: boolean;
+            /** Concepts */
+            concepts: number;
         };
         /** CourseQuizOut */
         CourseQuizOut: {
@@ -1736,6 +1774,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisputeRate"][];
+                };
+            };
+        };
+    };
+    answer_course_quiz_v1_course_quizzes__course_quiz_id__answers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_quiz_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseQuizAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseQuizAnswerResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

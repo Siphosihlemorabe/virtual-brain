@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vb.core.db import Entity, UTCDateTime
@@ -80,3 +80,23 @@ class AttemptExclusionRecord(Entity):
     attempt_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("attempt.id"), unique=True)
     reason: Mapped[str] = mapped_column(String(20))  # ai_wrong | disputed_unclear
     report_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("item_report.id"))
+
+
+class CourseQuizAnswerRecord(Entity):
+    """How the learner did on one of the course's own quizzes, in their own words (F25). Append-only, one per quiz.
+
+    Only "right_first_try" and "wrong_first_try" count in the Brain (research §11.2: answers after a hint or a retry
+    are weak evidence); "hint_retry_or_skip" is kept so the learner isn't asked again. The quiz's concepts are copied
+    here so the Brain never has to read the capture module's tables (rule P2).
+    """
+
+    __tablename__ = "course_quiz_answer"
+    __table_args__ = (
+        UniqueConstraint("learner_id", "course_quiz_id", name="uq_course_quiz_answer_learner_id_course_quiz_id"),
+    )
+
+    learner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("learner.id"))
+    course_quiz_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("course_quiz.id"))
+    outcome: Mapped[str] = mapped_column(String(30))  # right_first_try | wrong_first_try | hint_retry_or_skip
+    concept_ids: Mapped[list[Any]] = mapped_column(JSON)  # the quiz's concepts when answered (as text)
+    answered_at: Mapped[datetime] = mapped_column(UTCDateTime)

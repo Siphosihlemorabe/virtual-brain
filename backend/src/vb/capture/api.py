@@ -27,6 +27,7 @@ from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
 from vb.core.jobs.schemas import Job
 from vb.courses import repository as courses
+from vb.quiz import repository as quiz_answers
 
 router = APIRouter(tags=["capture"])
 
@@ -166,7 +167,12 @@ def get_screenshot_reading(screenshot_id: uuid.UUID, session: SessionDep, learne
     """What the screen reader saw (F25), and whether to ask the learner how they did on its course quiz."""
     _own_screenshot(session, screenshot_id, learner)
     kind, quiz = screenshots.reading_for(session, screenshot_id)
-    ask = get_settings().course_quiz_attempts and quiz is not None and bool(quiz.concept_ids)
+    ask = (
+        get_settings().course_quiz_attempts
+        and quiz is not None
+        and bool(quiz.concept_ids)
+        and not quiz_answers.has_answered_course_quiz(session, learner.id, quiz.id)  # asked once
+    )
     return ScreenshotReading(
         kind=kind,
         course_quiz=CourseQuizOut(id=quiz.id, question=quiz.question, options=quiz.options) if quiz else None,

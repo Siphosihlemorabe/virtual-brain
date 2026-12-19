@@ -71,6 +71,32 @@ export async function followCapture(
   return null;
 }
 
+export type ScreenshotOutcome = { askLearner: boolean; courseQuiz: { id: string; question: string } | null };
+
+/** Asks the API until the screenshot has been read (F25); null if that takes longer than `tries` asks. */
+export async function followReading(
+  fetchImpl: typeof fetch,
+  apiUrl: string,
+  screenshotId: string,
+  wait: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 5000)),
+  tries = 36, // 3 minutes at 5 s: screenshots are read one by one in the background
+): Promise<ScreenshotOutcome | null> {
+  for (let i = 0; i < tries; i++) {
+    if (i > 0) await wait();
+    const response = await fetchImpl(`${apiUrl}/v1/screenshots/${screenshotId}/reading`);
+    const body = (await response.json()) as {
+      kind: string | null;
+      course_quiz: { id: string; question: string } | null;
+      ask_learner: boolean;
+    };
+    if (body.kind !== null) {
+      const quiz = body.course_quiz ? { id: body.course_quiz.id, question: body.course_quiz.question } : null;
+      return { askLearner: body.ask_learner, courseQuiz: quiz };
+    }
+  }
+  return null;
+}
+
 /** POST one picture of the tab to the API; it is kept until the learner deletes it (F21). */
 export async function uploadScreenshot(
   fetchImpl: typeof fetch,
