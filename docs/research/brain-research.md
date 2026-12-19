@@ -1,6 +1,7 @@
 # Virtual Brain: research for the rebuild
 
-Date: 17 November 2026. Status: research, nothing built yet.
+Date: 17 November 2026. Status: research, nothing built yet. **Added 19 December 2026: §11 (what the screen
+adds: slides, code and in-course quizzes).**
 
 **Goal.** Turn the Brain from a gimmick into a learner model that is actually useful and grounded in learning
 science. Target user: an adult learning from online classes (Zoom) or course platforms (Udemy and similar),
@@ -212,8 +213,94 @@ prerequisites; and self-checked questions tied to timestamps. Nobody above model
 - ~~Which platform is the AWS course on?~~ DataCamp. Target all platforms; Udemy, then Coursera, as priorities.
 - Legal check on recording course audio for personal study, before any public release.
 - Do we keep a maths path, or move fully to the online-course audience?
+- Course quizzes and screen content (§11): how much a platform answer should count; how well quiz screens are
+  detected; whether keeping full video is ever worth breaking "never audio".
 - How do we evaluate it? Proposed: compare next-day and one-week recall on reviewed vs unreviewed topics in my own
   course, then a small pilot.
+
+## 11. What the screen adds: slides, code and in-course quizzes
+
+**Asked for on 19 December 2026:** while capturing, also take in what is on screen; notice when the course shows a
+quiz, and record both its questions and how I answered, so the Brain knows the whole course; keep what is captured
+until I delete it.
+
+### 11.1 Slides and code alongside the transcript
+
+- **Transcript first, slides as a supplement.** Yu et al. (2025, preprint) built questions from real classroom
+  lectures and compared sources. Transcripts alone beat slide keyframes alone in every setting, and **combining
+  both gave the best questions** (e.g. 38.36 → 41.09 on their answer-support score, GPT-4o-mini, one course). The
+  gain is real but modest. This agrees with §5 ("transcripts beat video frames") and adds that frames help *with*
+  the transcript.
+- **How they used frames:** detect slide changes, keep one keyframe per slide, have a model describe each in text,
+  then pick only the frames near the moment the question is about. **Giving the model everything (all transcript or
+  all frames) gave the worst questions.**
+- **Detecting a slide change** by comparing each frame with the last kept one (frame differencing) is an old, cheap
+  method in lecture-video indexing (e.g. TalkMiner, 2010). A moving presenter causes false changes, so the
+  threshold must be tuned on real lectures.
+- **Rule for us:** keyframes when the screen changes, not continuous video, as *extra* context; questions still
+  cite the transcript where they can. Questions that rest on a frame are marked image-based (F21).
+
+### 11.2 In-course quizzes as Brain evidence
+
+DataCamp lessons alternate short videos with exercises (multiple choice and coding), often with no audio. Audio
+capture misses them completely. A quiz gives two different things:
+
+1. **Content:** the question shows what the course thinks matters. Useful to the Planner and Tutor, no evidence
+   about me.
+2. **Evidence:** my answer. This is what would update the Brain, and needs care:
+   - **Not every right answer means the same.** Knowledge-tracing research finds that answers after hints, after
+     several tries or after a rapid guess are weaker, mixed evidence; the effect was clearest for wrong answers
+     (CE-KT, 2026, on ASSISTments data). The authors warn their scores are not a measure of mastery.
+   - **DataCamp exercises offer "Take Hint" and "Show Answer"** (each costs XP) and let you retry (from DataCamp's
+     help pages; the page has since moved, so **not re-verified**).
+   - **No confidence rating** is given on the platform, so these answers can't feed calibration (§3.2).
+   - **Proposed rule:** count only a **first attempt without hint or shown answer**, as "platform" evidence, never
+     for calibration. When unsure what happened, keep the question as content only. The research gives no weight
+     for such evidence relative to our own questions, so the weight is a setting to fit from my data (M7).
+   - **Who says it was a first try:** reading that from the screen is unreliable; asking me in the side panel
+     ("First try, no hint? Yes / No") is one click and certain.
+
+### 11.3 Knowing it is a quiz
+
+- A vision model can label a frame "video", "quiz", "coding exercise" or "other". **No published accuracy exists
+  for course screens like DataCamp's:** measure it on my own course (hand-label about 50 frames) before trusting it.
+- A cheap first filter: the audio goes quiet and the screen changes. Only then ask the model.
+
+### 11.4 Keeping what is captured
+
+- **DataCamp's terms (§4.1):** no right "to download or store any Proprietary Materials in any medium" except the
+  course's own downloads and the browser's cache; no scraping or mining data from the service. Keeping recordings
+  of lessons or quizzes is storing their materials. Our current route (audio → transcript, audio deleted, §7.2)
+  already sits close to this line; **keeping the full video is a full copy of the course**, a clear step further.
+- **Options:**
+  - **A. Keyframes kept until I delete them.** Matches F21 ("kept until the learner deletes them"). Small.
+  - **B. Full video kept until I delete it.** Breaks the rule "store transcripts only, never audio" (video carries
+    the audio). Roughly 0.2-1 GB per hour of video (estimate, depends on quality), on a laptop already short of
+    memory and disk.
+  - **C. Frames used, then deleted** (like audio today). Safest; loses the option to look back.
+- **Zoom:** video shows other people's faces, which POPIA treats as personal information, more sensitive than a
+  transcript. Personal study use only, as in §7.2; the legal check comes before anyone else uses it.
+- **The capture notice must change** (F1): it now promises "never the web page itself".
+
+### 11.5 Cost and load
+
+- **Vision model:** an image costs ⌈width/28⌉ × ⌈height/28⌉ tokens, capped per model; a 1920×1080 frame is 1,560
+  tokens on the standard tier, about **$0.0016 with Haiku 4.5** ($1 per million input tokens). Twenty keyframes per
+  lecture is about $0.03. Cheap.
+- **On the laptop:** sampling one frame a second into a canvas and comparing it is light; recording full video is
+  heavier (encoding, disk). Measure both on my machine.
+- **Open:** whether our development model route (the claude CLI) can take images; the Anthropic API can.
+
+### 11.6 What this means for the spec (proposal, to agree before building)
+
+1. **Extend F21:** while capturing, keep a keyframe whenever the screen changes; use keyframes near a segment as
+   extra context for its questions; transcript first.
+2. **New F25, course quizzes:** spot quiz screens; save each question as course content; after I confirm "first
+   try, no hint", record my answer as platform evidence (never calibration).
+3. **Keeping:** option A (keyframes until I delete them) fits the research and the rules; option B (full video)
+   needs an explicit change to the "never audio" rule and is not recommended now.
+4. **Measure in M7:** quiz-screen detection accuracy, keyframes per lecture, and question quality with and without
+   keyframes on my own lectures (the Yu et al. comparison, repeated).
 
 ---
 
@@ -241,3 +328,8 @@ prerequisites; and self-checked questions tied to timestamps. Nobody above model
 - DataCamp terms on automated access: https://www.datacamp.com/terms-of-use-recruit-jobs ; subtitles: https://support.datacamp.com/hc/en-us/articles/360007678574-Are-DataCamp-s-video-subtitles-available-in-multiple-languages
 - South Africa recording laws (RICA, POPIA): https://www.recordinglaw.com/south-africa/recording-laws/
 - NotebookLM and Coursera Coach: https://notebooklm-guide.com/notebooklm-quiz-flashcard-upgrade-2026-enhanced/ ; https://agent-finder.co/reviews/coursera-coach
+- Yu et al. (2025), *Context Selection and Rewriting for Video-based Educational Question Generation* (preprint): https://arxiv.org/abs/2504.19406
+- *Correctness Is Not Homogeneous Evidence: a correctness-conditioned evidence-aware knowledge tracing model* (CE-KT, 2026, preprint): https://arxiv.org/abs/2608.22267
+- TalkMiner, lecture webcast search by slide detection (2010): https://web.cs.ucdavis.edu/~hpirsiav/papers/talkminer_acm_mm10.pdf
+- DataCamp Terms of Use, §4.1: https://www.datacamp.com/terms-of-use ; hints and XP (help page, moved): https://support.datacamp.com/hc/en-us/articles/360042332634-DataCamp-s-XP-and-Progress-An-Overview
+- Claude vision, image token cost and limits: https://platform.claude.com/docs/en/build-with-claude/vision
