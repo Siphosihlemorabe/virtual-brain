@@ -14,6 +14,15 @@ def test_f1_the_notice_says_what_is_captured_and_where_it_goes(client: TestClien
         assert point in text  # what is captured, what is kept, what is deleted, and what it's for
 
 
+def test_f1_the_notice_says_screenshots_are_kept_but_never_the_video(client: TestClient) -> None:
+    # F21 (19 Dec): the tab's picture is captured too, so the notice changed and has a new version.
+    body = client.get("/v1/consent").json()
+    text = body["notice"].lower()
+    for point in ("screenshot", "until you delete", "never record or keep the video"):
+        assert point in text
+    assert body["notice_version"] != "capture-2026-11"  # the old acceptance no longer counts
+
+
 def test_f1_accepting_stores_the_version_and_time(client: TestClient) -> None:
     response = client.post("/v1/consent", json={"notice_version": NOTICE_VERSION})
     assert response.status_code == 201

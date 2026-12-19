@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     transcriber: Literal["fake", "faster_whisper"] = "fake"
     whisper_model: str = "small"
     capture_dir: str | None = None
+    # Screenshots (F21) are kept until the learner deletes them, so never in a temp folder.
+    # Default: repo/data/screenshots (git-ignored).
+    screenshot_dir: str | None = None
 
     # Who is asking. "dev": every request is one fixed local learner (development only; refused when
     # environment is prod). "cognito": real login (stage 3).

@@ -15,3 +15,5 @@ data/brains/
 legacy/data/
 # Self-test recordings and transcripts contain course content: never commit
 data/validation/
+# Screenshots of captured tabs (F21) are course content and personal: never commit
+data/screenshots/

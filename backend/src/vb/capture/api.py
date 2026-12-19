@@ -1,17 +1,20 @@
-"""HTTP routes for capture (F1-F3): upload a stretch of tab audio, then follow its transcription."""
+"""HTTP routes for capture (F1-F3, F21): upload a stretch of tab audio, then follow its transcription; keep, list,
+show and delete screenshots of the tab."""
 
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from vb.accounts.auth import current_learner
 from vb.accounts.consent import has_accepted
 from vb.accounts.schemas import Learner
-from vb.capture.schemas import Capture
+from vb.capture import repository as screenshots
+from vb.capture.images import ImageNotFound, image_store
+from vb.capture.schemas import Capture, Screenshot
 from vb.core.config import get_settings
 from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
@@ -21,7 +24,20 @@ from vb.courses import repository as courses
 router = APIRouter(tags=["capture"])
 
 MAX_CAPTURE_BYTES = 25 * 1024 * 1024  # 25 MB: about an hour of speech at the extension's bit rate
+MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024  # 2 MB: far more than one compressed picture of a tab needs
 CHUNK = 1024 * 1024
+
+
+def is_image(data: bytes, content_type: str) -> bool:
+    """The bytes really are the declared kind of picture: the declared type alone could lie (F21: never video)."""
+    if content_type == "image/png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if content_type == "image/jpeg":
+        return data.startswith(b"\xff\xd8\xff")
+    if content_type == "image/webp":
+        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    return False
+
 
 LearnerDep = Annotated[Learner, Depends(current_learner)]
 
@@ -83,6 +99,74 @@ def get_capture(capture_id: uuid.UUID, session: SessionDep, learner: LearnerDep)
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Capture not found.")
     _own_lecture(session, uuid.UUID(job.payload["lecture_id"]), learner, not_found="Capture not found.")
     return _capture(job)
+
+
+@router.post("/lectures/{lecture_id}/screenshots", status_code=status.HTTP_201_CREATED)
+def upload_screenshot(
+    lecture_id: uuid.UUID,
+    at_s: Annotated[float, Form(ge=0, description="When it was taken, in seconds from the start of the capture")],
+    image: Annotated[UploadFile, File(description="A picture of the tab: PNG, JPEG or WebP")],
+    session: SessionDep,
+    learner: LearnerDep,
+    trigger: Annotated[Literal["auto", "manual"], Form()] = "auto",
+) -> Screenshot:
+    """201: kept until you delete it (F21). Only images: the video itself is never kept."""
+    _own_lecture(session, lecture_id, learner)
+    if not has_accepted(session, learner.id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Accept the capture notice first (GET /v1/consent).")
+    data = image.file.read(MAX_SCREENSHOT_BYTES + 1)
+    if len(data) > MAX_SCREENSHOT_BYTES:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "This screenshot is too large.")
+    content_type = image.content_type or ""
+    if not is_image(data, content_type):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Only PNG, JPEG or WebP pictures are kept.")
+
+    store = image_store()
+    key = store.put(data, content_type)
+    try:
+        shot = screenshots.add_screenshot(session, lecture_id, at_s, trigger, content_type, key)
+        session.commit()  # saved here, so a failed save can still remove the image (same lesson as audio)
+    except Exception:
+        store.delete(key)  # no saved row means nothing would ever show or delete this image
+        raise
+    return shot
+
+
+@router.get("/lectures/{lecture_id}/screenshots")
+def list_screenshots(lecture_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> list[Screenshot]:
+    """The lecture's screenshots, in time order."""
+    _own_lecture(session, lecture_id, learner)
+    return screenshots.screenshots_for(session, lecture_id)
+
+
+@router.get(
+    "/screenshots/{screenshot_id}/image",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}, "image/jpeg": {}, "image/webp": {}}}},
+)
+def get_screenshot_image(screenshot_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> Response:
+    shot, key = _own_screenshot(session, screenshot_id, learner)
+    try:
+        return Response(image_store().get(key), media_type=shot.content_type)
+    except ImageNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Screenshot not found.") from None
+
+
+@router.delete("/screenshots/{screenshot_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_screenshot(screenshot_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> None:
+    """Deletes the screenshot and its image."""
+    _, key = _own_screenshot(session, screenshot_id, learner)
+    screenshots.delete_screenshot(session, screenshot_id)
+    session.commit()  # the row goes first: a failed save leaves the image shown, never a row without its image
+    image_store().delete(key)
+
+
+def _own_screenshot(session: Session, screenshot_id: uuid.UUID, learner: Learner) -> tuple[Screenshot, str]:
+    found = screenshots.get_screenshot(session, screenshot_id)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Screenshot not found.")
+    _own_lecture(session, found[0].lecture_id, learner, not_found="Screenshot not found.")
+    return found
 
 
 def _capture(job: Job) -> Capture:

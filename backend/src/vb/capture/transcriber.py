@@ -52,7 +52,7 @@ class FasterWhisperTranscriber:
 
     def transcribe(self, audio: Path) -> list[Cue]:
         try:
-            from faster_whisper import WhisperModel  # type: ignore[import-not-found]
+            from faster_whisper import WhisperModel  # type: ignore[import-not-found,import-untyped,unused-ignore]  # installed or not
         except ImportError as e:
             raise TranscriptionError("faster-whisper is not installed (run: uv sync --extra capture)") from e
         if self._model is None:

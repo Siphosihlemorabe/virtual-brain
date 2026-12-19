@@ -3,6 +3,7 @@
 from alembic import context
 
 import vb.accounts.models  # noqa: F401  (registers the tables on Base.metadata)
+import vb.capture.models  # noqa: F401
 import vb.core.jobs.models  # noqa: F401
 import vb.courses.models  # noqa: F401
 import vb.learning.models  # noqa: F401

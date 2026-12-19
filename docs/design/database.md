@@ -183,6 +183,21 @@ reading the Brain is fast; the attempts log stays the source of truth.
 | `count` | Integer | Acts from 2 |
 | `evidence` | JSON | Attempt IDs |
 
+### 3.6 capture
+
+Audio is never a table: it waits on disk only until it is transcribed (F3).
+
+**`screenshot`**: a picture of the captured tab, kept until the learner deletes it (F21, added in M8a). The image
+itself is in the image store (a local folder now, private S3 when deployed), under `image_key`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `lecture_id` | Uuid → lecture | |
+| `at_s` | Float | Seconds from the start of the lecture's capture; places it in a segment |
+| `trigger` | String | `auto` (the screen changed) or `manual` ("Add screenshot") |
+| `content_type` | String | `image/png`, `image/jpeg` or `image/webp` |
+| `image_key` | String | Where the image store keeps it; made by the store, never handed out by the API |
+
 ### 3.5 core and llm
 
 **`job`**: background work: transcription and agent runs (F15).
@@ -236,11 +251,12 @@ runner's update can change the row, so no database-specific locking is needed (r
 | `job` | (`status`, `created_at`) | Picking up work |
 | `job` | (`subject`) | A segment's progress and retry (M2c-2) |
 | `job_log` | (`job_id`, `created_at`) | Showing progress, in `seq` order |
+| `screenshot` | (`lecture_id`, `at_s`) | A lecture's screenshots in time order, and those within a segment (M8a) |
 
 ## 5. Delete my data (F16)
 
 In application code, in this order (P10): `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
-`concept_state` → `item` → `prerequisite` → `concept` → `segment` → `lecture` → `course` → `consent` → `learner`.
+`concept_state` → `item` → `prerequisite` → `concept` → `screenshot` (and its image) → `segment` → `lecture` → `course` → `consent` → `learner`.
 Items are per learner's segments, so they go too. Jobs and LLM call records keep no learning content; their
 `payload` is cleared. One transaction per table in batches (P9).
 

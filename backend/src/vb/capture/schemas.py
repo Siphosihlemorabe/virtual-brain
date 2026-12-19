@@ -1,10 +1,28 @@
 """What the capture module hands out."""
 
 import uuid
+from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from vb.core.jobs.schemas import JobStatus
+
+
+class Screenshot(BaseModel):
+    """One picture of the captured tab (F21), kept until the learner deletes it.
+
+    The image itself is at /v1/screenshots/{id}/image.
+    """
+
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+    id: uuid.UUID
+    created_at: datetime
+    lecture_id: uuid.UUID
+    at_s: float  # seconds from the start of the lecture's capture
+    trigger: Literal["auto", "manual"]  # the screen changed, or the learner pressed "Add screenshot"
+    content_type: str
 
 
 class Capture(BaseModel):

@@ -527,6 +527,19 @@ function and running it. (Remove them afterwards.)
   `return true` is needed only when the answer comes later, and why the test's fake can't prove that Chrome closes
   the channel (only the real browser can).
 
+## M8a: screenshot storage
+
+### Exercise 53 ★★: A second store for the same contract
+- **Practise:** ports and adapters, contract tests, file safety (§3.4, §3.7)
+- **Look at:** `backend/src/vb/capture/images.py` (`ImageStore`, `FolderImageStore`, `KEY`),
+  `backend/tests/contract/test_image_store_contract.py`
+- **Do:** write `MemoryImageStore`, an image store that keeps images in a Python dict (handy for fast tests).
+  Add it to the contract suite's `params` first and watch its tests fail, then write it until they pass. Don't copy
+  `FolderImageStore`: think about what "a key outside the store" means when there are no folders.
+- **Done when:** both stores pass every contract test; and you can say why the store makes the keys rather than
+  the caller, and what `test_a_key_can_never_reach_outside_the_store` would catch if `KEY` were removed from the
+  folder store.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

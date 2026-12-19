@@ -9,17 +9,19 @@ from sqlalchemy.orm import Session
 
 from vb.accounts import repository
 
-NOTICE_VERSION = "capture-2026-11"
+NOTICE_VERSION = "capture-2026-12"  # 19 Dec: screenshots added (F21); was "capture-2026-11"
 
 NOTICE = """\
 What Virtual Brain captures, and what happens to it:
 
-- Only the audio of the browser tab you choose, and only between Start and Stop. Nothing else on your computer,
-  and never the web page itself.
+- Only the browser tab you choose, and only between Start and Stop: its sound, and its picture. Nothing else on
+  your computer, and never the web page's content.
 - The audio is sent to your Virtual Brain server, turned into a text transcript, and then deleted. The audio is
   never kept, even when transcription fails.
-- The transcript is kept, to make your questions and your Brain. It may contain other people's words, such as
-  your instructor's.
+- A screenshot of the tab is taken whenever the screen changes (a new slide, code or a quiz), or when you press
+  "Add screenshot". Screenshots are kept until you delete them. We never record or keep the video itself.
+- The transcript and screenshots are kept, to make your questions and your Brain. They may contain other people's
+  words or faces, such as your instructor's.
 - This is for your personal study only. Check that the course's terms allow you to record it for yourself.
 """
 

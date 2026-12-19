@@ -409,6 +409,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/lectures/{lecture_id}/screenshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Screenshots
+         * @description The lecture's screenshots, in time order.
+         */
+        get: operations["list_screenshots_v1_lectures__lecture_id__screenshots_get"];
+        put?: never;
+        /**
+         * Upload Screenshot
+         * @description 201: kept until you delete it (F21). Only images: the video itself is never kept.
+         */
+        post: operations["upload_screenshot_v1_lectures__lecture_id__screenshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screenshots/{screenshot_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Screenshot Image */
+        get: operations["get_screenshot_image_v1_screenshots__screenshot_id__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screenshots/{screenshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Screenshot
+         * @description Deletes the screenshot and its image.
+         */
+        delete: operations["delete_screenshot_v1_screenshots__screenshot_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -471,6 +532,25 @@ export interface components {
              * @description Tab audio from the extension (audio/webm)
              */
             audio: string;
+        };
+        /** Body_upload_screenshot_v1_lectures__lecture_id__screenshots_post */
+        Body_upload_screenshot_v1_lectures__lecture_id__screenshots_post: {
+            /**
+             * At S
+             * @description When it was taken, in seconds from the start of the capture
+             */
+            at_s: number;
+            /**
+             * Image
+             * @description A picture of the tab: PNG, JPEG or WebP
+             */
+            image: string;
+            /**
+             * Trigger
+             * @default auto
+             * @enum {string}
+             */
+            trigger: "auto" | "manual";
         };
         /**
          * BrainNode
@@ -836,6 +916,38 @@ export interface components {
         ReportIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * Screenshot
+         * @description One picture of the captured tab (F21), kept until the learner deletes it.
+         *
+         *     The image itself is at /v1/screenshots/{id}/image.
+         */
+        Screenshot: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** At S */
+            at_s: number;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "auto" | "manual";
+            /** Content Type */
+            content_type: string;
         };
         /** Segment */
         Segment: {
@@ -1615,6 +1727,134 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Capture"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_screenshots_v1_lectures__lecture_id__screenshots_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Screenshot"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_screenshot_v1_lectures__lecture_id__screenshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_screenshot_v1_lectures__lecture_id__screenshots_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Screenshot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_screenshot_image_v1_screenshots__screenshot_id__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screenshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                    "image/jpeg": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_screenshot_v1_screenshots__screenshot_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screenshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
