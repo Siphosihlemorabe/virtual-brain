@@ -593,6 +593,19 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your API and panel tests pass, and you can explain what your code does if the third of five image
   files can't be deleted.
 
+## M9a: reading screenshots
+
+### Exercise 58 ★★: Only what's really there
+- **Practise:** checking model output in code, agent tests with a fake model (§3.6, §3.7)
+- **Look at:** `backend/src/vb/agents/screen_reader.py` (`_checked_options`, `_concepts`),
+  `tests/agents/test_f25_course_quizzes.py`
+- **Do:** the screen reader sometimes returns the same option twice ("Amazon S3" and "Amazon S3 ") or an empty one.
+  Write tests first: duplicates (ignoring case and spaces) are kept once, empty options are dropped, and a quiz
+  left with fewer than 2 options is not kept. Put the cleaning in a pure function in `agents/checks.py`, like the
+  other checks, with its own unit tests.
+- **Done when:** your unit and agent tests pass, and you can say why the cleaning is code and not an extra rule in
+  the prompt.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

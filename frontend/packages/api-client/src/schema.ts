@@ -450,6 +450,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/screenshots/{screenshot_id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Screenshot Reading
+         * @description What the screen reader saw (F25), and whether to ask the learner how they did on its course quiz.
+         */
+        get: operations["get_screenshot_reading_v1_screenshots__screenshot_id__reading_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/screenshots/{screenshot_id}": {
         parameters: {
             query?: never;
@@ -720,6 +740,18 @@ export interface components {
             /** Exam Code */
             exam_code?: string | null;
         };
+        /** CourseQuizOut */
+        CourseQuizOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+            /** Options */
+            options: string[];
+        };
         /**
          * DisputeRate
          * @description How often one prompt version's questions are reported, and how reports ended (F20 quality tracking).
@@ -954,6 +986,17 @@ export interface components {
             trigger: "auto" | "manual";
             /** Content Type */
             content_type: string;
+        };
+        /**
+         * ScreenshotReading
+         * @description What a screenshot showed (F25), and whether the learner should be asked how they did on its quiz.
+         */
+        ScreenshotReading: {
+            /** Kind */
+            kind: ("video" | "quiz" | "coding_exercise" | "other") | null;
+            course_quiz: components["schemas"]["CourseQuizOut"] | null;
+            /** Ask Learner */
+            ask_learner: boolean;
         };
         /** Segment */
         Segment: {
@@ -1836,6 +1879,37 @@ export interface operations {
                     "image/png": unknown;
                     "image/jpeg": unknown;
                     "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_screenshot_reading_v1_screenshots__screenshot_id__reading_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screenshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenshotReading"];
                 };
             };
             /** @description Validation Error */

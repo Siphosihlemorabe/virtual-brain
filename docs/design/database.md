@@ -198,6 +198,17 @@ itself is in the image store (a local folder now, private S3 when deployed), und
 | `trigger` | String | `auto` (the screen changed) or `manual` ("Add screenshot") |
 | `content_type` | String | `image/png`, `image/jpeg` or `image/webp` |
 | `image_key` | String | Where the image store keeps it; made by the store, never handed out by the API |
+| `kind` | String, nullable | What the screen reader saw: `video`, `quiz`, `coding_exercise`, `other`; null until read (F25, migration 0033) |
+
+**`course_quiz`**: a course's own quiz question, written out from a screenshot and checked against it (F25, migration 0034). Kept as course content if its screenshot is deleted (like a transcript outlives its audio).
+
+| Column | Type | Notes |
+|---|---|---|
+| `screenshot_id` | Uuid | The screenshot it came from; no foreign key (see above) |
+| `lecture_id` | Uuid → lecture | |
+| `question` | Text | Copied from the screenshot; the Reviewer confirmed it is there |
+| `options` | JSON | Only the options the Reviewer found on the screenshot |
+| `concept_ids` | JSON | The course concepts it tests (as text); empty: course content only |
 
 ### 3.5 core and llm
 

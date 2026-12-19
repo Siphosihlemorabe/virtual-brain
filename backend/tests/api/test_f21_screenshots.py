@@ -14,6 +14,7 @@ from vb.accounts.consent import NOTICE_VERSION
 from vb.accounts.repository import create_learner
 from vb.capture import repository as screenshots
 from vb.capture.images import FolderImageStore
+from vb.core.jobs import repository as jobs
 from vb.courses import repository as courses
 
 # The smallest real images of each kind we accept: only the first bytes ("magic numbers") are checked.
@@ -153,3 +154,18 @@ def test_f21_another_learners_screenshots_are_not_found(
     assert client.get(f"/v1/screenshots/{theirs.id}/image").status_code == 404
     assert client.delete(f"/v1/screenshots/{theirs.id}").status_code == 404
     assert client.get(f"/v1/screenshots/{uuid.uuid4()}/image").status_code == 404
+
+
+def test_f25_each_kept_screenshot_is_queued_to_be_read(client: TestClient, session: Session) -> None:
+    consent(client)
+    shot = upload(client, new_lecture(client)).json()
+    job = jobs.job_for_subject(session, f"screenshot:{shot['id']}")
+    assert job is not None and (job.kind, job.payload) == ("read_screenshot", {"screenshot_id": shot["id"]})
+
+
+def test_f25_what_a_screenshot_showed_can_be_read_back(client: TestClient) -> None:
+    consent(client)
+    shot = upload(client, new_lecture(client)).json()
+    body = client.get(f"/v1/screenshots/{shot['id']}/reading").json()
+    # Not read yet; and course-quiz answers stay off until detection is measured (F25), so nothing is asked.
+    assert body == {"kind": None, "course_quiz": None, "ask_learner": False}

@@ -25,6 +25,31 @@ class Screenshot(BaseModel):
     content_type: str
 
 
+class CourseQuiz(BaseModel):
+    """A course's own quiz question, from a screenshot (F25)."""
+
+    id: uuid.UUID
+    screenshot_id: uuid.UUID
+    lecture_id: uuid.UUID
+    question: str
+    options: list[str]
+    concept_ids: list[uuid.UUID]  # empty: course content only, it tests no concept the course has
+
+
+class CourseQuizOut(BaseModel):
+    id: uuid.UUID
+    question: str
+    options: list[str]
+
+
+class ScreenshotReading(BaseModel):
+    """What a screenshot showed (F25), and whether the learner should be asked how they did on its quiz."""
+
+    kind: Literal["video", "quiz", "coding_exercise", "other"] | None  # None until it has been read
+    course_quiz: CourseQuizOut | None
+    ask_learner: bool  # off until quiz detection is measured (setting VB_COURSE_QUIZ_ATTEMPTS)
+
+
 class Capture(BaseModel):
     """One uploaded stretch of tab audio and its transcription (F3). Its id is the transcription job's id."""
 

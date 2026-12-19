@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # Screenshots (F21) are kept until the learner deletes them, so never in a temp folder.
     # Default: repo/data/screenshots (git-ignored).
     screenshot_dir: str | None = None
+    # Course quizzes (F25): asking the learner how they did, and counting it in the Brain, stays OFF until quiz
+    # detection has been measured on at least 50 hand-labelled screenshots (GET /v1/quality/screen-labels).
+    course_quiz_attempts: bool = False
+    course_quiz_weight: float = 1.0  # how much one platform answer counts, 0-1 (1: like one of our own)
 
     # Who is asking. "dev": every request is one fixed local learner (development only; refused when
     # environment is prod). "cognito": real login (stage 3).

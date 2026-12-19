@@ -2,8 +2,9 @@
 until transcribed (F3)."""
 
 import uuid
+from typing import Any
 
-from sqlalchemy import Float, ForeignKey, Index, String
+from sqlalchemy import JSON, Float, ForeignKey, Index, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vb.core.db import Entity
@@ -20,3 +21,21 @@ class ScreenshotRecord(Entity):
     trigger: Mapped[str] = mapped_column(String(10))  # auto (the screen changed) | manual ("Add screenshot")
     content_type: Mapped[str] = mapped_column(String(50))  # image/png | image/jpeg | image/webp
     image_key: Mapped[str] = mapped_column(String(200))  # where the ImageStore keeps it
+    # F25 (0033): what the screen reader saw: video | quiz | coding_exercise | other; null until it is read.
+    kind: Mapped[str | None] = mapped_column(String(20))
+
+
+class CourseQuizRecord(Entity):
+    """A course's own quiz question, written out from a screenshot and checked against it (F25).
+
+    Kept as course content even if its screenshot is deleted later (like a transcript outlives its audio), so the
+    screenshot id has no foreign key.
+    """
+
+    __tablename__ = "course_quiz"
+
+    screenshot_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    lecture_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("lecture.id"))
+    question: Mapped[str] = mapped_column(Text)
+    options: Mapped[list[str]] = mapped_column(JSON)  # only those the Reviewer found on the screenshot
+    concept_ids: Mapped[list[Any]] = mapped_column(JSON)  # concepts it tests (as text); empty: content only

@@ -14,7 +14,7 @@ from vb.accounts.consent import has_accepted
 from vb.accounts.schemas import Learner
 from vb.capture import repository as screenshots
 from vb.capture.images import ImageNotFound, image_store
-from vb.capture.schemas import Capture, Screenshot
+from vb.capture.schemas import Capture, CourseQuizOut, Screenshot, ScreenshotReading
 from vb.core.config import get_settings
 from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
@@ -125,6 +125,7 @@ def upload_screenshot(
     key = store.put(data, content_type)
     try:
         shot = screenshots.add_screenshot(session, lecture_id, at_s, trigger, content_type, key)
+        jobs.enqueue(session, "read_screenshot", {"screenshot_id": str(shot.id)}, subject=f"screenshot:{shot.id}")
         session.commit()  # saved here, so a failed save can still remove the image (same lesson as audio)
     except Exception:
         store.delete(key)  # no saved row means nothing would ever show or delete this image
@@ -150,6 +151,19 @@ def get_screenshot_image(screenshot_id: uuid.UUID, session: SessionDep, learner:
         return Response(image_store().get(key), media_type=shot.content_type)
     except ImageNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Screenshot not found.") from None
+
+
+@router.get("/screenshots/{screenshot_id}/reading")
+def get_screenshot_reading(screenshot_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> ScreenshotReading:
+    """What the screen reader saw (F25), and whether to ask the learner how they did on its course quiz."""
+    _own_screenshot(session, screenshot_id, learner)
+    kind, quiz = screenshots.reading_for(session, screenshot_id)
+    ask = get_settings().course_quiz_attempts and quiz is not None and bool(quiz.concept_ids)
+    return ScreenshotReading(
+        kind=kind,
+        course_quiz=CourseQuizOut(id=quiz.id, question=quiz.question, options=quiz.options) if quiz else None,
+        ask_learner=ask,
+    )
 
 
 @router.delete("/screenshots/{screenshot_id}", status_code=status.HTTP_204_NO_CONTENT)

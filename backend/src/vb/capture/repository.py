@@ -8,8 +8,8 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from vb.capture.models import ScreenshotRecord
-from vb.capture.schemas import Screenshot
+from vb.capture.models import CourseQuizRecord, ScreenshotRecord
+from vb.capture.schemas import CourseQuiz, Screenshot
 
 
 def add_screenshot(
@@ -45,6 +45,56 @@ def get_screenshot(session: Session, screenshot_id: uuid.UUID) -> tuple[Screensh
     """The screenshot and its image key (the key stays inside the backend: it is never handed out)."""
     record = session.get(ScreenshotRecord, screenshot_id)
     return (Screenshot.model_validate(record), record.image_key) if record else None
+
+
+def set_kind(session: Session, screenshot_id: uuid.UUID, kind: str) -> None:
+    record = session.get(ScreenshotRecord, screenshot_id)
+    if record is not None:
+        record.kind = kind
+        session.flush()
+
+
+def add_course_quiz(
+    session: Session,
+    screenshot_id: uuid.UUID,
+    lecture_id: uuid.UUID,
+    question: str,
+    options: list[str],
+    concept_ids: list[uuid.UUID],
+) -> CourseQuiz:
+    record = CourseQuizRecord(
+        screenshot_id=screenshot_id,
+        lecture_id=lecture_id,
+        question=question,
+        options=options,
+        concept_ids=[str(c) for c in concept_ids],  # JSON has no UUID type
+    )
+    session.add(record)
+    session.flush()
+    return _course_quiz(record)
+
+
+def reading_for(session: Session, screenshot_id: uuid.UUID) -> tuple[str | None, CourseQuiz | None]:
+    """What the screen reader saw (None until read) and the course quiz written out from it, if any."""
+    record = session.get(ScreenshotRecord, screenshot_id)
+    quiz = session.scalars(select(CourseQuizRecord).where(CourseQuizRecord.screenshot_id == screenshot_id)).first()
+    return (record.kind if record else None), (_course_quiz(quiz) if quiz else None)
+
+
+def get_course_quiz(session: Session, course_quiz_id: uuid.UUID) -> CourseQuiz | None:
+    record = session.get(CourseQuizRecord, course_quiz_id)
+    return _course_quiz(record) if record else None
+
+
+def _course_quiz(record: CourseQuizRecord) -> CourseQuiz:
+    return CourseQuiz(
+        id=record.id,
+        screenshot_id=record.screenshot_id,
+        lecture_id=record.lecture_id,
+        question=record.question,
+        options=record.options,
+        concept_ids=[uuid.UUID(c) for c in record.concept_ids],
+    )
 
 
 def delete_screenshot(session: Session, screenshot_id: uuid.UUID) -> None:

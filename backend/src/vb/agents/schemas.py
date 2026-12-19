@@ -132,3 +132,36 @@ class LectureConcept(BaseModel):
     task_statement: str | None  # e.g. "2.1"; None = outside the exam outline, or a course in dynamic mode
     live_questions: int
     requires: list[str]  # names of the concepts it needs first (proposed or verified links)
+
+
+# ---------------------------------------------------------------- F25: reading a screenshot
+
+
+class ScreenReading(BaseModel):
+    """prompts/screen_reader: what a screenshot shows, and a quiz's question and options if it is one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["video", "quiz", "coding_exercise", "other"] = Field(
+        description="video: a lecture slide, diagram or speaker. quiz: a multiple-choice or short question for the "
+        "learner to answer. coding_exercise: a code editor task. other: anything else."
+    )
+    question: str | None = Field(description="Only for a quiz: its question, copied exactly. Otherwise null.")
+    options: list[str] = Field(description="Only for a quiz: each answer option, copied exactly. Otherwise empty.")
+
+
+class QuizCheckReply(BaseModel):
+    """prompts/reviewer_quiz_check: is each written-out part really on the screenshot?"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question_visible: bool = Field(description="True only if this exact question is shown on the screenshot.")
+    options_visible: list[bool] = Field(description="One per option, in order: True only if it is shown.")
+
+
+class QuizConceptsReply(BaseModel):
+    """prompts/quiz_concepts: which of the course's concepts a course quiz question tests."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    concepts: list[str] = Field(description="Exact names from the list of course concepts; empty if none fit.")
