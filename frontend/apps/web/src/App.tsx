@@ -5,13 +5,14 @@ import { useState } from "react";
 import { ConceptsPanel } from "./agents/ConceptsPanel";
 import { ProgressPanel } from "./agents/ProgressPanel";
 import { BrainPanel } from "./brain/BrainPanel";
+import { ScreenshotsPanel } from "./capture/ScreenshotsPanel";
 import { CoursesPanel } from "./courses/CoursesPanel";
 import { ImportForm } from "./courses/ImportForm";
 import { LecturesPanel } from "./courses/LecturesPanel";
 import { QuizPanel } from "./quiz/QuizPanel";
 
 // The page: who you are, your courses, and (for the chosen course) importing and reading lectures; for the
-// chosen lecture, how its questions are coming along, the quiz, and the concepts it taught.
+// chosen lecture, how its questions are coming along, the quiz, the concepts it taught, and its screenshots.
 export function App({ api }: { api: ApiClient }) {
   const [courseId, setCourseId] = useState<string | null>(null);
   const [lectureId, setLectureId] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export function App({ api }: { api: ApiClient }) {
               <ProgressPanel api={api} lectureId={lectureId} />
               <QuizPanel key={lectureId} api={api} lectureId={lectureId} />
               <ConceptsPanel api={api} lectureId={lectureId} />
+              <ScreenshotsPanel api={api} lectureId={lectureId} />
             </>
           )}
         </>

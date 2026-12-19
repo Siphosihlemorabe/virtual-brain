@@ -83,6 +83,13 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Reporting it works.** "This is wrong" on an image question gets a verdict that talks about the slide, not
       "the quote was not found".
 
+## M8d: screenshots in the web app (F21)
+
+- [ ] **They're listed.** Choose a captured lecture in the web app: "Screenshots" shows each one with its time
+      ("added by you" for Add screenshot).
+- [ ] **Delete asks first, then deletes.** Delete → "Yes, delete it": the screenshot disappears, and its `.webp`
+      file is gone from `data/screenshots/`. Cancel leaves it.
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the

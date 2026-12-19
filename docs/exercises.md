@@ -581,6 +581,18 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your test passes, and you can list every place a question's evidence is used after it is stored
   (feedback, rewatch, dispute, dispute rate) and say which ones your test covers.
 
+## M8d: screenshots in the web app
+
+### Exercise 57 ★★: Delete a whole lecture's screenshots
+- **Practise:** a new endpoint with its tests, a React mutation, confirming in the page (§3.2, §3.9)
+- **Look at:** `backend/src/vb/capture/api.py` (`delete_screenshot`), `apps/web/src/capture/ScreenshotsPanel.tsx`
+- **Do:** add `DELETE /v1/lectures/{lecture_id}/screenshots` (tests first: every row and image goes; another
+  learner's lecture is 404; a lecture with none answers 204). Then a "Delete all" button in the panel that asks
+  "Delete all N screenshots?" first. Think about the order of deleting rows and files when there are many, and
+  what happens if it fails halfway.
+- **Done when:** your API and panel tests pass, and you can explain what your code does if the third of five image
+  files can't be deleted.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.
