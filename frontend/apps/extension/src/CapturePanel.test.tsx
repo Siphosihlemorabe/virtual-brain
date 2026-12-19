@@ -18,6 +18,7 @@ vi.mock("./chrome-api", () => ({
 }));
 
 const { CapturePanel } = await import("./CapturePanel");
+const { activeTabStreamId } = await import("./chrome-api");
 
 function fakeServer(accepted: boolean) {
   const calls: { method: string; path: string; body: unknown }[] = [];
@@ -103,6 +104,21 @@ describe("CapturePanel (F1-F3)", () => {
       body: { title: "Live: EC2" },
     });
     expect(told).toEqual([{ type: "start", streamId: "stream-1", lectureId: "lec-1" }]);
+  });
+
+  it("when Chrome won't capture this tab, says what to do and starts nothing (F2)", async () => {
+    vi.mocked(activeTabStreamId).mockRejectedValueOnce(
+      new Error("Click the Virtual Brain icon while you're on the lecture's tab, then press Start."),
+    );
+    const server = renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+
+    // The message as written, without "Error:" in front of it.
+    expect(
+      await screen.findByText("Click the Virtual Brain icon while you're on the lecture's tab, then press Start."),
+    ).toBeInTheDocument();
+    expect(told).toEqual([]);
+    expect(server.calls.map((c) => c.path)).not.toContain("/v1/courses/course-1/lectures"); // no empty lecture
   });
 
   it("Quiz me closes the segment, and Stop ends capture straight away (F2, F3)", async () => {

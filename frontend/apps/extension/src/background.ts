@@ -1,9 +1,16 @@
-// The extension's background worker (F2): opens the side panel, keeps the offscreen recorder running while
-// capturing, and shows a REC badge so you always know when the tab is being captured.
+// The extension's background worker (F2): opens the side panel, makes the capture id for the tab, keeps the
+// offscreen recorder running while capturing, and shows a REC badge so you always know when the tab is captured.
+import { captureErrorMessage } from "./capture/permission";
 import { API_URL } from "./config";
-import type { FromOffscreen, ToBackground, ToOffscreen } from "./messages";
+import type { FromOffscreen, StreamIdReply, ToBackground, ToOffscreen } from "./messages";
 
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((error: unknown) => console.error(error));
+// Chrome lets us capture a tab only after the icon is clicked on it, and only if that click reaches this worker.
+// Letting the icon open the panel by itself skips the worker, so it's turned off (explicitly: Chrome remembers it
+// across updates) and the worker opens the panel instead.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch((error: unknown) => console.error(error));
+chrome.action.onClicked.addListener((tab) => {
+  chrome.sidePanel.open({ windowId: tab.windowId }).catch((error: unknown) => console.error(error));
+});
 
 async function ensureOffscreen(): Promise<void> {
   if (await chrome.offscreen.hasDocument()) return;
@@ -18,7 +25,17 @@ function toOffscreen(message: ToOffscreen): void {
   chrome.runtime.sendMessage(message).catch((error: unknown) => console.error(error));
 }
 
-chrome.runtime.onMessage.addListener((message: ToBackground | FromOffscreen) => {
+chrome.runtime.onMessage.addListener((message: ToBackground | FromOffscreen, _sender, reply) => {
+  if (message.type === "stream-id") {
+    // Made here rather than in the side panel: Chrome guarantees the offscreen recorder can use an id made by
+    // this worker, but not one made by the panel.
+    chrome.tabCapture.getMediaStreamId({ targetTabId: message.tabId }, (streamId) => {
+      const error = chrome.runtime.lastError;
+      const answer: StreamIdReply = error ? { error: captureErrorMessage(error.message ?? "") } : { streamId };
+      reply(answer);
+    });
+    return true; // the answer comes later, so Chrome must keep the channel open
+  }
   if (message.type === "start") {
     void ensureOffscreen().then(() => {
       toOffscreen({

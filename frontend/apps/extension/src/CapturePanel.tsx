@@ -60,7 +60,7 @@ function Controls({ api }: { api: ApiClient }) {
   async function start() {
     setError(null);
     try {
-      // The click is what lets Chrome hand over this tab's audio, so ask for it first.
+      // Ask for the tab's audio first, so a refusal doesn't leave an empty lecture behind.
       const streamId = await activeTabStreamId();
       const { data: lecture } = await api.POST("/v1/courses/{course_id}/lectures", {
         params: { path: { course_id: chosenCourse } },
@@ -69,7 +69,7 @@ function Controls({ api }: { api: ApiClient }) {
       tellBackground({ type: "start", streamId, lectureId: lecture!.id });
       setCapturing(true);
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e)); // the message itself, without "Error:" in front
     }
   }
 

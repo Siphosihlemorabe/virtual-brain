@@ -1,17 +1,14 @@
 // The few Chrome calls the side panel makes, in one place, so tests can replace them.
-import type { FromOffscreen, ToBackground } from "./messages";
+import type { FromOffscreen, StreamIdReply, ToBackground } from "./messages";
 
-/** A stream id for the active tab's audio. Must be called from the learner's click (Chrome requires a gesture). */
+/** A stream id for the active tab's audio, made by the background worker. Throws a message the learner can act on. */
 export async function activeTabStreamId(): Promise<string> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) throw new Error("No tab to capture: open the lecture's tab first.");
-  return new Promise((resolve, reject) =>
-    chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id }, (id) => {
-      const error = chrome.runtime.lastError;
-      if (error) reject(new Error(error.message));
-      else resolve(id);
-    }),
-  );
+  const ask: ToBackground = { type: "stream-id", tabId: tab.id };
+  const answer = (await chrome.runtime.sendMessage(ask)) as StreamIdReply;
+  if ("error" in answer) throw new Error(answer.error);
+  return answer.streamId;
 }
 
 export function tellBackground(message: ToBackground): void {

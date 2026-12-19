@@ -40,6 +40,9 @@ Setup: the backend with real transcription (`cd backend && uv sync --extra captu
 - [ ] **Stored (F1).** After accepting, `GET http://localhost:8000/v1/consent` shows `accepted: true` with a time.
 - [ ] **Only after Start, only this tab (F2).** Nothing is captured before Start. After Start, the toolbar icon shows
       a red **REC** badge.
+- [ ] **Refused tab is explained (F2).** Open the panel on one tab, switch to another tab and press Start: the panel
+      says "Click the Virtual Brain icon while you're on the lecture's tab, then press Start." Click the icon on
+      that tab and press Start: it captures.
 - [ ] **You still hear it (F2).** The lecture's sound keeps playing while it's captured.
 - [ ] **Quiz me (F3).** Click Quiz me: the panel says "Segment from 0:00 sent…", and within a few minutes the web
       app shows a new segment preparing questions for that lecture.

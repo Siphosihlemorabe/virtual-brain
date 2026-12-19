@@ -513,6 +513,20 @@ function and running it. (Remove them afterwards.)
   pass. Why (what does the test browser not do with a closed section)? So which check really proves the section
   starts closed, and why open it in the other tests anyway?
 
+## Fix: Chrome refused to capture
+
+### Exercise 52 ★★: A message that waits for its answer
+- **Practise:** Chrome extension messages with a reply, faking a browser API in a test (§3.10, §3.7)
+- **Look at:** `apps/extension/src/background.ts` (the "stream-id" message and its `return true`),
+  `src/chrome-api.ts` (`activeTabStreamId`), `src/background.test.ts` (the fake `chrome` and `askForStreamId`)
+- **Do:** add a "status" message the side panel can send to ask whether the worker is capturing right now. The worker
+  answers `{ capturing: true }` after "start" and `{ capturing: false }` after "stop". Write the tests first in
+  `background.test.ts`, using the same fake `chrome`. Then, in one test, make the worker answer later (wrap the
+  answer in `setTimeout`) and forget `return true`: what does your fake show, and what would real Chrome do?
+- **Done when:** your tests failed before the code and pass after; and you can say in your own words why
+  `return true` is needed only when the answer comes later, and why the test's fake can't prove that Chrome closes
+  the channel (only the real browser can).
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

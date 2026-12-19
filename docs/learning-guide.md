@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 19 December 2026 (capture first in the web app). Updated after every step.
+Last updated: 19 December 2026 (fix: Chrome refused to capture). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -62,6 +62,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Fix: save before answering** | Found by running the manual checklist (27 Nov): the API sent its answer, *then* saved, so a failed save still looked like success (consent "accepted" but not stored; an upload "accepted" but its audio left on disk forever). Now every endpoint saves before it answers (one shared `SessionDep`), and an upload whose save fails deletes its audio | `core/db.py` (`SessionDep`), every `api.py`, `accounts/auth.py`, `capture/api.py`, `tests/api/test_unit_of_work.py`, `tests/api/test_f3_capture.py` | When a request's work is saved, FastAPI dependency scopes, cleaning up after a failure, tests that make the database fail |
 | **Deploy prep, D1** | The extension can be built for a real API: `VITE_API_URL` and `VITE_WEB_URL` (in `apps/extension/.env.local`) set where it sends audio and where its link points; the build writes the manifest with that one site as its only host permission, and refuses plain `http://` anywhere but this computer. The manifest moved out of `public/` (copied unchanged) to the app's folder | `frontend/apps/extension/` (`manifest.json`, `src/manifest.ts`, `src/config.ts`, `vite.config.ts`) | Build-time configuration, Vite plugins, origins and host permissions, failing the build early |
 | **Capture first in the web app** | Found in the first real test (19 Dec): the web app put the paste box right under the course, so it looked like a transcript was required. The card is now "Add a lecture": it says to open the lecture in Chrome and press Start in the extension, and the paste/upload form (F24, unchanged) sits in a closed "Already have a transcript? Import it" section | `frontend/apps/web/src/courses/ImportForm.tsx`, `ImportForm.test.tsx` | `<details>`/`<summary>` (a closed section with no JavaScript), page order as a signal, tests that open what the user would open |
+| **Fix: Chrome refused to capture** | Found in the first real test (19 Dec): Start always failed with "Extension has not been invoked for the current page". The icon opened the side panel by itself (`openPanelOnActionClick`), which skips the step where Chrome grants the tab, so no click could ever work. Now the icon's click reaches the worker, which opens the panel; the worker (not the panel) makes the capture id, which Chrome guarantees the offscreen recorder can use; and a refusal reads "Click the Virtual Brain icon while you're on the lecture's tab, then press Start." | `apps/extension/src/background.ts`, `chrome-api.ts`, `messages.ts`, `CapturePanel.tsx`, `capture/permission.ts`, their tests (`background.test.ts` is new) | The activeTab grant, `action.onClicked`, messages with a reply (`return true`), which context may use a stream id, faking a browser API in tests |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -252,6 +253,8 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | **Side panel** | A page docked beside the website you're on | `sidepanel.html`, `sidepanel.tsx` |
 | **Permissions and host permissions** | What the extension may use, and which sites it may call. A host permission names an **origin** (scheme + host + port, e.g. `https://api.example.com`), so `/*` after it means "any path on that site" | `manifest.json`, `src/manifest.ts` |
 | **Content scripts** (we have none) | Code injected into web pages. We avoid them so we never read course pages | `manifest.test.ts` |
+| **activeTab grant** | Chrome gives an extension a tab only when you invoke it there (click its icon, a shortcut, its menu). Reloading or leaving the page takes it back. `tabCapture` needs it | `background.ts` (`action.onClicked`) |
+| **Messages with a reply** | `runtime.sendMessage` returns the listener's answer. A listener that answers later must `return true`, or Chrome closes the channel first | `background.ts` ("stream-id"), `chrome-api.ts` |
 
 ## 4. Decisions made, with alternatives
 
@@ -350,6 +353,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 30 Nov | The build refuses a plain `http://` API address except `localhost` / `127.0.0.1` | Allowing any address | Audio and (soon) login tokens would cross the internet unencrypted; failing the build is the earliest place to catch it | — |
 | 30 Nov | No zip of the extension yet: load the built `dist/` folder | A `package` script that zips `dist/` | For personal use Chrome loads the folder; a zip only matters for the Chrome Web Store, which waits for the legal check (stage 4) | Publishing to the Chrome Web Store |
 | 19 Dec | The web app leads with capture; import is a closed `<details>` section in the same card | Removing import from the web app; a separate capture card above it; tabs ("Capture" / "Import") | Import is agreed (F24) and still useful, so it stays one click away; one card is one place to add a lecture; `<details>` is built into the browser, keyboard-accessible, and needs no state | Learners still miss the extension, or import becomes the main way in |
+| 19 Dec | The worker opens the side panel and makes the capture id; `openPanelOnActionClick` is set to `false` explicitly | Keep the panel opening by itself and explain the error; open the panel per tab (`sidePanel.setOptions` with a `tabId`) | The only way Chrome grants the tab is a click that reaches the worker; Chrome remembers the old setting across updates, so leaving it out isn't enough; Chrome's docs guarantee a worker-made id can be used by the offscreen page, not a panel-made one | The panel shows Start on tabs it can't capture often enough to annoy: then make it per tab |
 
 Planned but not yet decided: cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
 
@@ -383,6 +387,7 @@ Real mistakes from this project, kept because each one is a lesson.
 | Scripted edits with backslashes lost them (`\n` became a real line break) three times | Use a direct file edit for code with escapes, and run the tests after every edit |
 | 278 tests passed, yet the app answered "201 accepted" for consent it never saved. The tests replace the session with one that never commits, so the commit (and its timing) was never tested. Running the app for real, with the worker busy, made SQLite refuse the save | Test the real thing at least once (the manual checklist); when a test swaps out a part, ask what that part did that is now untested |
 | In the first real test, the paste box made a transcript look required, although capture needs none | The first form on a page reads as the required step: put the main path first, and tuck optional ones away |
+| Capture could never start: the icon opened the panel by itself, which skips Chrome's tab grant. 20 tests passed because they replaced the Chrome calls | A test that fakes the platform can't find out how the platform really behaves: read its docs for the rule, and try the real thing early (the manual checklist) |
 
 ## 6. A study order and good sources
 
