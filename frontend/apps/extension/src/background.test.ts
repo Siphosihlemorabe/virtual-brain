@@ -68,6 +68,12 @@ describe("background worker (F2)", () => {
     expect(fakeChrome.tabCapture.getMediaStreamId).toHaveBeenCalledWith({ targetTabId: 3 }, expect.any(Function));
   });
 
+  it("passes 'Add screenshot' on to the recorder (F21)", () => {
+    fakeChrome.runtime.sendMessage.mockClear();
+    messaged[0]!({ type: "screenshot" } as never, {} as never, (() => undefined) as never);
+    expect(fakeChrome.runtime.sendMessage).toHaveBeenCalledWith({ target: "offscreen", type: "screenshot" });
+  });
+
   it("turns Chrome's refusal into a plain instruction", async () => {
     lastError = {
       message:

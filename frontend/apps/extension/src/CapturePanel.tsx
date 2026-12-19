@@ -42,6 +42,7 @@ function Controls({ api }: { api: ApiClient }) {
   const [title, setTitle] = useState(`Live session ${new Date().toLocaleDateString()}`);
   const [capturing, setCapturing] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
+  const [screenshots, setScreenshots] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const chosenCourse = courseId || courses.data?.[0]?.id || "";
 
@@ -52,6 +53,10 @@ function Controls({ api }: { api: ApiClient }) {
           setEvents((e) => [...e, `Segment from ${clock(message.startS)} sent: questions are being prepared.`]);
         } else if (message.type === "upload-failed") {
           setEvents((e) => [...e, `Couldn't send a segment: ${message.error}`]);
+        } else if (message.type === "screenshot-kept") {
+          setScreenshots((n) => n + 1);
+        } else if (message.type === "screenshot-failed") {
+          setEvents((e) => [...e, `Couldn't keep a screenshot: ${message.error}`]);
         }
       }),
     [],
@@ -133,6 +138,13 @@ function Controls({ api }: { api: ApiClient }) {
             >
               Quiz me
             </button>
+            <button
+              type="button"
+              onClick={() => tellBackground({ type: "screenshot" })}
+              className="rounded-lg border border-slate-300 px-3 py-1"
+            >
+              Add screenshot
+            </button>
             <button type="button" onClick={stop} className="rounded-lg bg-red-700 px-3 py-1 text-white">
               Stop
             </button>
@@ -140,6 +152,7 @@ function Controls({ api }: { api: ApiClient }) {
         </div>
       )}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      {screenshots > 0 && <p className="mt-3 text-sm">Screenshots kept: {screenshots}</p>}
       <ul className="mt-3 space-y-1 text-sm">
         {events.map((event, i) => (
           <li key={i}>{event}</li>

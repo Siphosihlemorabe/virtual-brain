@@ -50,6 +50,8 @@ chrome.runtime.onMessage.addListener((message: ToBackground | FromOffscreen, _se
     });
   } else if (message.type === "quiz-me") {
     toOffscreen({ target: "offscreen", type: "close-segment" });
+  } else if (message.type === "screenshot") {
+    toOffscreen({ target: "offscreen", type: "screenshot" });
   } else if (message.type === "stop") {
     toOffscreen({ target: "offscreen", type: "stop" });
     void chrome.action.setBadgeText({ text: "" }); // capture has ended; the last upload may still be on its way

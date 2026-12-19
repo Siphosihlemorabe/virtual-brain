@@ -53,6 +53,23 @@ Setup: the backend with real transcription (`cd backend && uv sync --extra captu
 - [ ] **A failure is clear (F3).** Stop the backend, Quiz me: the panel says "Couldn't send a segment: …", and
       nothing else breaks once the backend is back.
 
+## M8b: screenshots from the tab (F21)
+
+Setup: as M6, with the backend restarted after M8a (migrations to `0030`), and the extension rebuilt and reloaded.
+
+- [ ] **New notice (F1).** The side panel shows the notice again, now mentioning screenshots and "We never record or
+      keep the video itself"; Start appears only after accepting.
+- [ ] **A new slide is kept (F21).** Capture a lecture with slides: "Screenshots kept: N" goes up shortly after each
+      new slide, and `GET /v1/lectures/<id>/screenshots` lists them with their times.
+- [ ] **A still or busy screen isn't (F21).** On a slide that stays put, or a full-screen talking head, the count
+      doesn't climb. Note how many were kept per 5 minutes, and on what (tuning for M7).
+- [ ] **Add screenshot (F21).** The button keeps the current picture at once, and the same picture isn't kept again
+      automatically.
+- [ ] **Never the video (F21).** `data/screenshots/` holds only `.webp` images; `%TEMP%\vb-captures` only ever holds
+      `.webm` audio, and only until it is transcribed.
+- [ ] **Still light (F21).** Task Manager: Chrome's "Virtual Brain" offscreen process stays reasonable while
+      capturing (note its memory).
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the

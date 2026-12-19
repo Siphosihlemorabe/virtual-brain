@@ -130,6 +130,20 @@ describe("CapturePanel (F1-F3)", () => {
     expect(await screen.findByRole("button", { name: "Start" })).toBeInTheDocument();
   });
 
+  it("Add screenshot keeps the current picture, and the panel counts what was kept (F21)", async () => {
+    renderPanel(true);
+    expect(screen.queryByRole("button", { name: "Add screenshot" })).toBeNull(); // nothing to picture before Start
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add screenshot" }));
+    expect(told.map((m) => m.type)).toEqual(["start", "screenshot"]);
+
+    news!({ type: "screenshot-kept", trigger: "auto", atS: 12 });
+    news!({ type: "screenshot-kept", trigger: "manual", atS: 30 });
+    expect(await screen.findByText("Screenshots kept: 2")).toBeInTheDocument();
+    news!({ type: "screenshot-failed", error: "Error: network down" });
+    expect(await screen.findByText(/Couldn't keep a screenshot: Error: network down/)).toBeInTheDocument();
+  });
+
   it("reports each uploaded segment, and any failure, as they happen (F3)", async () => {
     renderPanel(true);
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));

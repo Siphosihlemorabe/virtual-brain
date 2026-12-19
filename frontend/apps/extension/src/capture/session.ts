@@ -14,6 +14,11 @@ export class CaptureClock {
     this.segmentStart = this.startedAt;
   }
 
+  /** Seconds since capture started: a screenshot's time in the lecture (F21). Segments don't reset it. */
+  elapsedS(): number {
+    return (this.now() - this.startedAt) / 1000;
+  }
+
   shouldClose(): boolean {
     return this.now() - this.segmentStart >= SEGMENT_SECONDS * 1000;
   }
@@ -44,4 +49,23 @@ export async function uploadSegment(
   const body = (await response.json()) as { detail?: string } & UploadedCapture;
   if (!response.ok) throw new Error(body.detail ?? `upload failed (${response.status})`);
   return { id: body.id, status: body.status };
+}
+
+/** POST one picture of the tab to the API; it is kept until the learner deletes it (F21). */
+export async function uploadScreenshot(
+  fetchImpl: typeof fetch,
+  apiUrl: string,
+  lectureId: string,
+  image: Blob,
+  atS: number,
+  trigger: "auto" | "manual",
+): Promise<{ id: string }> {
+  const form = new FormData();
+  form.append("at_s", String(atS));
+  form.append("trigger", trigger);
+  form.append("image", image, "screenshot.webp");
+  const response = await fetchImpl(`${apiUrl}/v1/lectures/${lectureId}/screenshots`, { method: "POST", body: form });
+  const body = (await response.json()) as { detail?: string; id: string };
+  if (!response.ok) throw new Error(body.detail ?? `upload failed (${response.status})`);
+  return { id: body.id };
 }

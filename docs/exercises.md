@@ -540,6 +540,20 @@ function and running it. (Remove them afterwards.)
   the caller, and what `test_a_key_can_never_reach_outside_the_store` would catch if `KEY` were removed from the
   folder store.
 
+## M8b: screenshots in the extension
+
+### Exercise 54 ★★: Tune the change check with a test
+- **Practise:** pure functions, tests with made-up data, thresholds (§3.7, §3.9)
+- **Look at:** `apps/extension/src/capture/frames.ts` (the four numbers at the top, `ScreenWatcher`),
+  `src/capture/frames.test.ts` (how `picture()` draws test images)
+- **Do:** DataCamp slides often show a small video of the instructor in a corner. Write a test first: a slide with
+  a 320×180 box in the bottom-right whose content changes every second (alternate its `ink`) should be kept once,
+  not every 10 seconds. Run it and see what happens with today's numbers. Then change the code so it passes,
+  without breaking the other tests: either tune a number, or (★★★) teach `ScreenWatcher` to ignore cells that
+  keep changing.
+- **Done when:** your test and all the old ones pass, and you can explain which number or idea fixed it and what
+  it might now miss (for example, a slide that changes only inside that corner).
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

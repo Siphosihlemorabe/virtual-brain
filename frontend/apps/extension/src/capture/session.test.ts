@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CaptureClock, SEGMENT_SECONDS, uploadSegment } from "./session";
+import { CaptureClock, SEGMENT_SECONDS, uploadScreenshot, uploadSegment } from "./session";
 
 describe("CaptureClock (F3): when segments close and where they start", () => {
   it("closes a segment after the configured length", () => {
@@ -50,5 +50,52 @@ describe("uploadSegment (F3)", () => {
     await expect(uploadSegment(fetchImpl as typeof fetch, "http://api.test", "lec-1", new Blob(), 0)).rejects.toThrow(
       "Accept the capture notice first.",
     );
+  });
+});
+
+describe("CaptureClock.elapsedS (F21): when a screenshot was taken", () => {
+  it("counts seconds from the start of capture, across segments", () => {
+    let now = 1_000;
+    const clock = new CaptureClock(() => now);
+    clock.start();
+    now = 43_500;
+    clock.closeSegment(); // "Quiz me" doesn't reset the lecture's time
+    now = 61_000;
+    expect(clock.elapsedS()).toBe(60);
+  });
+});
+
+describe("uploadScreenshot (F21)", () => {
+  it("sends the picture with its time and why it was taken, and returns the screenshot's id", async () => {
+    const sent: { url: string; at: FormDataEntryValue | null; trigger: FormDataEntryValue | null; image: Blob }[] = [];
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const form = init!.body as FormData;
+      sent.push({
+        url: String(url),
+        at: form.get("at_s"),
+        trigger: form.get("trigger"),
+        image: form.get("image") as Blob,
+      });
+      return new Response(JSON.stringify({ id: "shot-1" }), { status: 201 });
+    });
+    const picture = new Blob(["webp"], { type: "image/webp" });
+
+    const shot = await uploadScreenshot(fetchImpl as typeof fetch, "http://api.test", "lec-1", picture, 61.5, "manual");
+
+    expect(shot).toEqual({ id: "shot-1" });
+    expect(sent).toEqual([
+      { url: "http://api.test/v1/lectures/lec-1/screenshots", at: "61.5", trigger: "manual", image: expect.any(Blob) },
+    ]);
+    expect(sent[0]!.image.type).toBe("image/webp");
+  });
+
+  it("explains a refusal from the server", async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ detail: "Only PNG, JPEG or WebP pictures are kept." }), { status: 422 }),
+    );
+    await expect(
+      uploadScreenshot(fetchImpl as typeof fetch, "http://api.test", "lec-1", new Blob(), 0, "auto"),
+    ).rejects.toThrow("Only PNG, JPEG or WebP pictures are kept.");
   });
 });
