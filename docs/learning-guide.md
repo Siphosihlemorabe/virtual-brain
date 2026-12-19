@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 19 December 2026 (fix: Chrome refused to capture). Updated after every step.
+Last updated: 19 December 2026 (spec: screenshots and course quizzes). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -354,6 +354,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 30 Nov | No zip of the extension yet: load the built `dist/` folder | A `package` script that zips `dist/` | For personal use Chrome loads the folder; a zip only matters for the Chrome Web Store, which waits for the legal check (stage 4) | Publishing to the Chrome Web Store |
 | 19 Dec | The web app leads with capture; import is a closed `<details>` section in the same card | Removing import from the web app; a separate capture card above it; tabs ("Capture" / "Import") | Import is agreed (F24) and still useful, so it stays one click away; one card is one place to add a lecture; `<details>` is built into the browser, keyboard-accessible, and needs no state | Learners still miss the extension, or import becomes the main way in |
 | 19 Dec | The worker opens the side panel and makes the capture id; `openPanelOnActionClick` is set to `false` explicitly | Keep the panel opening by itself and explain the error; open the panel per tab (`sidePanel.setOptions` with a `tabId`) | The only way Chrome grants the tab is a click that reaches the worker; Chrome remembers the old setting across updates, so leaving it out isn't enough; Chrome's docs guarantee a worker-made id can be used by the offscreen page, not a panel-made one | The panel shows Start on tabs it can't capture often enough to annoy: then make it per tab |
+| 19 Dec | Screen content: keep a **screenshot when the screen changes**, until the learner deletes it; never keep the video. Course quizzes count only as a first try without a hint, confirmed in the side panel, never for calibration (F21, F25, research §11) | B: keep the full video until deleted; C: use screenshots, then delete them; read quiz answers from the screen | Transcript plus nearby slides gave the best questions; a kept video copies the course (DataCamp terms §4.1) and carries audio ("never audio"); answers after hints or retries are weak evidence, and the screen can't reliably show a first try | Detection accuracy (50 labelled screenshots) or the legal check says otherwise |
 
 Planned but not yet decided: cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
 

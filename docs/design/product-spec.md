@@ -2,6 +2,9 @@
 
 Date: 17 November 2026. Status: **agreed 17 November 2026** (all decisions in §3 as recommended; CI on the fork).
 §6 records the later gap discussion: its decisions are agreed; the slice for each new feature (§6.6) is proposed.
+**Changed 19 December 2026 (proposed, for review):** after the first real test on DataCamp, screenshots (F21) become
+automatic while capturing and move to slice 1, and a new F25 (course quizzes) is added; F1 and F2 change to match.
+Research: R§11. Kept: screenshots only, never video (option A in R§11.4).
 
 How to read this: each feature has a short user story, **acceptance criteria** written so each one becomes a test,
 and the test level that proves it. Section 3 lists the product decisions to agree first. Section 4 is the test
@@ -34,11 +37,16 @@ can't be fully automated), **Q** quality evaluation set.
 - Before the first capture, the side panel shows what is captured, where it goes, what is kept, and that it is
   for personal study. Capture can't start until I accept. **E**
 - My acceptance is stored with a timestamp and the consent text version. **API**
+- The notice says the tab's **picture** is captured too: a screenshot whenever the screen changes, kept until I
+  delete it, and never the video itself. Because the text changed, its version changes, and capture can't start
+  until I accept the new version. **E**, **API**
 - Stage 0 uses a fixed dev user; Cognito replaces it in stage 3 without changing other modules. **API**
 
 ### F2. Start and stop capture
-*As a learner, I control exactly when audio is captured.*
+*As a learner, I control exactly when the tab's sound and picture are captured.*
 - Capture starts only after I click **Start**, and only for the tab I'm on. **M**
+- Screenshots are taken only between **Start** and **Stop**, from the same tab, and only from its picture (pixels),
+  never from the page's content. **M**, **U**
 - I still hear the lecture while it's being captured. **M**
 - A visible badge shows while capturing; **Stop** ends capture immediately. **M**
 - The extension has no content scripts and never reads the course page (enforced by a manifest check in CI). **U**
@@ -253,14 +261,25 @@ learners try harder when correcting an agent (protégé effect, Chase et al., 20
 - One learner's report never changes content for other learners until the Reviewer confirms it. **API**
 - Dispute rate per prompt version is recorded for quality tracking. **API**
 
-#### F21. Screenshots (slides, code, diagrams)
+#### F21. Screenshots (slides, code, diagrams, quizzes)
 *As a learner, what I see on screen counts too, not only what I hear.*
-- The learner presses "Add screenshot"; only then is the visible tab captured. No automatic screenshots. **M**
-- Questions from a screenshot cite the screenshot instead of a quote. The Reviewer's blind solve uses the
-  screenshot alone. **A**
+**Changed 19 December 2026:** automatic while capturing (was: only when I press "Add screenshot"). Research: R§11.1
+(transcript first; keyframes near the moment add to it; giving the model every frame makes questions worse).
+- While capturing, the tab's picture is checked once a second, and a screenshot is kept **only when it has changed
+  enough** from the last one kept (a new slide, code, a quiz). A still screen gives none; a moving cursor or a small
+  change gives none. **U** (the change check, on fixed test images), **M**
+- The **video itself is never recorded or kept**: only the screenshots, as images. **U**, **M**
+- I can also press **"Add screenshot"** to keep the current picture. **M**
+- Each screenshot is stored with its lecture and its time, so it belongs to the segment it falls in. **API**
+- A segment's questions use its transcript first; **only the screenshots from that segment's time** are added as
+  extra context, never the whole lecture's. **A**
+- Questions that rest on a screenshot cite it instead of a quote. The Reviewer's blind solve uses the screenshot
+  alone. **A**
 - Because an image can't be checked word for word in code, screenshot questions are marked "image-based" and
   watched separately in the dispute rate. **API**
-- Screenshots are kept until the learner deletes them (same as transcripts). **API**
+- Screenshots are kept until I delete them, one at a time or with their lecture (same as transcripts); deleting
+  removes the image file. **API**
+- Measured in M7: screenshots per lecture, and the extension's memory use while capturing. **M**
 
 #### F22. Privacy notice and data controls
 - A plain-language privacy notice: what is captured, where it is stored (EU, Stockholm), how long, who sees it,
@@ -284,6 +303,28 @@ official API. **Every one of these tools lets users download a transcript**, so 
 - An imported transcript becomes a lecture with segments and goes through the same pipeline (F4–F6). **API**
 - Later adapters, same contract: Fireflies API, Zoom (host), then Google Meet and Teams for organisations (P2).
 - Proposed for **slice 1**: cheap, and useful before the extension exists.
+
+#### F25. Course quizzes
+*As a learner, when the course quizzes me, the Brain learns from that too.*
+Added 19 December 2026. Research: R§11.2-11.3 (only a first try without a hint is good evidence; no confidence, so
+no calibration; quiz detection must be measured on my course before it is trusted).
+- Each kept screenshot is labelled **video**, **quiz**, **coding exercise** or **other** by a vision model, and the
+  label is stored. **A**
+- From a quiz screenshot, the model writes out the question and its options; the Reviewer checks each against the
+  screenshot alone, and anything it can't find there is dropped. **A**
+- The Planner links the quiz question to the lecture's concepts. A question that matches no concept is kept as
+  course content only. **A**
+- After a quiz screenshot, the side panel asks: **"Right first try, no hint"**, **"Wrong first try"** or **"Used a
+  hint, retried, or skipped"**. Nothing counts until I answer; ignoring it counts nothing. **E**
+- Only the first two count, as an attempt marked **platform** on each linked concept: it updates mastery (F8) and
+  memory (F9), **never calibration** (F10, there was no confidence rating). **U**, **API**
+- "Used a hint, retried, or skipped" keeps the question as content and updates nothing. **API**
+- How much a platform attempt counts is a setting (default: like one of our own answers), to refit from my data in
+  M7. **U**
+- **Quiz attempts stay off until detection is measured:** at least 50 hand-labelled screenshots from my course,
+  with the labeller's accuracy written down (**Q**). Until then, quiz screenshots are kept as content only and the
+  side panel doesn't ask.
+- The course page is never read: everything comes from the screenshot (F2's manifest check still applies). **U**
 
 ### 6.4 Planned features (need research or discussion before building)
 
@@ -342,7 +383,8 @@ To discuss fully before any design. Known questions:
 | F20 Report an error | Slice 1 | Quality safety net from day one |
 | F24 Import a transcript | Slice 1 | Works with every platform, before the extension exists |
 | F19 Spot the error | Slice 2 | Builds on confusions (F11) having real data |
-| F21 Screenshots | Slice 2 | Needs vision-model checks; DataCamp slides make it valuable early |
+| F21 Screenshots | **Slice 1** (moved 19 Dec) | The first real test on DataCamp: slides, code and quizzes carry much of the course |
+| F25 Course quizzes | **Slice 1**, after F21 | DataCamp quizzes often have no sound, so audio capture misses them; attempts stay off until detection is measured |
 | F22 Privacy notice | Before any other user (stage 3) | Legal requirement |
 | F23 Email reminders | Stage 3 | Needs accounts |
 | P1, P2 | After research or discussion | Not yet specified |
