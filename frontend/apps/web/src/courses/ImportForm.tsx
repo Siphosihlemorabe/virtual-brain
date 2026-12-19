@@ -3,7 +3,8 @@ import type { ApiClient, Lecture } from "@vb/api-client";
 import { Card } from "@vb/ui";
 import { type FormEvent, useState } from "react";
 
-// Import a transcript (F24): paste it, or upload a .vtt, .srt, .txt or .docx file. Permission must be confirmed.
+// Adding a lecture. Capturing from the extension (F1-F3) is the main way, so it comes first; importing a transcript
+// (F24: paste it, or upload a .vtt, .srt, .txt or .docx file, with permission confirmed) stays closed until asked for.
 export function ImportForm({
   api,
   courseId,
@@ -53,69 +54,76 @@ export function ImportForm({
   }
 
   return (
-    <Card title="Import a lecture transcript">
-      <form onSubmit={submit} className="space-y-3">
-        <div className="flex gap-2" role="group" aria-label="How to import">
-          {(["paste", "upload"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              aria-pressed={mode === m}
-              className={`rounded-lg px-3 py-1 ${mode === m ? "bg-slate-900 text-white" : "bg-slate-100"}`}
-            >
-              {m === "paste" ? "Paste text" : "Upload a file"}
-            </button>
-          ))}
-        </div>
+    <Card title="Add a lecture">
+      <p>
+        Open the lecture in Chrome, click the Virtual Brain icon and press Start. Its questions appear here under
+        Lectures; no transcript needed.
+      </p>
+      <details className="mt-4">
+        <summary className="cursor-pointer font-medium text-slate-900">Already have a transcript? Import it</summary>
+        <form onSubmit={submit} className="mt-3 space-y-3">
+          <div className="flex gap-2" role="group" aria-label="How to import">
+            {(["paste", "upload"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                aria-pressed={mode === m}
+                className={`rounded-lg px-3 py-1 ${mode === m ? "bg-slate-900 text-white" : "bg-slate-100"}`}
+              >
+                {m === "paste" ? "Paste text" : "Upload a file"}
+              </button>
+            ))}
+          </div>
 
-        <label className="block">
-          Lecture title
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-          />
-        </label>
-
-        {mode === "paste" ? (
           <label className="block">
-            Transcript (plain text, or VTT/SRT captions)
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={8}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm"
-            />
-          </label>
-        ) : (
-          <label className="block">
-            Transcript file (.vtt, .srt, .txt or .docx)
+            Lecture title
             <input
-              type="file"
-              accept=".vtt,.srt,.txt,.docx"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="mt-1 block"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
             />
           </label>
-        )}
 
-        <label className="flex items-start gap-2">
-          <input type="checkbox" checked={permission} onChange={(e) => setPermission(e.target.checked)} />
-          <span>
-            I have permission to use this transcript for my own study. It may contain other people&apos;s words.
-          </span>
-        </label>
+          {mode === "paste" ? (
+            <label className="block">
+              Transcript (plain text, or VTT/SRT captions)
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={8}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm"
+              />
+            </label>
+          ) : (
+            <label className="block">
+              Transcript file (.vtt, .srt, .txt or .docx)
+              <input
+                type="file"
+                accept=".vtt,.srt,.txt,.docx"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="mt-1 block"
+              />
+            </label>
+          )}
 
-        <button
-          type="submit"
-          disabled={!ready || save.isPending}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-white disabled:opacity-40"
-        >
-          {save.isPending ? "Importing…" : "Import"}
-        </button>
-        {save.isError && <p className="text-red-700">{save.error.message}</p>}
-      </form>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" checked={permission} onChange={(e) => setPermission(e.target.checked)} />
+            <span>
+              I have permission to use this transcript for my own study. It may contain other people&apos;s words.
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={!ready || save.isPending}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-white disabled:opacity-40"
+          >
+            {save.isPending ? "Importing…" : "Import"}
+          </button>
+          {save.isError && <p className="text-red-700">{save.error.message}</p>}
+        </form>
+      </details>
     </Card>
   );
 }

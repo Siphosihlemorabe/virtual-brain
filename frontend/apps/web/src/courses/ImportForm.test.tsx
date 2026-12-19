@@ -43,10 +43,22 @@ function renderForm(server: ReturnType<typeof fakeServer>, onImported = vi.fn())
 }
 
 const importButton = () => screen.getByRole("button", { name: "Import" });
+const importToggle = () => screen.getByText("Already have a transcript? Import it");
 
 describe("ImportForm (F24)", () => {
+  it("leads with capturing from the extension, and keeps import closed until asked for", () => {
+    renderForm(fakeServer(201, LECTURE));
+    expect(screen.getByText(/click the Virtual Brain icon/)).toBeInTheDocument();
+    const section = importToggle().closest("details")!;
+    expect(section).not.toHaveAttribute("open"); // pasting is optional, so it doesn't look like a required step
+
+    fireEvent.click(importToggle());
+    expect(section).toHaveAttribute("open");
+  });
+
   it("only allows importing once there is a title, a transcript and permission", () => {
     renderForm(fakeServer(201, LECTURE));
+    fireEvent.click(importToggle());
     expect(importButton()).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText("Lecture title"), { target: { value: "Shared responsibility" } });
@@ -60,6 +72,7 @@ describe("ImportForm (F24)", () => {
   it("sends pasted text with the permission confirmation, then reports the new lecture", async () => {
     const server = fakeServer(201, LECTURE);
     const onImported = renderForm(server);
+    fireEvent.click(importToggle());
     fireEvent.change(screen.getByLabelText("Lecture title"), { target: { value: "Shared responsibility" } });
     fireEvent.change(screen.getByLabelText(/Transcript \(plain text/), { target: { value: "AWS secures the cloud." } });
     fireEvent.click(screen.getByLabelText(/I have permission/));
@@ -78,6 +91,7 @@ describe("ImportForm (F24)", () => {
   it("uploads a file as a form, without setting the upload headers by hand", async () => {
     const server = fakeServer(201, { ...LECTURE, source: "vtt" });
     renderForm(server);
+    fireEvent.click(importToggle());
     fireEvent.click(screen.getByRole("button", { name: "Upload a file" }));
     fireEvent.change(screen.getByLabelText("Lecture title"), { target: { value: "Shared responsibility" } });
     const file = new File(["WEBVTT\n\n00:00.000 --> 00:02.000\nHello."], "lecture.vtt", { type: "text/vtt" });
@@ -97,6 +111,7 @@ describe("ImportForm (F24)", () => {
 
   it("shows the server's explanation when an import is refused", async () => {
     renderForm(fakeServer(422, { detail: "No transcript text was found." }));
+    fireEvent.click(importToggle());
     fireEvent.change(screen.getByLabelText("Lecture title"), { target: { value: "Empty" } });
     fireEvent.change(screen.getByLabelText(/Transcript \(plain text/), { target: { value: "   ." } });
     fireEvent.click(screen.getByLabelText(/I have permission/));

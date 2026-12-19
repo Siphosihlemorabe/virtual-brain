@@ -498,6 +498,21 @@ function and running it. (Remove them afterwards.)
   `VITE_API_URL=http://example.com` fails with your message; and you can say why the check runs at build time
   rather than in the browser.
 
+## Capture first in the web app
+
+### Exercise 51 ★: Tuck an optional part away
+- **Practise:** HTML `<details>`/`<summary>`, React components, tests first with Testing Library (§3.7, §3.9)
+- **Look at:** `apps/web/src/courses/ImportForm.tsx` (the card and its closed section), `ImportForm.test.tsx` (the
+  first test, and how the others open the section before using the form)
+- **Do:** the course form in `apps/web/src/courses/CoursesPanel.tsx` asks for an exam outline, which most new
+  courses don't need. Write a test first: the outline choice is inside a closed section called "Follows an exam
+  outline?", and opening it shows the choice. Watch the test fail, then change the component. Keep the existing
+  behaviour: creating a course with an outline must still send it.
+- **Done when:** your new test failed before the change and passes after; the other web tests still pass; and you
+  can explain this: in `ImportForm.test.tsx`, deleting the line that opens the section from a test still lets it
+  pass. Why (what does the test browser not do with a closed section)? So which check really proves the section
+  starts closed, and why open it in the other tests anyway?
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

@@ -1,6 +1,6 @@
 # Learning guide: what has been built, the concepts behind it, and why
 
-Last updated: 30 November 2026 (deploy prep, D1). Updated after every step.
+Last updated: 19 December 2026 (capture first in the web app). Updated after every step.
 
 Read it in order the first time. Each section points to the code, so you can open the file and read it alongside.
 When a line of code is unclear, ask: the goal is that you understand every line.
@@ -61,6 +61,7 @@ learning features (import a transcript → concepts → questions checked by the
 | **Slice 1, M6b** | Capture, extension (F1-F3): the side panel shows the notice and Accept, then Start / Quiz me / Stop for the current tab; the background worker shows a REC badge and runs an offscreen recorder that plays the sound back, closes a segment every 5 minutes or on Quiz me, and uploads it; still no content scripts | `frontend/apps/extension/src/` (`CapturePanel.tsx`, `background.ts`, `offscreen.ts`, `capture/session.ts`, `chrome-api.ts`, `messages.ts`), `public/manifest.json`, `docs/testing/manual-checklist.md` | Chrome MV3 (service worker, offscreen document, tabCapture), message passing, testing around a platform you can't run |
 | **Fix: save before answering** | Found by running the manual checklist (27 Nov): the API sent its answer, *then* saved, so a failed save still looked like success (consent "accepted" but not stored; an upload "accepted" but its audio left on disk forever). Now every endpoint saves before it answers (one shared `SessionDep`), and an upload whose save fails deletes its audio | `core/db.py` (`SessionDep`), every `api.py`, `accounts/auth.py`, `capture/api.py`, `tests/api/test_unit_of_work.py`, `tests/api/test_f3_capture.py` | When a request's work is saved, FastAPI dependency scopes, cleaning up after a failure, tests that make the database fail |
 | **Deploy prep, D1** | The extension can be built for a real API: `VITE_API_URL` and `VITE_WEB_URL` (in `apps/extension/.env.local`) set where it sends audio and where its link points; the build writes the manifest with that one site as its only host permission, and refuses plain `http://` anywhere but this computer. The manifest moved out of `public/` (copied unchanged) to the app's folder | `frontend/apps/extension/` (`manifest.json`, `src/manifest.ts`, `src/config.ts`, `vite.config.ts`) | Build-time configuration, Vite plugins, origins and host permissions, failing the build early |
+| **Capture first in the web app** | Found in the first real test (19 Dec): the web app put the paste box right under the course, so it looked like a transcript was required. The card is now "Add a lecture": it says to open the lecture in Chrome and press Start in the extension, and the paste/upload form (F24, unchanged) sits in a closed "Already have a transcript? Import it" section | `frontend/apps/web/src/courses/ImportForm.tsx`, `ImportForm.test.tsx` | `<details>`/`<summary>` (a closed section with no JavaScript), page order as a signal, tests that open what the user would open |
 
 Also built: `tools/validation/transcribe.py` (self-test helper: record and transcribe locally with Whisper).
 
@@ -348,6 +349,7 @@ Grouped by topic, roughly in the order you'll need them. "Where" points to our c
 | 30 Nov | The extension's manifest is written by the build, with the API's site as its only host permission | A hand-edited manifest per address; `<all_urls>` | The code and the manifest can't disagree, and the extension can still reach only our API | — |
 | 30 Nov | The build refuses a plain `http://` API address except `localhost` / `127.0.0.1` | Allowing any address | Audio and (soon) login tokens would cross the internet unencrypted; failing the build is the earliest place to catch it | — |
 | 30 Nov | No zip of the extension yet: load the built `dist/` folder | A `package` script that zips `dist/` | For personal use Chrome loads the folder; a zip only matters for the Chrome Web Store, which waits for the legal check (stage 4) | Publishing to the Chrome Web Store |
+| 19 Dec | The web app leads with capture; import is a closed `<details>` section in the same card | Removing import from the web app; a separate capture card above it; tabs ("Capture" / "Import") | Import is agreed (F24) and still useful, so it stays one click away; one card is one place to add a lecture; `<details>` is built into the browser, keyboard-accessible, and needs no state | Learners still miss the extension, or import becomes the main way in |
 
 Planned but not yet decided: cold start, pricing (see `docs/design/tech-stack.md` §6 and `product-spec.md` §6.5).
 
@@ -380,6 +382,7 @@ Real mistakes from this project, kept because each one is a lesson.
 | A quiz test faked `performance.now()`, but React calls it too and used up the fake values | Don't fake a global the framework also uses; pass the dependency in (a `now` prop) |
 | Scripted edits with backslashes lost them (`\n` became a real line break) three times | Use a direct file edit for code with escapes, and run the tests after every edit |
 | 278 tests passed, yet the app answered "201 accepted" for consent it never saved. The tests replace the session with one that never commits, so the commit (and its timing) was never tested. Running the app for real, with the worker busy, made SQLite refuse the save | Test the real thing at least once (the manual checklist); when a test swaps out a part, ask what that part did that is now untested |
+| In the first real test, the paste box made a transcript look required, although capture needs none | The first form on a page reads as the required step: put the main path first, and tuck optional ones away |
 
 ## 6. A study order and good sources
 
