@@ -567,6 +567,20 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your three tests pass without any real waiting, and you can say why `wait` is a parameter
   instead of a `setTimeout` written inside the loop.
 
+## M8c: questions from screenshots
+
+### Exercise 56 ★★★: A second kind of evidence, all the way through
+- **Practise:** multimodal prompts, following a new case through every path, tests first (§3.6, §3.7)
+- **Look at:** `backend/src/vb/agents/reviewer.py` (the `screenshot` branch), `agents/dispute.py`
+  (`_screenshot`), `tests/agents/test_f21_screenshot_questions.py`, `tests/agents/test_f20_dispute.py`
+- **Do:** the Tutor's fix step can turn an image question into a transcript question (or the other way round).
+  Write a pipeline test first where the first draft rests on S2, the Reviewer flags it ("the screenshot does not
+  support the key"), and the fix quotes the transcript instead. What should be stored: `screenshot_id`, the
+  rewatch times, the quote? Make the test pass if anything is wrong, and add a line to the M8c checklist if you
+  find a case only a real run can show.
+- **Done when:** your test passes, and you can list every place a question's evidence is used after it is stored
+  (feedback, rewatch, dispute, dispute rate) and say which ones your test covers.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

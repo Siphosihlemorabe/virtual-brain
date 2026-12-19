@@ -71,6 +71,7 @@ def answer(item_id: uuid.UUID, body: AnswerIn, session: SessionDep, learner: Lea
         cited_quote=item.cited_quote,
         cited_start_s=item.cited_start_s,
         cited_end_s=item.cited_end_s,
+        screenshot_id=item.screenshot_id,
     )
 
 

@@ -27,6 +27,7 @@ class Item(BaseModel):
     review_log: list[dict[str, Any]]
     prompt_version: str
     model: str
+    screenshot_id: uuid.UUID | None = None  # set: image-based, resting on this screenshot (F21)
 
 
 # D5: three confidence levels, chosen before the options are shown. 0.25 is chance with four options.
@@ -77,6 +78,7 @@ class AnswerResult(BaseModel):
     cited_quote: str
     cited_start_s: float | None  # None for transcripts without timestamps
     cited_end_s: float | None
+    screenshot_id: uuid.UUID | None  # an image-based question (F21): its screenshot is the evidence; show it
 
 
 ReportOutcome = Literal["pending", "ai_wrong", "learner_wrong", "unclear"]
@@ -104,6 +106,7 @@ class DisputeRate(BaseModel):
     """How often one prompt version's questions are reported, and how reports ended (F20 quality tracking)."""
 
     prompt_version: str
+    image_based: bool  # questions resting on a screenshot (F21), counted apart
     questions: int
     reports: int  # each one a human intervention: the learner had to step in
     ai_wrong: int

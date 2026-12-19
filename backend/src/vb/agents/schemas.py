@@ -53,6 +53,13 @@ class DraftQuestion(BaseModel):
         description="One per option: the name of the course concept a wrong option describes, or null. Null for "
         "the correct option."
     )
+    # F21 (tutor.v2): set when the answer is shown on a screenshot rather than said; the quote is then its visible
+    # text. Defaults to None so replies written before screenshots (tutor.v1, recorded tests) still fit.
+    screenshot: str | None = Field(
+        default=None,
+        description="The label of the screenshot that shows the correct answer (e.g. S2), if the answer is on a "
+        "screenshot and not in the transcript; otherwise null.",
+    )
 
 
 class TutorReply(BaseModel):

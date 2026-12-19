@@ -1,8 +1,10 @@
 """A provider that returns recorded replies: no API key, no cost, same answer every time. The default."""
 
+from collections.abc import Sequence
+
 from pydantic import BaseModel, ValidationError
 
-from vb.llm.provider import LLMError, ProviderResult, T
+from vb.llm.provider import Image, LLMError, ProviderResult, T
 
 
 class FakeProvider:
@@ -11,9 +13,13 @@ class FakeProvider:
         # One string: the same reply every time. A list: a script, one reply per call, in order.
         self.replies = {schema: reply if isinstance(reply, str) else list(reply) for schema, reply in replies.items()}
         self.calls: list[tuple[str, str]] = []  # (system, user) of every call, so tests can check what was sent
+        self.images: list[list[str]] = []  # the labels of the images each call was shown (F21)
 
-    def complete(self, system: str, user: str, schema: type[T], model: str, max_tokens: int) -> ProviderResult[T]:
+    def complete(
+        self, system: str, user: str, schema: type[T], model: str, max_tokens: int, images: Sequence[Image] = ()
+    ) -> ProviderResult[T]:
         self.calls.append((system, user))
+        self.images.append([image.label for image in images])
         recorded = self.replies.get(schema)
         if recorded is None:
             raise LLMError(f"no recorded reply for {schema.__name__}")

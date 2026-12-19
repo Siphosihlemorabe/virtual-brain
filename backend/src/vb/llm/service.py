@@ -6,6 +6,7 @@ records every call, successful or not, in llm_call.
 
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Generic
@@ -19,7 +20,7 @@ from vb.llm.claude_cli_provider import ClaudeCLIProvider
 from vb.llm.fake import FakeProvider
 from vb.llm.pricing import cost_usd
 from vb.llm.prompts import PROMPT_DIR, load_prompt, prompt_versions, render
-from vb.llm.provider import LLMError, LLMProvider, T
+from vb.llm.provider import Image, LLMError, LLMProvider, T
 
 DEFAULT_MAX_TOKENS = 4000
 
@@ -84,6 +85,7 @@ def complete(
     job_id: uuid.UUID | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     prompt_dir: Path = PROMPT_DIR,
+    images: Sequence[Image] = (),
 ) -> Completion[T]:
     """Ask the model; return output matching `schema`, or raise LLMError. Every attempt is recorded.
 
@@ -97,7 +99,7 @@ def complete(
 
     started = time.monotonic()
     try:
-        result = provider.complete(prompt.system, user, schema, model, max_tokens)
+        result = provider.complete(prompt.system, user, schema, model, max_tokens, images)
     except LLMError as e:
         _record(session, job_id, prompt_id, prompt.version, model, 0, 0, started, ok=False, error=str(e))
         raise

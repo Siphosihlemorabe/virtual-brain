@@ -71,6 +71,18 @@ Setup: as M6, with the backend restarted after M8a (migrations to `0030`), and t
 - [ ] **Still light (F21).** Task Manager: Chrome's "Virtual Brain" offscreen process stays reasonable while
       capturing (note its memory).
 
+## M8c: questions from screenshots (F21)
+
+Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 19 Dec with a test slide).
+
+- [ ] **The Tutor sees the slides.** After a segment with slides, the agent log says "N screenshot(s) of this
+      segment shown to the Tutor".
+- [ ] **An image question is fair.** If a question rests on a slide, answering it shows that slide under the
+      feedback, with "Text on the screenshot: …", and the slide really shows the answer.
+- [ ] **Its rewatch time is right.** "Rewatch" points at the moment the slide was on screen.
+- [ ] **Reporting it works.** "This is wrong" on an image question gets a verdict that talks about the slide, not
+      "the quote was not found".
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the

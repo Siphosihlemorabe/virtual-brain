@@ -6,11 +6,15 @@ Learner wrong: the quote is shown, the answers stand. Unclear: disputed for that
 
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 
+import pytest
 from sqlalchemy.orm import Session
 
 from vb.agents.dispute import review_report
 from vb.agents.schemas import DisputeReply
+from vb.capture import repository as screenshots
+from vb.capture.images import FolderImageStore
 from vb.core.jobs.runner import JobContext
 from vb.courses.repository import find_or_create_concept
 from vb.courses.schemas import Course, Segment
@@ -19,6 +23,7 @@ from vb.quiz import repository as quiz
 from vb.quiz.schemas import Item
 
 NewSegment = Callable[..., tuple[Course, Segment]]
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
 QUOTE = "AWS is responsible for security of the cloud"  # from tests/agents/conftest.py TRANSCRIPT, line 1
 
 
@@ -160,3 +165,46 @@ def test_f20_when_answers_stop_counting_the_brain_is_rebuilt_without_them(
     assert len(states_for(session, learner_id)) == 1  # the two answers were counted
     review_report(ctx, verdict("ai_wrong"), report_id)
     assert states_for(session, learner_id) == []  # ...and no longer are
+
+
+def test_f21_a_reported_image_question_is_judged_from_its_screenshot(
+    session: Session, ctx: JobContext, new_segment: NewSegment, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Its quote is text on a slide, so it is never in the transcript: that must not make it "wrong" by itself.
+    store = FolderImageStore(tmp_path)
+    monkeypatch.setattr("vb.agents.dispute.image_store", lambda: store)
+    item, _, report_id = reported(session, new_segment, quote="Guest OS patching: customer")
+    shot = screenshots.add_screenshot(
+        session, item_lecture(session, item), 20.0, "auto", "image/png", store.put(PNG, "image/png")
+    )
+    quiz.set_item_screenshot(session, item.id, shot.id)
+    provider = verdict("learner_wrong", "The slide says the customer patches the guest OS.")
+    review_report(ctx, provider, report_id)
+
+    assert quiz.get_report(session, report_id).outcome == "learner_wrong"  # type: ignore[union-attr]
+    assert provider.images == [["Screenshot (at 0:20)"]]
+    assert "screenshot" in provider.calls[0][0].lower()
+
+
+def test_f21_if_the_screenshot_was_deleted_the_report_is_unclear(
+    session: Session, ctx: JobContext, new_segment: NewSegment, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = FolderImageStore(tmp_path)
+    monkeypatch.setattr("vb.agents.dispute.image_store", lambda: store)
+    item, learner_id, report_id = reported(session, new_segment, quote="Guest OS patching: customer")
+    quiz.set_item_screenshot(session, item.id, uuid.uuid4())  # points at a screenshot that no longer exists
+    provider = FakeProvider({})  # nothing to show the model, so no call
+    review_report(ctx, provider, report_id)
+
+    report = quiz.get_report(session, report_id)
+    assert report is not None and report.outcome == "unclear" and "deleted" in (report.reviewer_note or "")
+    assert provider.calls == []
+    assert len(quiz.excluded_attempt_ids(session, learner_id)) == 2  # unclear: the answers don't count
+
+
+def item_lecture(session: Session, item: Item) -> uuid.UUID:
+    from vb.courses.repository import get_segment
+
+    found = get_segment(session, item.segment_id)
+    assert found is not None
+    return found[1].lecture_id

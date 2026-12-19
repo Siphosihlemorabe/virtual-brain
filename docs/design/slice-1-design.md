@@ -281,7 +281,7 @@ showed slides, code and quizzes carry much of the course (R§11). F25 (course qu
 |---|---|---|
 | M8a | Storage and the notice (backend) | A `screenshot` table; an image store (a local folder now, S3 when deployed) passing a contract suite; upload (consent first, images only, 2 MB), list, image and delete endpoints; the notice says screenshots are kept and the video never is, with a new version |
 | M8b | The extension | The tab's picture is captured with its sound; checked once a second; kept and uploaded only when it changed enough (unit tests on fixed images); "Add screenshot"; checked in Chrome |
-| M8c | Questions see screenshots | The model layer takes images; the Tutor gets only the segment's screenshots; image-based items cite their screenshot; the Reviewer's blind solve uses the screenshot alone |
+| M8c (built 19 Dec) | Questions see screenshots | The model layer takes images; the Tutor gets only the segment's screenshots; image-based items cite their screenshot; the Reviewer's blind solve uses the screenshot alone |
 | M8d | The web app | A lecture's screenshots with their times, and Delete |
 
 ## 14. Risks and open questions

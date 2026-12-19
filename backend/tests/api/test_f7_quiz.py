@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from vb.accounts.repository import create_learner
 from vb.courses import repository as courses
 from vb.courses.transcripts import Cue
-from vb.quiz.repository import attempts_for_item, create_item
+from vb.quiz.repository import attempts_for_item, create_item, set_item_screenshot
 
 QUESTION = "Who secures the hardware that runs the cloud?"
 OPTIONS = ["AWS", "The customer", "Both equally", "Neither"]
@@ -176,3 +176,14 @@ def test_f8_answering_updates_the_brain_for_that_concept(client: TestClient, ses
     answer(client, item_id, chosen=0)
     [state] = states_for(session, me)
     assert state.p_mastery == pytest.approx(0.5573, abs=1e-4)  # one right answer from the start (F8)
+
+
+def test_f21_feedback_on_an_image_question_points_at_its_screenshot(
+    client: TestClient, session: Session, me: uuid.UUID
+) -> None:
+    _, text_item = make_item(session, me)
+    _, image_item = make_item(session, me)
+    shot_id = uuid.uuid4()
+    set_item_screenshot(session, uuid.UUID(image_item), shot_id)
+    assert answer(client, text_item, 0).json()["screenshot_id"] is None  # the quote is the evidence
+    assert answer(client, image_item, 0).json()["screenshot_id"] == str(shot_id)  # the screenshot is

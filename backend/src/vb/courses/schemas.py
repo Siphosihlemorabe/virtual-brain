@@ -64,6 +64,7 @@ class TranscriptLine(BaseModel):
 
 class Segment(BaseModel):
     id: uuid.UUID
+    lecture_id: uuid.UUID
     position: int
     start_s: float | None
     end_s: float | None

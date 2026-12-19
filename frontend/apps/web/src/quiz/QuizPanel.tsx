@@ -3,6 +3,7 @@ import type { AnswerResult, ApiClient } from "@vb/api-client";
 import { Card } from "@vb/ui";
 import { useState } from "react";
 
+import { screenshotUrl } from "../api";
 import { clock } from "../courses/LecturesPanel";
 import { ReportBox } from "./ReportBox";
 
@@ -151,7 +152,23 @@ export function QuizPanel({
               {feedback.correct ? "Right." : `Not quite. The answer is ${feedback.key_text}.`}
             </p>
           )}
-          <blockquote className="border-l-4 border-slate-300 pl-3 text-sm italic">“{feedback.cited_quote}”</blockquote>
+          {feedback.screenshot_id ? (
+            // F21: the question rests on what the lecture showed, so the screenshot itself is the evidence.
+            <figure className="space-y-1">
+              <img
+                src={screenshotUrl(feedback.screenshot_id)}
+                alt="The screenshot this question rests on"
+                className="w-full rounded-lg border border-slate-200"
+              />
+              <figcaption className="text-sm text-slate-600">
+                Text on the screenshot: “{feedback.cited_quote}”
+              </figcaption>
+            </figure>
+          ) : (
+            <blockquote className="border-l-4 border-slate-300 pl-3 text-sm italic">
+              “{feedback.cited_quote}”
+            </blockquote>
+          )}
           {feedback.cited_start_s !== null && (
             <p className="text-sm text-slate-600">
               Rewatch {clock(feedback.cited_start_s)}–{clock(feedback.cited_end_s ?? feedback.cited_start_s)}

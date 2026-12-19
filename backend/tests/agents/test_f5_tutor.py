@@ -36,7 +36,7 @@ def test_f5_the_tutor_gets_plain_lines_this_segments_concepts_and_the_others(
 
     questions, maker = write_questions(ctx, provider, segment, [shared], [shared, ec2])
     assert questions == [QUESTION, QUESTION]
-    assert maker[0] == "tutor.v1"  # the version really used, for storing with each question
+    assert maker[0] == "tutor.v2"  # the version really used, for storing with each question
     [(_, sent)] = provider.calls
     # No line numbers or times, so a quote copied from the transcript is only words that were said.
     assert "\nAWS is responsible for security of the cloud:\n" in sent and "00:05" not in sent
@@ -66,7 +66,7 @@ def test_f6_a_fix_request_carries_the_question_and_the_reviewers_reasons(
 
     problems = ["the quote was not found in this segment's transcript"]
     fixed, maker = fix_question(ctx, provider, segment, [shared], QUESTION, problems)
-    assert fixed == reply and maker[0] == "tutor_fix.v1"
+    assert fixed == reply and maker[0] == "tutor_fix.v2"
     [(_, sent)] = provider.calls
     assert "- the quote was not found in this segment's transcript" in sent
     assert QUESTION.question in sent and '"key_index":0' in sent  # the Tutor sees its own key: it wrote it

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vb.core.db import Entity, UTCDateTime
@@ -32,6 +32,9 @@ class ItemRecord(Entity):
     review_log: Mapped[list[Any]] = mapped_column(JSON)  # the Reviewer's flags, fixes and re-checks
     prompt_version: Mapped[str] = mapped_column(String(100))  # e.g. "tutor.v1"
     model: Mapped[str] = mapped_column(String(100))
+    # F21: the screenshot an image-based question rests on (null: it rests on the transcript). No foreign key: added
+    # to an existing table (0032), and a deleted screenshot only loses its picture, never the question's history.
+    screenshot_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
 
 
 class AttemptRecord(Entity):

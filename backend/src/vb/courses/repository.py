@@ -218,6 +218,7 @@ def segments_for(session: Session, lecture_id: uuid.UUID) -> list[Segment]:
 def _segment(record: SegmentRecord) -> Segment:
     return Segment(
         id=record.id,
+        lecture_id=record.lecture_id,
         position=record.position,
         start_s=record.start_s,
         end_s=record.end_s,

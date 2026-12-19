@@ -2,17 +2,22 @@
 
 No API key and no API bill, but it only works on a machine where you are logged in to Claude Code, so it can
 never be deployed. Production uses AnthropicProvider. Structured output comes from the CLI's --json-schema option.
+Images (F21) go in as one stream-json message; the CLI then answers in stream-json, ending with a "result" event
+(checked by hand on 19 Dec: it read the text of a test slide exactly).
 """
 
 import json
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 
-from vb.llm.provider import LLMError, ProviderResult, T
+from vb.llm.anthropic_provider import content_blocks
+from vb.llm.provider import Image, LLMError, ProviderResult, T
 
 
 class ClaudeCLIProvider:
@@ -20,7 +25,9 @@ class ClaudeCLIProvider:
         self.executable = executable
         self.timeout_seconds = timeout_seconds
 
-    def complete(self, system: str, user: str, schema: type[T], model: str, max_tokens: int) -> ProviderResult[T]:
+    def complete(
+        self, system: str, user: str, schema: type[T], model: str, max_tokens: int, images: Sequence[Image] = ()
+    ) -> ProviderResult[T]:
         # max_tokens has no CLI option; the CLI manages output length itself.
         path = shutil.which(self.executable)
         if path is None:
@@ -37,8 +44,7 @@ class ClaudeCLIProvider:
             "--no-session-persistence",  # don't save a chat session for every call
             "--tools",
             "",  # no tools: the model only answers, it can't read files or run commands
-            "--output-format",
-            "json",
+            *_formats(bool(images)),
             "--model",
             model,
             "--system-prompt-file",
@@ -51,7 +57,7 @@ class ClaudeCLIProvider:
         try:
             completed = subprocess.run(
                 command,
-                input=user,  # the user message goes in on stdin, not on the command line
+                input=_stdin(user, images),  # the message goes in on stdin, not on the command line
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -64,8 +70,8 @@ class ClaudeCLIProvider:
             Path(prompt_file.name).unlink(missing_ok=True)
 
         try:
-            data = json.loads(completed.stdout)
-        except json.JSONDecodeError as e:
+            data = _result(completed.stdout, streamed=bool(images))
+        except (json.JSONDecodeError, LookupError) as e:
             raise LLMError(f"claude CLI gave no JSON: {(completed.stderr or completed.stdout)[:200]}") from e
         if data.get("is_error"):
             raise LLMError(f"claude CLI error: {str(data.get('result'))[:200]}")
@@ -83,3 +89,30 @@ class ClaudeCLIProvider:
             input_tokens=int(usage.get("input_tokens", 0)),
             output_tokens=int(usage.get("output_tokens", 0)),
         )
+
+
+def _formats(with_images: bool) -> list[str]:
+    """Text in and one JSON answer out; or, with images, stream-json both ways (the CLI requires the pair)."""
+    if with_images:
+        return ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+    return ["--output-format", "json"]
+
+
+def _stdin(user: str, images: Sequence[Image]) -> str:
+    if not images:
+        return user
+    message = {"type": "user", "message": {"role": "user", "content": content_blocks(user, images)}}
+    return json.dumps(message) + "\n"
+
+
+def _result(stdout: str, streamed: bool) -> dict[str, Any]:
+    """The answer: the whole output, or in stream-json the last "result" event (LookupError if there is none)."""
+    if not streamed:
+        data: dict[str, Any] = json.loads(stdout)
+        return data
+    events = [json.loads(line) for line in stdout.splitlines() if line.strip()]
+    results = [event for event in events if event.get("type") == "result"]
+    if not results:
+        raise LookupError("no result event")
+    last: dict[str, Any] = results[-1]
+    return last

@@ -507,6 +507,8 @@ export interface components {
             cited_start_s: number | null;
             /** Cited End S */
             cited_end_s: number | null;
+            /** Screenshot Id */
+            screenshot_id: string | null;
         };
         /** Body_import_uploaded_v1_courses__course_id__lectures_upload_post */
         Body_import_uploaded_v1_courses__course_id__lectures_upload_post: {
@@ -725,6 +727,8 @@ export interface components {
         DisputeRate: {
             /** Prompt Version */
             prompt_version: string;
+            /** Image Based */
+            image_based: boolean;
             /** Questions */
             questions: number;
             /** Reports */
@@ -958,6 +962,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
             /** Position */
             position: number;
             /** Start S */

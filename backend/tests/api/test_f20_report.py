@@ -96,3 +96,14 @@ def test_f20_another_learners_question_or_report_is_not_found(client: TestClient
     their_report = quiz.create_report(session, uuid.UUID(theirs), other.id, "no")
     assert client.get(f"/v1/reports/{their_report.id}").status_code == 404
     assert client.get("/v1/quality/disputes").json() == []  # only your own questions count
+
+
+def test_f21_image_questions_are_counted_apart_in_the_dispute_rate(client: TestClient, session: Session) -> None:
+    learner = me(client)
+    _, text_item = make_item(session, learner)
+    _, image_item = make_item(session, learner)
+    quiz.set_item_screenshot(session, uuid.UUID(image_item), uuid.uuid4())
+    report(client, image_item)
+    rates = {(r["prompt_version"], r["image_based"]): r for r in client.get("/v1/quality/disputes").json()}
+    assert rates[("tutor.v1", False)]["reports"] == 0 and rates[("tutor.v1", False)]["questions"] == 1
+    assert rates[("tutor.v1", True)]["reports"] == 1 and rates[("tutor.v1", True)]["dispute_rate"] == 1.0

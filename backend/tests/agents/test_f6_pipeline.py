@@ -149,8 +149,8 @@ def test_f5_every_question_records_who_wrote_it_and_why_it_passed_or_failed(
     run(session, segment, scripted_run())
     q1, q2, _ = stored(session, segment)
     settings = get_settings()
-    assert (q1.prompt_version, q1.model) == ("tutor.v1", model_for("tutor", settings))
-    assert (q2.prompt_version, q2.model) == ("tutor_fix.v1", model_for("tutor_fix", settings))  # the fixed version
+    assert (q1.prompt_version, q1.model) == ("tutor.v2", model_for("tutor", settings))
+    assert (q2.prompt_version, q2.model) == ("tutor_fix.v2", model_for("tutor_fix", settings))  # the fixed version
     assert [entry["step"] for entry in q2.review_log] == ["flag", "fix", "recheck"]
     assert q1.review_log == [{"step": "check", "passed": True, "problems": []}]
 

@@ -28,6 +28,7 @@ def create_item(
     review_log: list[dict[str, Any]],
     prompt_version: str,
     model: str,
+    screenshot_id: uuid.UUID | None = None,
 ) -> Item:
     record = ItemRecord(
         concept_id=concept_id,
@@ -43,6 +44,7 @@ def create_item(
         review_log=review_log,
         prompt_version=prompt_version,
         model=model,
+        screenshot_id=screenshot_id,
     )
     session.add(record)
     session.flush()
@@ -184,16 +186,27 @@ def reported_item_ids(session: Session, learner_id: uuid.UUID, outcomes: tuple[s
     return set(session.scalars(stmt))
 
 
+def set_item_screenshot(session: Session, item_id: uuid.UUID, screenshot_id: uuid.UUID | None) -> None:
+    """Point a question at the screenshot it rests on (F21), or at none."""
+    record = session.get(ItemRecord, item_id)
+    if record is not None:
+        record.screenshot_id = screenshot_id
+        session.flush()
+
+
 def dispute_rates(session: Session, item_ids: list[uuid.UUID]) -> list[DisputeRate]:
-    """Reports per prompt version, over these questions (a learner's own)."""
+    """Reports per prompt version, over these questions (a learner's own). Image-based questions (F21) are counted
+    apart: an image can't be checked word for word in code, so their quality is watched on its own."""
     if not item_ids:
         return []
-    stmt = select(ItemRecord.id, ItemRecord.prompt_version).where(ItemRecord.id.in_(item_ids))
-    versions: dict[uuid.UUID, str] = {item_id: version for item_id, version in session.execute(stmt)}
+    stmt = select(ItemRecord.id, ItemRecord.prompt_version, ItemRecord.screenshot_id).where(ItemRecord.id.in_(item_ids))
+    versions: dict[uuid.UUID, tuple[str, bool]] = {
+        item_id: (version, shot is not None) for item_id, version, shot in session.execute(stmt)
+    }
     outcomes = session.execute(
         select(ItemReportRecord.item_id, ItemReportRecord.outcome).where(ItemReportRecord.item_id.in_(item_ids))
     )
-    counts: dict[str, dict[str, int]] = {}
+    counts: dict[tuple[str, bool], dict[str, int]] = {}
     for version in versions.values():
         counts.setdefault(
             version, {"questions": 0, "reports": 0, "ai_wrong": 0, "learner_wrong": 0, "unclear": 0, "pending": 0}
@@ -204,8 +217,8 @@ def dispute_rates(session: Session, item_ids: list[uuid.UUID]) -> list[DisputeRa
         row["reports"] += 1
         row[outcome] += 1
     return [
-        DisputeRate(prompt_version=v, dispute_rate=round(c["reports"] / c["questions"], 3), **c)
-        for v, c in sorted(counts.items())
+        DisputeRate(prompt_version=v, image_based=image, dispute_rate=round(c["reports"] / c["questions"], 3), **c)
+        for (v, image), c in sorted(counts.items())
     ]
 
 

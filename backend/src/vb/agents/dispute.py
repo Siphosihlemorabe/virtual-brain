@@ -2,6 +2,8 @@
 
 Code first: if the quote isn't in the transcript or the options are broken, the question is wrong without asking
 the model. Otherwise the model judges, from the transcript and quote, with the learner's objection as evidence.
+An image-based question (F21) is judged from its screenshot instead (its quote is text on a slide, never in the
+transcript); if the screenshot has been deleted, nothing can settle it, so it is unclear.
 Runs as the "review_report" job. Safe to run twice: a report that is no longer pending is left alone.
 """
 
@@ -14,13 +16,16 @@ from vb.agents.calls import ask
 from vb.agents.checks import check_options, find_quote
 from vb.agents.reviewer import LETTERS
 from vb.agents.schemas import DisputeReply
+from vb.agents.screenshots import clock
 from vb.agents.tutor import plain_lines
+from vb.capture import repository as screenshots
+from vb.capture.images import ImageNotFound, image_store
 from vb.core.config import get_settings
 from vb.core.db import utcnow
 from vb.core.jobs.runner import Handler, JobContext
 from vb.courses.repository import get_segment
 from vb.learning.brain import rebuild_concept
-from vb.llm.provider import LLMProvider
+from vb.llm.provider import Image, LLMProvider
 from vb.llm.service import provider_from_settings
 from vb.quiz import repository as quiz
 
@@ -50,11 +55,15 @@ def review_report(ctx: JobContext, provider: LLMProvider, report_id: uuid.UUID) 
     _, segment = found
 
     problems = check_options(item.options, item.key_index)
-    if find_quote(item.cited_quote, segment.lines) is None:
+    shot = _screenshot(ctx.session, item.screenshot_id) if item.screenshot_id else None
+    if item.screenshot_id is None and find_quote(item.cited_quote, segment.lines) is None:
         problems.insert(0, "the quote was not found in this segment's transcript")
     if problems:
         verdict, note = "ai_wrong", "; ".join(problems)
         ctx.log(AGENT, "flag", f"report checked in code: {note}")
+    elif item.screenshot_id is not None and shot is None:
+        verdict, note = "unclear", "The screenshot this question rests on was deleted, so it can't be checked."
+        ctx.log(AGENT, "info", f"report verdict: unclear: {note}")
     else:
         options = "\n".join(
             f"{LETTERS[i]}. {text}" + ("  (marked correct)" if i == item.key_index else "")
@@ -67,7 +76,10 @@ def review_report(ctx: JobContext, provider: LLMProvider, report_id: uuid.UUID) 
             "lines": plain_lines(segment),
             "objection": report.reason or "",
         }
-        reply = ask(ctx, provider, AGENT, "reviewer_dispute", inputs, DisputeReply).parsed
+        if shot is None:
+            reply = ask(ctx, provider, AGENT, "reviewer_dispute", inputs, DisputeReply).parsed
+        else:  # judged from the screenshot the question rests on
+            reply = ask(ctx, provider, AGENT, "reviewer_dispute_image", inputs, DisputeReply, images=[shot]).parsed
         verdict, note = reply.verdict, reply.explanation
         ctx.log(AGENT, "flag" if verdict == "ai_wrong" else "info", f"report verdict: {verdict}: {note}")
 
@@ -79,6 +91,19 @@ def review_report(ctx: JobContext, provider: LLMProvider, report_id: uuid.UUID) 
     quiz.resolve_report(ctx.session, report.id, verdict, note)
     if verdict in EXCLUDE:  # answers stopped counting: the Brain forgets what it learned from them
         rebuild_concept(ctx.session, report.learner_id, item.concept_id, now=utcnow())
+
+
+def _screenshot(session: Session, screenshot_id: uuid.UUID) -> Image | None:
+    """The screenshot an image-based question rests on, ready to show the model; None if it was deleted."""
+    found = screenshots.get_screenshot(session, screenshot_id)
+    if found is None:
+        return None
+    shot, key = found
+    try:
+        data = image_store().get(key)
+    except ImageNotFound:
+        return None
+    return Image(label=f"Screenshot (at {clock(shot.at_s)})", media_type=shot.content_type, data=data)
 
 
 def evaluation_cases(session: Session) -> list[dict[str, Any]]:

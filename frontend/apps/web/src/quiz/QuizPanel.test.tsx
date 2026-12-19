@@ -29,6 +29,7 @@ function result(overrides: Partial<AnswerResult>): AnswerResult {
     cited_quote: "AWS is responsible for security of the cloud",
     cited_start_s: 5,
     cited_end_s: 15,
+    screenshot_id: null,
     ...overrides,
   };
 }
@@ -85,6 +86,32 @@ describe("QuizPanel (F7)", () => {
       url: "/v1/items/item-1/attempts",
       body: { confidence: "sure", chosen_index: 0, seconds_taken: 7.5 },
     });
+  });
+
+  it("for a question resting on a screenshot, shows that screenshot as the evidence (F21)", async () => {
+    renderQuiz(
+      result({
+        screenshot_id: "shot-1",
+        cited_quote: "Guest OS patching: customer",
+        cited_start_s: 20,
+        cited_end_s: 20,
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Guessing" }));
+    fireEvent.click(screen.getByRole("button", { name: "AWS" }));
+
+    const picture = await screen.findByRole("img", { name: "The screenshot this question rests on" });
+    expect(picture.getAttribute("src")).toMatch(/\/v1\/screenshots\/shot-1\/image$/);
+    expect(screen.getByText(/Text on the screenshot/)).toBeInTheDocument();
+    expect(screen.getByText("Rewatch 0:20–0:20")).toBeInTheDocument();
+  });
+
+  it("for a question resting on the transcript, shows no screenshot", async () => {
+    renderQuiz(result({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Guessing" }));
+    fireEvent.click(screen.getByRole("button", { name: "AWS" }));
+    await screen.findByText("Right.");
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("shows right or wrong with the quote and where to rewatch, then moves on", async () => {

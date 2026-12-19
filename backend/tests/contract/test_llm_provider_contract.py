@@ -7,13 +7,14 @@ VB_RUN_PAID_TESTS=1 VB_ANTHROPIC_API_KEY=... uv run pytest tests/contract   # AP
 import os
 import shutil
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
 from vb.llm.anthropic_provider import AnthropicProvider
 from vb.llm.claude_cli_provider import ClaudeCLIProvider
 from vb.llm.fake import FakeProvider
-from vb.llm.provider import LLMProvider
+from vb.llm.provider import Image, LLMProvider
 from vb.llm.schemas import HealthCheckReply
 
 PAID = os.environ.get("VB_RUN_PAID_TESTS") == "1"
@@ -74,3 +75,29 @@ def test_provider_keeps_structured_output_with_a_multi_line_system_prompt(
         max_tokens=200,
     )
     assert result.parsed == HealthCheckReply(status="ok", echo="IAM controls access")
+
+
+SLIDE = Image(
+    label="Screenshot S1 (at 1:05)",
+    media_type="image/png",
+    data=(Path(__file__).parents[1] / "fixtures" / "slide_glacier.png").read_bytes(),  # says "Glacier Deep Archive"
+)
+
+
+@pytest.mark.parametrize("make_provider", PROVIDERS)
+def test_provider_reads_a_screenshot(make_provider: Callable[[], LLMProvider]) -> None:
+    # F21: screenshots go to the model as images, each with its label. The fake echoes what a real model reads.
+    provider = make_provider()
+    if isinstance(provider, FakeProvider):
+        provider.replies[HealthCheckReply] = '{"status": "ok", "echo": "Glacier Deep Archive: 12 hours"}'
+    result = provider.complete(
+        system="Reply only with the requested JSON.",
+        user='Reply with status "ok", and copy the text you see in screenshot S1 exactly into the echo field.',
+        schema=HealthCheckReply,
+        model="claude-haiku-4-5",
+        max_tokens=200,
+        images=[SLIDE],
+    )
+    assert result.parsed.status == "ok" and "Glacier Deep Archive" in result.parsed.echo
+    if isinstance(provider, FakeProvider):
+        assert provider.images == [["Screenshot S1 (at 1:05)"]]  # what each call was shown, by label

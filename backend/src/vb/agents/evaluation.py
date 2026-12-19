@@ -114,6 +114,7 @@ def score(ctx: JobContext, provider: LLMProvider, eval_set: EvalSet, shuffle: Sh
     for transcript in eval_set.transcripts:
         segment = Segment(
             id=uuid.uuid4(),
+            lecture_id=uuid.uuid4(),
             position=0,
             start_s=transcript.lines[0].start,
             end_s=transcript.lines[-1].end,

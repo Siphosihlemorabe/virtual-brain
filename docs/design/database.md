@@ -126,6 +126,7 @@ Not per learner.
 | `status` | String | `pending`, `live`, `dropped` (failed review), `retired` (F20, AI was wrong) |
 | `review_log` | JSON | Reviewer flags, fixes and re-checks |
 | `prompt_version`, `model` | String | Who made it (architecture §3) |
+| `screenshot_id` | Uuid, nullable | The screenshot an image-based question rests on (F21, migration 0032); its `cited_quote` is then text on that screenshot. No foreign key: added to an existing table, and deleting a screenshot must keep the question's history |
 
 **`attempt`**: every answer. **Append-only: rows are never changed or deleted** (except by delete-my-data).
 

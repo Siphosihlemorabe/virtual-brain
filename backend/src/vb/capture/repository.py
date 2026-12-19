@@ -29,6 +29,18 @@ def screenshots_for(session: Session, lecture_id: uuid.UUID) -> list[Screenshot]
     return [Screenshot.model_validate(r) for r in session.scalars(query)]
 
 
+def screenshots_between(
+    session: Session, lecture_id: uuid.UUID, after_s: float | None, upto_s: float | None
+) -> list[Screenshot]:
+    """A lecture's screenshots taken after `after_s` (None: from the start) up to `upto_s` (None: to the end)."""
+    query = select(ScreenshotRecord).where(ScreenshotRecord.lecture_id == lecture_id)
+    if after_s is not None:
+        query = query.where(ScreenshotRecord.at_s > after_s)
+    if upto_s is not None:
+        query = query.where(ScreenshotRecord.at_s <= upto_s)
+    return [Screenshot.model_validate(r) for r in session.scalars(query.order_by(ScreenshotRecord.at_s))]
+
+
 def get_screenshot(session: Session, screenshot_id: uuid.UUID) -> tuple[Screenshot, str] | None:
     """The screenshot and its image key (the key stays inside the backend: it is never handed out)."""
     record = session.get(ScreenshotRecord, screenshot_id)

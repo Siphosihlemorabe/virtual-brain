@@ -13,6 +13,7 @@ from vb.agents.calls import Maker
 from vb.agents.planner import plan
 from vb.agents.reviewer import Review, Shuffle, random_order, review
 from vb.agents.schemas import DraftQuestion
+from vb.agents.screenshots import SegmentShot, segment_shots
 from vb.agents.tutor import fix_question, write_questions
 from vb.core.config import get_settings
 from vb.core.jobs.runner import Handler, JobContext
@@ -63,10 +64,13 @@ def process_segment(
         ctx.log(AGENT, "info", "no concepts taught in this segment, so no questions")
         return
     course_concepts = concepts_for(ctx.session, course.id)
+    shots = segment_shots(ctx.session, segment)  # F21: only this segment's own screenshots
+    if shots:
+        ctx.log(AGENT, "info", f"{len(shots)} screenshot(s) of this segment shown to the Tutor")
 
-    drafts, tutor_maker = write_questions(ctx, provider, segment, concepts, course_concepts)
+    drafts, tutor_maker = write_questions(ctx, provider, segment, concepts, course_concepts, shots)
     outcomes = [
-        _review_and_fix(ctx, provider, n, draft, tutor_maker, segment, concepts, course_concepts, shuffle)
+        _review_and_fix(ctx, provider, n, draft, tutor_maker, segment, concepts, course_concepts, shuffle, shots)
         for n, draft in enumerate(drafts, start=1)
     ]
     for n, outcome in enumerate(outcomes, start=1):
@@ -92,9 +96,10 @@ def _review_and_fix(
     concepts: list[Concept],
     course_concepts: list[Concept],
     shuffle: Shuffle,
+    shots: list[SegmentShot],
 ) -> Outcome:
     """Check; if flagged, the Tutor fixes it ONCE and it is checked again: then live, or dropped."""
-    first = review(ctx, provider, draft, segment, concepts, course_concepts, shuffle)
+    first = review(ctx, provider, draft, segment, concepts, course_concepts, shuffle, screenshots=shots)
     if first.passed:
         ctx.log(reviewer.AGENT, "info", f"q{n} passed")
         return Outcome(draft, first, "live", tutor_maker, False, [{"step": "check", "passed": True, "problems": []}])
@@ -102,11 +107,11 @@ def _review_and_fix(
     ctx.log(reviewer.AGENT, "flag", f"FLAG q{n}: {'; '.join(first.problems)}")
     story: list[dict[str, Any]] = [{"step": "flag", "problems": first.problems}]
 
-    fix, fix_maker = fix_question(ctx, provider, segment, concepts, draft, first.problems)
+    fix, fix_maker = fix_question(ctx, provider, segment, concepts, draft, first.problems, shots)
     ctx.log(tutor.AGENT, "fix", f"fix q{n}: {fix.what_changed}")
     story.append({"step": "fix", "what_changed": fix.what_changed, "before": draft.model_dump()})
 
-    again = review(ctx, provider, fix.question, segment, concepts, course_concepts, shuffle)
+    again = review(ctx, provider, fix.question, segment, concepts, course_concepts, shuffle, screenshots=shots)
     story.append({"step": "recheck", "passed": again.passed, "problems": again.problems})
     if again.passed:
         ctx.log(reviewer.AGENT, "recheck", f"re-check q{n}: passed")
@@ -121,7 +126,9 @@ def _store(ctx: JobContext, n: int, segment: Segment, outcome: Outcome) -> None:
         ctx.log(reviewer.AGENT, "info", f"q{n} not stored: it tests no concept of this segment")
         return
     prompt_version, model = outcome.maker
-    span = outcome.review.span
+    span, shot = outcome.review.span, outcome.review.shot
+    # Where to rewatch: the quote's lines in the transcript, or the moment the screenshot was taken (F21).
+    start, end = (shot.at_s, shot.at_s) if shot else (span.start, span.end) if span else (None, None)
     create_item(
         ctx.session,
         concept_id=outcome.review.concept_id,
@@ -129,12 +136,13 @@ def _store(ctx: JobContext, n: int, segment: Segment, outcome: Outcome) -> None:
         question=outcome.question.question,
         options=outcome.question.options,
         key_index=outcome.question.key_index,
-        cited_start_s=span.start if span else None,
-        cited_end_s=span.end if span else None,
+        cited_start_s=start,
+        cited_end_s=end,
         cited_quote=outcome.question.quote,
         distractor_concepts=outcome.review.option_concept_ids,
         status=outcome.status,
         review_log=outcome.log,
         prompt_version=prompt_version,
         model=model,
+        screenshot_id=shot.screenshot_id if shot else None,
     )
