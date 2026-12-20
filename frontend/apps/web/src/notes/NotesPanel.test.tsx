@@ -43,6 +43,17 @@ function fakeServer() {
   const fetchImpl: typeof fetch = async (input) => {
     const request = input as Request;
     const path = new URL(request.url).pathname;
+    if (path === "/v1/notes/n-2/questions")
+      return new Response(
+        JSON.stringify({ status: request.method === "POST" ? "queued" : "done", live: 1, error: null }),
+        {
+          status: request.method === "POST" ? 202 : 200,
+        },
+      );
+    if (path === "/v1/notes/n-2/quiz")
+      return new Response(
+        JSON.stringify([{ item_id: "i-1", question: "Is S3 for objects?", options: [{ index: 0, text: "Yes" }] }]),
+      );
     if (request.method !== "GET") {
       const body = request.method === "DELETE" ? null : await request.json();
       sent.push({ method: request.method, path, body });
@@ -91,6 +102,13 @@ describe("NotesPanel (F29)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save note" }));
     await expect.poll(() => server.sent).toHaveLength(1);
     expect(server.sent[0]!.body).toEqual({ text: "Book the exam.", lecture_id: null, at_s: null });
+  });
+
+  it("quizzes you on a note: asks for questions, waits, then shows them", async () => {
+    renderPanel();
+    const [quizMe] = await screen.findAllByRole("button", { name: "Quiz me on this note" });
+    fireEvent.click(quizMe!);
+    expect(await screen.findByText("Is S3 for objects?", {}, { timeout: 4000 })).toBeInTheDocument();
   });
 
   it("edits a note, and deletes one only after you confirm", async () => {

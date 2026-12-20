@@ -3,7 +3,8 @@
 Code first: if the quote isn't in the transcript or the options are broken, the question is wrong without asking
 the model. Otherwise the model judges, from the transcript and quote, with the learner's objection as evidence.
 An image-based question (F21) is judged from its screenshot instead (its quote is text on a slide, never in the
-transcript); if the screenshot has been deleted, nothing can settle it, so it is unclear.
+transcript), and a question from the learner's note (F29) against that note; if the screenshot or note has
+been deleted, nothing can settle it, so it is unclear.
 Runs as the "review_report" job. Safe to run twice: a report that is no longer pending is left alone.
 """
 
@@ -24,9 +25,11 @@ from vb.core.config import get_settings
 from vb.core.db import utcnow
 from vb.core.jobs.runner import Handler, JobContext
 from vb.courses.repository import get_segment
+from vb.courses.schemas import TranscriptLine
 from vb.learning.brain import rebuild_concept
 from vb.llm.provider import Image, LLMProvider
 from vb.llm.service import provider_from_settings
+from vb.notes import repository as notes
 from vb.quiz import repository as quiz
 
 AGENT = "Reviewer"
@@ -56,13 +59,21 @@ def review_report(ctx: JobContext, provider: LLMProvider, report_id: uuid.UUID) 
 
     problems = check_options(item.options, item.key_index)
     shot = _screenshot(ctx.session, item.screenshot_id) if item.screenshot_id else None
-    if item.screenshot_id is None and find_quote(item.cited_quote, segment.lines) is None:
+    found_note = notes.get_note(ctx.session, item.note_id) if item.note_id else None
+    if found_note is not None:  # F29: the evidence is the learner's note, not the transcript
+        note_lines = [line for line in found_note[0].text.splitlines() if line.strip()]
+        segment = segment.model_copy(
+            update={"lines": [TranscriptLine(start=None, end=None, text=line) for line in note_lines]}
+        )
+    evidence_gone = (item.screenshot_id is not None and shot is None) or (item.note_id is not None and not found_note)
+    if not evidence_gone and item.screenshot_id is None and find_quote(item.cited_quote, segment.lines) is None:
         problems.insert(0, "the quote was not found in this segment's transcript")
     if problems:
         verdict, note = "ai_wrong", "; ".join(problems)
         ctx.log(AGENT, "flag", f"report checked in code: {note}")
-    elif item.screenshot_id is not None and shot is None:
-        verdict, note = "unclear", "The screenshot this question rests on was deleted, so it can't be checked."
+    elif evidence_gone:
+        what = "screenshot" if item.screenshot_id is not None else "note"
+        verdict, note = "unclear", f"The {what} this question rests on was deleted, so it can't be checked."
         ctx.log(AGENT, "info", f"report verdict: unclear: {note}")
     else:
         options = "\n".join(

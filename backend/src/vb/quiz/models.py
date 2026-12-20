@@ -35,6 +35,9 @@ class ItemRecord(Entity):
     # F21: the screenshot an image-based question rests on (null: it rests on the transcript). No foreign key: added
     # to an existing table (0032), and a deleted screenshot only loses its picture, never the question's history.
     screenshot_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    # F29 (0041): the learner's note a question was written from (null: from the lecture). No foreign key, for the
+    # same reason: deleting the note keeps the question's history.
+    note_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
 
 
 class AttemptRecord(Entity):

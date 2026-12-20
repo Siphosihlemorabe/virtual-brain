@@ -131,6 +131,7 @@ Not per learner.
 | `review_log` | JSON | Reviewer flags, fixes and re-checks |
 | `prompt_version`, `model` | String | Who made it (architecture §3) |
 | `screenshot_id` | Uuid, nullable | The screenshot an image-based question rests on (F21, migration 0032); its `cited_quote` is then text on that screenshot. No foreign key: added to an existing table, and deleting a screenshot must keep the question's history |
+| `note_id` | Uuid, nullable | The learner's note a question was written from (F29, migration 0041); its `cited_quote` is then from the note. No foreign key, for the same reason |
 
 **`course_quiz_answer`**: how the learner did on a course's own quiz, in their own words (F25, migration 0036). Append-only, one per learner per quiz.
 

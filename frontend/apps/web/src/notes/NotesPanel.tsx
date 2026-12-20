@@ -4,6 +4,7 @@ import { Card } from "@vb/ui";
 import { type FormEvent, useState } from "react";
 
 import { clock } from "../courses/LecturesPanel";
+import { QuizPanel } from "../quiz/QuizPanel";
 
 // Your own notes on the course (F29): on the chosen lecture (optionally at a moment) or on the whole course, kept
 // until you delete them. Research §12.4: notes help most when tested on, so they also feed questions (F29b).
@@ -117,6 +118,22 @@ function NoteItem({
 }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [quizzing, setQuizzing] = useState(false); // F29: "Quiz me on this note" was pressed
+  const questions = useQuery({
+    queryKey: ["note-questions", note.id],
+    enabled: quizzing,
+    queryFn: async () =>
+      (await api.GET("/v1/notes/{note_id}/questions", { params: { path: { note_id: note.id } } })).data ?? null,
+    refetchInterval: (query) =>
+      query.state.data?.status === "queued" || query.state.data?.status === "running" ? 2000 : false,
+  });
+  const ask = useMutation({
+    mutationFn: async () => {
+      await api.POST("/v1/notes/{note_id}/questions", { params: { path: { note_id: note.id } } });
+    },
+    onSuccess: () => setQuizzing(true),
+  });
+  const status = questions.data?.status;
   const [draft, setDraft] = useState(note.text);
   const save = useMutation({
     mutationFn: async () => {
@@ -161,6 +178,11 @@ function NoteItem({
             Edit
           </button>
         )}
+        {!quizzing && (
+          <button type="button" onClick={() => ask.mutate()} disabled={ask.isPending} className="underline">
+            Quiz me on this note
+          </button>
+        )}
         {confirming ? (
           <>
             <button type="button" onClick={() => remove.mutate()} className="rounded bg-red-700 px-2 text-white">
@@ -176,6 +198,22 @@ function NoteItem({
           </button>
         )}
       </div>
+      {quizzing && (status === "queued" || status === "running") && (
+        <p className="mt-2 text-slate-600">Writing questions from your note…</p>
+      )}
+      {quizzing && status === "failed" && (
+        <p className="mt-2 text-red-700">Couldn't write questions ({questions.data?.error ?? "unknown error"}).</p>
+      )}
+      {quizzing && status === "done" && questions.data?.live === 0 && (
+        <p className="mt-2 text-slate-600">
+          No questions could be made: the note needs to mention something this course teaches.
+        </p>
+      )}
+      {quizzing && status === "done" && (questions.data?.live ?? 0) > 0 && (
+        <div className="mt-2">
+          <QuizPanel api={api} noteId={note.id} />
+        </div>
+      )}
     </li>
   );
 }

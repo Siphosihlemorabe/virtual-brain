@@ -28,6 +28,7 @@ class Item(BaseModel):
     prompt_version: str
     model: str
     screenshot_id: uuid.UUID | None = None  # set: image-based, resting on this screenshot (F21)
+    note_id: uuid.UUID | None = None  # set: written from the learner's own note (F29)
 
 
 # D5: three confidence levels, chosen before the options are shown. 0.25 is chance with four options.
@@ -79,6 +80,7 @@ class AnswerResult(BaseModel):
     cited_start_s: float | None  # None for transcripts without timestamps
     cited_end_s: float | None
     screenshot_id: uuid.UUID | None  # an image-based question (F21): its screenshot is the evidence; show it
+    note_id: uuid.UUID | None = None  # a question from the learner's own note (F29): the quote is from it
 
 
 ReportOutcome = Literal["pending", "ai_wrong", "learner_wrong", "unclear"]

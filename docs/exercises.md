@@ -689,6 +689,17 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your API and panel tests pass, `alembic upgrade head` then `downgrade -1` then `upgrade head` work,
   and you can say why the new column must be nullable or have a default for notes that already exist.
 
+## F29b: quiz me on my notes
+
+### Exercise 66 ★★: Stale questions
+- **Practise:** comparing timestamps, API tests, the "done" rule of a job (§3.2, §3.5)
+- **Look at:** `backend/src/vb/notes/api.py` (`ask_for_questions`, `_questions`), `tests/api/test_f29_note_quiz.py`
+- **Do:** if a note is edited after its questions were written, they may no longer match it. Tests first: after an
+  edit, `GET /v1/notes/{id}/questions` says `"stale": true`; asking again writes new questions and retires the old
+  ones (status `retired`, like a question shown wrong in F20). Then show "Your note changed: write new questions?"
+  in the Notes card.
+- **Done when:** your tests pass, and you can explain why the old questions are retired rather than deleted.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

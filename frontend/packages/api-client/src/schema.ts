@@ -697,6 +697,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notes/{note_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Questions Status */
+        get: operations["questions_status_v1_notes__note_id__questions_get"];
+        put?: never;
+        /**
+         * Ask For Questions
+         * @description "Quiz me on this note" (F29): the Tutor writes questions from it in the background (once at a time).
+         */
+        post: operations["ask_for_questions_v1_notes__note_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notes/{note_id}/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Note Quiz
+         * @description The note's questions, ready to answer (never with their answers).
+         */
+        get: operations["note_quiz_v1_notes__note_id__quiz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -736,6 +777,8 @@ export interface components {
             cited_end_s: number | null;
             /** Screenshot Id */
             screenshot_id: string | null;
+            /** Note Id */
+            note_id?: string | null;
         };
         /** Body_import_uploaded_v1_courses__course_id__lectures_upload_post */
         Body_import_uploaded_v1_courses__course_id__lectures_upload_post: {
@@ -1288,6 +1331,21 @@ export interface components {
             lecture_id?: string | null;
             /** At S */
             at_s?: number | null;
+        };
+        /**
+         * NoteQuestions
+         * @description How the questions from a note are coming along (F29).
+         */
+        NoteQuestions: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "queued" | "running" | "done" | "failed";
+            /** Live */
+            live: number;
+            /** Error */
+            error: string | null;
         };
         /** PastedLectureIn */
         PastedLectureIn: {
@@ -2757,6 +2815,99 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    questions_status_v1_notes__note_id__questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteQuestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_questions_v1_notes__note_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteQuestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    note_quiz_v1_notes__note_id__quiz_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizQuestion"][];
+                };
             };
             /** @description Validation Error */
             422: {

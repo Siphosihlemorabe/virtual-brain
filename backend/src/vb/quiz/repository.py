@@ -29,6 +29,7 @@ def create_item(
     prompt_version: str,
     model: str,
     screenshot_id: uuid.UUID | None = None,
+    note_id: uuid.UUID | None = None,
 ) -> Item:
     record = ItemRecord(
         concept_id=concept_id,
@@ -45,6 +46,7 @@ def create_item(
         prompt_version=prompt_version,
         model=model,
         screenshot_id=screenshot_id,
+        note_id=note_id,
     )
     session.add(record)
     session.flush()
@@ -85,7 +87,9 @@ def live_items_for_segments(session: Session, segment_ids: list[uuid.UUID]) -> l
     """The questions ready for the quiz, from these segments, grouped by segment in the order given."""
     if not segment_ids:
         return []
-    stmt = select(ItemRecord).where(ItemRecord.segment_id.in_(segment_ids), ItemRecord.status == "live")
+    stmt = select(ItemRecord).where(
+        ItemRecord.segment_id.in_(segment_ids), ItemRecord.status == "live", ItemRecord.note_id.is_(None)
+    )  # questions from the learner's notes (F29) have their own quiz, not the lecture's
     by_segment: dict[uuid.UUID, list[Item]] = {}
     for record in session.scalars(stmt.order_by(ItemRecord.created_at)):
         by_segment.setdefault(record.segment_id, []).append(Item.model_validate(record))
@@ -347,3 +351,18 @@ def remap_course_quiz_answers(
     for record in session.scalars(query):
         record.concept_ids = [str(mapping.get(uuid.UUID(c)) or c) for c in record.concept_ids]
     session.flush()
+
+
+# ---------------------------------------------------------------- F29: questions from the learner's notes
+
+
+def items_for_note(session: Session, note_id: uuid.UUID) -> list[Item]:
+    query = select(ItemRecord).where(ItemRecord.note_id == note_id).order_by(ItemRecord.created_at)
+    return [Item.model_validate(r) for r in session.scalars(query)]
+
+
+def set_item_note(session: Session, item_id: uuid.UUID, note_id: uuid.UUID | None) -> None:
+    record = session.get(ItemRecord, item_id)
+    if record is not None:
+        record.note_id = note_id
+        session.flush()

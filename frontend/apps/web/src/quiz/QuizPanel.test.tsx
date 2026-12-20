@@ -30,6 +30,7 @@ function result(overrides: Partial<AnswerResult>): AnswerResult {
     cited_start_s: 5,
     cited_end_s: 15,
     screenshot_id: null,
+    note_id: null,
     ...overrides,
   };
 }
@@ -104,6 +105,13 @@ describe("QuizPanel (F7)", () => {
     expect(picture.getAttribute("src")).toMatch(/\/v1\/screenshots\/shot-1\/image$/);
     expect(screen.getByText(/Text on the screenshot/)).toBeInTheDocument();
     expect(screen.getByText("Rewatch 0:20–0:20")).toBeInTheDocument();
+  });
+
+  it("for a question from your own note, says so (F29)", async () => {
+    renderQuiz(result({ note_id: "n-1", cited_quote: "S3 = objects" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Guessing" }));
+    fireEvent.click(screen.getByRole("button", { name: "AWS" }));
+    expect(await screen.findByText(/From your note/)).toBeInTheDocument();
   });
 
   it("for a question resting on the transcript, shows no screenshot", async () => {

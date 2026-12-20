@@ -134,6 +134,7 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 
 ## F29: notes and the study library
 
+- [ ] **Quiz me on this note.** On a note that mentions something the course teaches: "Writing questions from your note…", then a quiz; feedback says "From your note:". The questions don't appear in the lecture's own quiz, but do come back in reviews.
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 

@@ -208,3 +208,40 @@ def item_lecture(session: Session, item: Item) -> uuid.UUID:
     found = get_segment(session, item.segment_id)
     assert found is not None
     return found[1].lecture_id
+
+
+def test_f29_a_reported_note_question_is_judged_against_the_note(
+    session: Session, ctx: JobContext, new_segment: NewSegment
+) -> None:
+    # Its quote is from the learner's note, never the transcript: that must not make it "wrong" by itself.
+    from vb.notes import repository as notes
+
+    item, learner_id, report_id = reported(session, new_segment, quote="AWS looks after the hardware")
+    note = notes.add_note(
+        session, learner_id, item_course(session, item), "AWS looks after the hardware, I do the data."
+    )
+    quiz.set_item_note(session, item.id, note.id)
+    provider = verdict("learner_wrong", "Your note says AWS looks after the hardware.")
+    review_report(ctx, provider, report_id)
+    assert quiz.get_report(session, report_id).outcome == "learner_wrong"  # type: ignore[union-attr]
+    assert "AWS looks after the hardware, I do the data." in provider.calls[0][1]
+
+
+def item_course(session: Session, item: Item) -> uuid.UUID:
+    from vb.courses.repository import get_segment
+
+    found = get_segment(session, item.segment_id)
+    assert found is not None
+    return found[0].id
+
+
+def test_f29_if_the_note_was_deleted_the_report_is_unclear(
+    session: Session, ctx: JobContext, new_segment: NewSegment
+) -> None:
+    item, learner_id, report_id = reported(session, new_segment, quote="AWS looks after the hardware")
+    quiz.set_item_note(session, item.id, uuid.uuid4())  # a note that no longer exists
+    provider = FakeProvider({})
+    review_report(ctx, provider, report_id)
+    report = quiz.get_report(session, report_id)
+    assert report is not None and report.outcome == "unclear" and "note" in (report.reviewer_note or "")
+    assert provider.calls == []

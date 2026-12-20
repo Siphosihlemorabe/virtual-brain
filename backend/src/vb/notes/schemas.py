@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -29,3 +29,11 @@ class NoteIn(BaseModel):
 
 class NoteEdit(BaseModel):
     text: NoteText
+
+
+class NoteQuestions(BaseModel):
+    """How the questions from a note are coming along (F29)."""
+
+    status: Literal["none", "queued", "running", "done", "failed"]
+    live: int  # questions ready for the note's quiz
+    error: str | None

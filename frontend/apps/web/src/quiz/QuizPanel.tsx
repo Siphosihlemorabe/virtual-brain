@@ -17,27 +17,32 @@ const CONFIDENCE: { value: Confidence; label: string }[] = [
 ];
 
 // A lecture's quiz (F7), or a course's due reviews (F12): how sure are you → the options → feedback with the
-// quote → next question. Give `lectureId` for the quiz, or `reviewCourseId` for reviews.
+// quote → next question. Give `lectureId` for the quiz, `reviewCourseId` for reviews, or `noteId` for a note's
+// quiz (F29).
 export function QuizPanel({
   api,
   lectureId,
   reviewCourseId,
+  noteId,
   now = () => performance.now(), // the clock for seconds_taken; tests pass their own
 }: {
   api: ApiClient;
   lectureId?: string;
   reviewCourseId?: string;
+  noteId?: string;
   now?: () => number;
 }) {
   const reviewing = reviewCourseId !== undefined;
   const quiz = useQuery({
-    queryKey: reviewing ? ["reviews", reviewCourseId] : ["quiz", lectureId],
+    queryKey: reviewing ? ["reviews", reviewCourseId] : noteId ? ["note-quiz", noteId] : ["quiz", lectureId],
     queryFn: async () =>
-      reviewing
-        ? ((await api.GET("/v1/courses/{course_id}/reviews", { params: { path: { course_id: reviewCourseId } } }))
-            .data ?? [])
-        : ((await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId! } } })).data ??
-          []),
+      noteId
+        ? ((await api.GET("/v1/notes/{note_id}/quiz", { params: { path: { note_id: noteId } } })).data ?? [])
+        : reviewing
+          ? ((await api.GET("/v1/courses/{course_id}/reviews", { params: { path: { course_id: reviewCourseId } } }))
+              .data ?? [])
+          : ((await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId! } } })).data ??
+            []),
     staleTime: Infinity, // keep the shuffled order while answering; a new session shuffles again
   });
   const name = reviewing ? "Review" : "Quiz";
@@ -166,7 +171,8 @@ export function QuizPanel({
             </figure>
           ) : (
             <blockquote className="border-l-4 border-slate-300 pl-3 text-sm italic">
-              “{feedback.cited_quote}”
+              {feedback.note_id && <span className="font-medium not-italic">From your note: </span>}“
+              {feedback.cited_quote}”
             </blockquote>
           )}
           {feedback.cited_start_s !== null && (
