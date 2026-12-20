@@ -2,9 +2,12 @@
 
 Date: 17 November 2026. Status: **agreed 17 November 2026** (all decisions in §3 as recommended; CI on the fork).
 §6 records the later gap discussion: its decisions are agreed; the slice for each new feature (§6.6) is proposed.
-**Changed 19 December 2026 (proposed, for review):** after the first real test on DataCamp, screenshots (F21) become
+**Changed 19 December 2026 (agreed 19 Dec):** after the first real test on DataCamp, screenshots (F21) become
 automatic while capturing and move to slice 1, and a new F25 (course quizzes) is added; F1 and F2 change to match.
 Research: R§11. Kept: screenshots only, never video (option A in R§11.4).
+**Changed 20 December 2026 (proposed, for review):** after the first full lesson capture, five features are added:
+F26 (what is happening, live), F27 (the learner's goal), F28 (does it fit the course?), F29 (notes and study
+library) and F30 (studying across tabs). F30 changes F2. Research: R§12.
 
 How to read this: each feature has a short user story, **acceptance criteria** written so each one becomes a test,
 and the test level that proves it. Section 3 lists the product decisions to agree first. Section 4 is the test
@@ -45,6 +48,8 @@ can't be fully automated), **Q** quality evaluation set.
 ### F2. Start and stop capture
 *As a learner, I control exactly when the tab's sound and picture are captured.*
 - Capture starts only after I click **Start**, and only for the tab I'm on. **M**
+  **Changed by F30 (proposed 20 Dec):** in multi-tab mode, also for each further tab I choose by clicking the icon
+  or pressing the shortcut on it; never for a tab I didn't choose.
 - Screenshots are taken only between **Start** and **Stop**, from the same tab, and only from its picture (pixels),
   never from the page's content. **M**, **U**
 - I still hear the lecture while it's being captured. **M**
@@ -328,6 +333,78 @@ no calibration; quiz detection must be measured on my course before it is truste
   side panel doesn't ask.
 - The course page is never read: everything comes from the screenshot (F2's manifest check still applies). **U**
 
+#### F26. What is happening, live
+*As a learner, I always know where my lecture is: transcribing, writing questions, ready, or stuck.*
+Added 20 December 2026. No research needed (R§12.2): it shows what the system already does.
+- The side panel keeps one feed per capture: each segment's steps in order ("sent", "transcribing…", "no speech was
+  heard" or "N questions ready", or "failed: reason"), each with its time in the lecture. **E**
+- When a segment's questions are ready, the feed says how many and links to that lecture's quiz in the web app. **E**
+- Each screenshot's reading appears once it is read ("slide", "quiz", "coding exercise", "other"). **E**
+- Transcription and question writing run before screenshot reading: a learner never waits for questions because
+  slides are being read. **API** (job priority, tested with a queue of both kinds)
+- The web app's lecture view shows the same steps for each segment. **E**
+
+#### F27. The learner's goal
+*As a learner, the app knows what I'm studying and why, so its questions and reviews fit my aim.*
+Added 20 December 2026. Research: R§12.6 (goal setting is part of self-regulated learning; the evidence is modest,
+so it is asked once, simply).
+- Creating a course asks: what I'm learning; why (a skill, or a certificate); a target date (optional); and where I
+  start (new to it, some experience, experienced). **E**, **API**
+- Choosing a certificate offers the exam outlines that are loaded (F18). If mine isn't loaded, the course works
+  without one and says so. A new outline is loaded only after its licence is checked. **API**, **M**
+- The goal goes to the Planner and the Tutor (new prompt versions): a certificate goal gets exam-style scenario
+  questions; a skill goal gets practical questions about using what was taught. **A**
+- With a target date, the review queue orders due concepts by their exam domain's weight and shows the days left.
+  **U**
+- The goal never changes how answers are marked or how mastery and memory are computed (AI rule 1). **U**
+- I can change the goal later; questions already written stay as they are. **API**
+
+#### F28. Does this still fit the course?
+*As a learner, if I start studying something else, the app notices and asks where it belongs.*
+Added 20 December 2026. Research: R§12.3 (no published method found; concept names are only 51% stable on a real
+lecture, M2d, so fit is judged on meaning and measured before it is trusted).
+- After a captured lecture's first transcribed segment, the app judges whether its concepts and slides fit what the
+  course has taught (a model proposes; code applies the threshold). **A**, **U**
+- If they don't fit, the side panel asks: "This looks different from <course>. Keep it here / Move it to a new course
+  / Move it to <another course>". Nothing moves until I answer. **E**
+- It isn't asked while the course has fewer than 10 concepts (nothing to compare with yet), and at most once per
+  lecture; "Keep it here" is remembered. **U**, **API**
+- Moving a lecture moves its segments, screenshots and course quizzes. Its concepts move with it, or merge into a
+  concept of the same name in the target course. Answers stay and the Brain is rebuilt for every concept touched;
+  nothing is deleted. **API**
+- Asking stays off (a setting) until the false-alarm rate is measured on at least 20 hand-labelled lectures and
+  written down. **Q**
+
+#### F29. Notes and a study library
+*As a learner, my own notes and the course's material are kept together, and help me prepare for the exam.*
+Added 20 December 2026. Research: R§12.4 (notes help most when reviewed by self-testing, not rereading; rereading
+and summaries are low-value, R§2).
+- I can write notes on a lecture (optionally at a moment in it) and on a course. They are kept until I delete them.
+  **API**, **E**
+- The course library shows, per exam domain (or per concept without an outline): its concepts, transcript passages,
+  slides, my notes and its questions. Each section starts with "Test yourself", not with the material. **E**
+- "Quiz me on my notes": the Tutor writes questions from a note; the Reviewer checks the quote is in that note and
+  solves it from the note alone; such questions cite the note. **A**
+- Plain-text search across a course's transcripts, notes and slide text. Search by meaning waits until the
+  production database is checked (R§12.4). **API**
+- Delete-my-data (F16) also deletes notes. **API**
+
+#### F30. Studying across tabs
+*As a learner who studies with several tabs open (a video, documentation, a quiz), I choose which tabs are recorded.*
+Added 20 December 2026. Research: R§12.5 (Chrome: a switch can be seen without the tab's address; only the icon or a
+shortcut can grant a tab; recording two tabs at once is untested). **Changes F2.**
+- At Start, I choose one tab (the default) or several tabs. **E**
+- In several-tabs mode, when I switch to a tab that isn't recorded, the panel asks: "Record this tab too? Click the
+  Virtual Brain icon or press Alt+Shift+V." Ignoring it records nothing. **M**
+- The extension still never reads a page, its address or its title, and asks for no `tabs` permission (the manifest
+  check stays). **U**
+- Recording two tabs at once is tested in Chrome first. If Chrome doesn't allow it, several-tabs mode records the tab
+  I chose last and pauses the other. **M**
+- A study session groups the lectures recorded in it, one per tab; each lecture belongs to a course, and F28 applies
+  to each. **API**
+- The capture notice says that several tabs can be recorded, each only when I choose it; it gets a new version, and
+  I accept it before using several-tabs mode. **E**, **API**
+
 ### 6.4 Planned features (need research or discussion before building)
 
 #### P1. Cross-platform connections
@@ -387,6 +464,11 @@ To discuss fully before any design. Known questions:
 | F19 Spot the error | Slice 2 | Builds on confusions (F11) having real data |
 | F21 Screenshots | **Slice 1** (moved 19 Dec) | The first real test on DataCamp: slides, code and quizzes carry much of the course |
 | F25 Course quizzes | **Slice 1**, after F21 | DataCamp quizzes often have no sound, so audio capture misses them; attempts stay off until detection is measured |
+| F26 What is happening, live | **Slice 1** (proposed 20 Dec) | Seen in the first full capture: the learner didn't know what came next; slides delayed the questions |
+| F27 The learner's goal | **Slice 1**, after F26 | Shapes every question and review; cheap; uses F18's outlines |
+| F28 Does this fit the course? | Slice 2 | Needs measuring (false alarms) and moving lectures between courses |
+| F29 Notes and study library | Slice 2 | Builds on F21, F25 and F27; meaning search waits on a database check |
+| F30 Studying across tabs | Slice 2 | Changes F2 and the notice; two-tab recording must be tested in Chrome first |
 | F22 Privacy notice | Before any other user (stage 3) | Legal requirement |
 | F23 Email reminders | Stage 3 | Needs accounts |
 | P1, P2 | After research or discussion | Not yet specified |
