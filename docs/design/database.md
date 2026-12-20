@@ -217,6 +217,12 @@ itself is in the image store (a local folder now, private S3 when deployed), und
 | `hand_kind` | String, nullable | What the learner says it really is, to measure the screen reader against (F25, migration 0035) |
 | `text` | Text, nullable | The text the screen reader copied from it (`screen_reader.v2`), for search (F29, migration 0042); null until read, or read by v1 |
 
+**`study_session`**: one sitting of study (F30, migration 0043): the lectures recorded in it, one per tab, point at it through `lecture.study_session_id` (migration 0044; nullable, no foreign key).
+
+| Column | Type | Notes |
+|---|---|---|
+| `learner_id` | Uuid → learner | |
+
 **`course_quiz`**: a course's own quiz question, written out from a screenshot and checked against it (F25, migration 0034). Kept as course content if its screenshot is deleted (like a transcript outlives its audio).
 
 | Column | Type | Notes |
@@ -300,7 +306,7 @@ runner's update can change the row, so no database-specific locking is needed (r
 
 ## 5. Delete my data (F16)
 
-In application code, in this order (P10): `note` → `course_quiz_answer` → `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
+In application code, in this order (P10): `study_session` (after its lectures) → `note` → `course_quiz_answer` → `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
 `concept_state` → `item` → `prerequisite` → `concept` → `course_quiz` → `screenshot` (and its image) → `segment` → `lecture` → `course` → `consent` → `learner`.
 Items are per learner's segments, so they go too. Jobs and LLM call records keep no learning content; their
 `payload` is cleared. One transaction per table in batches (P9).

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
+from vb.capture import repository as capture
 from vb.core.config import get_settings
 from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
@@ -83,7 +84,11 @@ def create_capture_lecture(
 ) -> Lecture:
     """An empty lecture to capture into from the extension. Capturing needs the notice accepted (F1)."""
     _own_course(session, course_id, learner)
-    return repository.create_lecture(session, course_id, body.title, "capture", [])
+    if body.study_session_id is not None:  # F30: one lecture per tab, all in one study session
+        found = capture.get_study_session(session, body.study_session_id)
+        if found is None or found[1] != learner.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Study session not found.")
+    return repository.create_lecture(session, course_id, body.title, "capture", [], body.study_session_id)
 
 
 @router.post("/courses/{course_id}/lectures/paste", status_code=status.HTTP_201_CREATED)

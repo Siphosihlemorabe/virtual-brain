@@ -10,6 +10,8 @@ import type { FromOffscreen, StreamIdReply, ToBackground, ToOffscreen } from "./
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch((error: unknown) => console.error(error));
 chrome.action.onClicked.addListener((tab) => {
   chrome.sidePanel.open({ windowId: tab.windowId }).catch((error: unknown) => console.error(error));
+  // F30: in several-tabs mode, the panel records this tab (the click is what lets Chrome capture it).
+  if (tab.id !== undefined) chrome.runtime.sendMessage({ type: "icon-clicked", tabId: tab.id }).catch(() => undefined);
 });
 
 async function ensureOffscreen(): Promise<void> {
@@ -44,6 +46,7 @@ chrome.runtime.onMessage.addListener((message: ToBackground | FromOffscreen, _se
         streamId: message.streamId,
         lectureId: message.lectureId,
         apiUrl: API_URL,
+        offsetS: message.offsetS ?? 0,
       });
       void chrome.action.setBadgeText({ text: "REC" });
       void chrome.action.setBadgeBackgroundColor({ color: "#dc2626" });

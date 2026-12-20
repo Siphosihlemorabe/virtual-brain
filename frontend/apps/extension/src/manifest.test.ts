@@ -27,6 +27,12 @@ describe("extension manifest (F2)", () => {
     expect(JSON.stringify(base)).not.toContain("<all_urls>");
   });
 
+  it("has a shortcut that invokes it on a tab, without any new permission (F30)", () => {
+    // Pressing it counts as invoking the extension on that tab, like clicking the icon (Chrome's activeTab).
+    expect(base.commands?._execute_action?.suggested_key?.default).toBe("Alt+Shift+V");
+    expect(base.permissions).not.toContain("tabs"); // a switch is noticed, but never which page or site
+  });
+
   it("names no site by itself: the build adds the API's address", () => {
     expect(base.host_permissions).toBeUndefined();
   });

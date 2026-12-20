@@ -711,6 +711,18 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your unit tests and the API tests pass, and you can say why the ranking is a separate pure function
   rather than more code inside `search`.
 
+## F30: studying across tabs
+
+### Exercise 68 ★★★: What did I study today?
+- **Practise:** an API that reads across modules, a small page, tests first (§3.2, §3.9)
+- **Look at:** `backend/src/vb/capture/api.py` (`get_study_session`), `courses/repository.py`
+  (`lectures_in_study_session`), `apps/extension/src/CapturePanel.tsx` (where a session starts)
+- **Do:** add `GET /v1/study-sessions?since=YYYY-MM-DD` listing your sessions with, for each, its lectures, the
+  questions answered and how many were right. Tests first (another learner's sessions never appear). Then a "Today"
+  card in the web app.
+- **Done when:** your tests pass, and you can say which module each number comes from and why the endpoint lives
+  where you put it.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

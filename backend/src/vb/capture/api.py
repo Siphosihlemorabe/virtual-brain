@@ -21,6 +21,9 @@ from vb.capture.schemas import (
     ScreenLabelQuality,
     Screenshot,
     ScreenshotReading,
+    SessionLecture,
+    StudySession,
+    StudySessionView,
 )
 from vb.core.config import get_settings
 from vb.core.db import SessionDep
@@ -108,6 +111,25 @@ def list_captures(lecture_id: uuid.UUID, session: SessionDep, learner: LearnerDe
     _own_lecture(session, lecture_id, learner)
     found = jobs.jobs_for_subject(session, f"capture:{lecture_id}")
     return sorted((_capture(job) for job in found if job.kind == "transcribe_capture"), key=lambda c: c.start_s)
+
+
+@router.post("/study-sessions", status_code=status.HTTP_201_CREATED)
+def start_study_session(session: SessionDep, learner: LearnerDep) -> StudySession:
+    """A new sitting of study (F30): the lectures recorded in it, one per tab, point at it."""
+    return screenshots.start_study_session(session, learner.id)
+
+
+@router.get("/study-sessions/{study_session_id}")
+def get_study_session(study_session_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> StudySessionView:
+    found = screenshots.get_study_session(session, study_session_id)
+    if found is None or found[1] != learner.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Study session not found.")
+    names = {c.id: c.name for c in courses.courses_for(session, learner.id)}
+    lectures = [
+        SessionLecture(id=lec.id, title=lec.title, course_id=lec.course_id, course_name=names.get(lec.course_id, ""))
+        for lec in courses.lectures_in_study_session(session, study_session_id)
+    ]
+    return StudySessionView(id=found[0].id, created_at=found[0].created_at, lectures=lectures)
 
 
 @router.get("/captures/{capture_id}")

@@ -69,6 +69,7 @@ class Lecture(BaseModel):
     source: str
     segment_count: int
     fit: LectureFit | None = None  # F28
+    study_session_id: uuid.UUID | None = None  # F30: recorded in this study session
 
 
 class PastedLectureIn(BaseModel):
@@ -122,6 +123,7 @@ class CaptureLectureIn(BaseModel):
     """A lecture to capture into (F3): it starts empty, and each captured stretch becomes a segment."""
 
     title: str = Field(min_length=1, max_length=300)
+    study_session_id: uuid.UUID | None = None  # F30: the study session (one lecture per tab)
 
 
 # ---------------------------------------------------------------- F28: does a lecture fit its course?

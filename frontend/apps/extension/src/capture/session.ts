@@ -9,9 +9,10 @@ export class CaptureClock {
 
   constructor(private readonly now: () => number) {}
 
-  start(): void {
-    this.startedAt = this.now();
-    this.segmentStart = this.startedAt;
+  /** `offsetMs`: time this lecture already has, when a paused tab resumes (F30). */
+  start(offsetMs = 0): void {
+    this.segmentStart = this.now();
+    this.startedAt = this.segmentStart - offsetMs;
   }
 
   /** Seconds since capture started: a screenshot's time in the lecture (F21). Segments don't reset it. */

@@ -29,6 +29,14 @@ class ScreenshotRecord(Entity):
     text: Mapped[str | None] = mapped_column(Text)
 
 
+class StudySessionRecord(Entity):
+    """One sitting of study (F30): the lectures recorded in it, one per tab, point at it."""
+
+    __tablename__ = "study_session"
+
+    learner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("learner.id"))
+
+
 class CourseQuizRecord(Entity):
     """A course's own quiz question, written out from a screenshot and checked against it (F25).
 

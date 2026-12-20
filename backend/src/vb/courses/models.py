@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vb.core.db import Entity, UTCDateTime
@@ -57,6 +57,9 @@ class LectureRecord(Entity):
     permission_confirmed_at: Mapped[datetime] = mapped_column(UTCDateTime)  # F24: the learner confirmed permission
     # F28 (0038): does it fit its course? {score, reason, status, really}; null = not judged and not labelled.
     fit: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    # F30 (0044): the study session it was recorded in (one lecture per tab); null: on its own. No foreign key, as
+    # for other columns added to an existing table.
+    study_session_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
 
 
 class SegmentRecord(Entity):

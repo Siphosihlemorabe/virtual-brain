@@ -394,6 +394,7 @@ and summaries are low-value, R§2).
 - Delete-my-data (F16) also deletes notes. **API**
 
 #### F30. Studying across tabs
+**Built 20 December 2026, in the fallback form:** choosing another tab pauses the current one and records the new one (recording two at once waits for the Chrome test in the checklist).
 *As a learner who studies with several tabs open (a video, documentation, a quiz), I choose which tabs are recorded.*
 Added 20 December 2026. Research: R§12.5 (Chrome: a switch can be seen without the tab's address; only the icon or a
 shortcut can grant a tab; recording two tabs at once is untested). **Changes F2.**

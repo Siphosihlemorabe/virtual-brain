@@ -49,6 +49,30 @@ class ScreenLabelQuality(BaseModel):
     measured: bool  # compared >= MIN_HAND_LABELS
 
 
+class StudySession(BaseModel):
+    """One sitting of study (F30)."""
+
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+    id: uuid.UUID
+    created_at: datetime
+
+
+class SessionLecture(BaseModel):
+    id: uuid.UUID
+    title: str
+    course_id: uuid.UUID
+    course_name: str
+
+
+class StudySessionView(BaseModel):
+    """A study session and the lectures recorded in it, one per tab (F30)."""
+
+    id: uuid.UUID
+    created_at: datetime
+    lectures: list[SessionLecture]
+
+
 class CourseQuiz(BaseModel):
     """A course's own quiz question, from a screenshot (F25)."""
 

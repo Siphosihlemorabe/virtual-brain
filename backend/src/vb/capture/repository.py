@@ -8,8 +8,8 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from vb.capture.models import CourseQuizRecord, ScreenshotRecord
-from vb.capture.schemas import CourseQuiz, Screenshot
+from vb.capture.models import CourseQuizRecord, ScreenshotRecord, StudySessionRecord
+from vb.capture.schemas import CourseQuiz, Screenshot, StudySession
 
 
 def add_screenshot(
@@ -143,3 +143,19 @@ def remap_course_quizzes(session: Session, lecture_id: uuid.UUID, mapping: dict[
     for record in session.scalars(select(CourseQuizRecord).where(CourseQuizRecord.lecture_id == lecture_id)):
         record.concept_ids = [str(mapping.get(uuid.UUID(c)) or c) for c in record.concept_ids]
     session.flush()
+
+
+# ---------------------------------------------------------------- F30: study sessions
+
+
+def start_study_session(session: Session, learner_id: uuid.UUID) -> StudySession:
+    record = StudySessionRecord(learner_id=learner_id)
+    session.add(record)
+    session.flush()
+    return StudySession.model_validate(record)
+
+
+def get_study_session(session: Session, study_session_id: uuid.UUID) -> tuple[StudySession, uuid.UUID] | None:
+    """The session and whose it is."""
+    record = session.get(StudySessionRecord, study_session_id)
+    return (StudySession.model_validate(record), record.learner_id) if record else None

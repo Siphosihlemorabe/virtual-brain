@@ -208,3 +208,14 @@ describe("followQuestions (F26): when a segment's questions are ready", () => {
     expect(await followQuestions(fetchImpl as typeof fetch, "http://api.test", "lec-1", "seg-1", noWait, 2)).toBeNull();
   });
 });
+
+describe("CaptureClock with an offset (F30): resuming a paused tab", () => {
+  it("continues the lecture's time where the tab was paused", () => {
+    let now = 0;
+    const clock = new CaptureClock(() => now);
+    clock.start(42_000); // the tab had 42 s recorded before it was paused
+    now = 18_000;
+    expect(clock.elapsedS()).toBe(60);
+    expect(clock.closeSegment()).toEqual({ startS: 42, endS: 60 }); // its next segment starts at 0:42
+  });
+});

@@ -57,9 +57,11 @@ describe("background worker (F2)", () => {
     expect(panelBehaviours).toEqual([{ openPanelOnActionClick: false }]);
   });
 
-  it("opens the side panel itself when the icon is clicked", () => {
+  it("opens the side panel itself when the icon is clicked, and tells the panel which tab (F30)", () => {
+    fakeChrome.runtime.sendMessage.mockClear();
     clicked[0]!({ id: 3, windowId: 9 } as never);
     expect(fakeChrome.sidePanel.open).toHaveBeenCalledWith({ windowId: 9 });
+    expect(fakeChrome.runtime.sendMessage).toHaveBeenCalledWith({ type: "icon-clicked", tabId: 3 });
   });
 
   it("makes the capture id for the tab the panel names, so the recorder page can use it", async () => {

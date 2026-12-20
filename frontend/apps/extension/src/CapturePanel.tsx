@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient, LectureFitView } from "@vb/api-client";
 import { Card } from "@vb/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { activeTabStreamId, onRecorderNews, tellBackground } from "./chrome-api";
+import { activeTabStreamId, onRecorderNews, onTabSwitched, tellBackground } from "./chrome-api";
 import { WEB_URL } from "./config"; // where the questions and the Brain are shown (the quiz is in the web app)
 
 // The side panel (F1-F3): the capture notice first, then Start / Quiz me / Stop for the tab you're on.
@@ -44,6 +44,14 @@ function Controls({ api }: { api: ApiClient }) {
   // The feed (F26): what happened to each part of the lecture, in order. `quiz`: add a link to the lecture's quiz.
   const [events, setEvents] = useState<{ text: string; quiz?: boolean }[]>([]);
   const [lectureId, setLectureId] = useState<string | null>(null);
+  // F30: one tab (the default) or several; each recorded tab is its own lecture in one study session.
+  const [mode, setMode] = useState<"one" | "several">("one");
+  const [studySession, setStudySession] = useState<string | null>(null);
+  const [currentTab, setCurrentTab] = useState<number | null>(null);
+  const [askTab, setAskTab] = useState<number | null>(null); // switched to a tab that isn't recorded
+  const [iconClick, setIconClick] = useState<{ tabId: number; n: number } | null>(null);
+  const tabLectures = useRef(new Map<number, string>()); // tab → its lecture
+  const offsets = useRef(new Map<string, number>()); // lecture → seconds recorded before it was paused
   const [screenshots, setScreenshots] = useState(0);
   const [courseQuizzes, setCourseQuizzes] = useState<{ id: string; question: string }[]>([]); // to ask about
   // F28: once a lecture's first questions are ready, check whether it looks different from its course.
@@ -79,6 +87,10 @@ function Controls({ api }: { api: ApiClient }) {
           add(`Segment from ${clock(message.startS)}: questions couldn't be prepared (${message.error}).`);
         } else if (message.type === "screenshot-read") {
           add(`Screenshot at ${clock(message.atS)}: ${KIND_WORDS[message.kind] ?? message.kind}.`);
+        } else if (message.type === "paused") {
+          offsets.current.set(message.lectureId, message.elapsedS);
+        } else if (message.type === "icon-clicked") {
+          setIconClick((c) => ({ tabId: message.tabId, n: (c?.n ?? 0) + 1 }));
         } else if (message.type === "course-quiz") {
           setCourseQuizzes((q) => [...q, { id: message.courseQuizId, question: message.question }]);
         } else if (message.type === "screenshot-kept") {
@@ -126,16 +138,60 @@ function Controls({ api }: { api: ApiClient }) {
     if (!error) setFitQuestion(null);
   }
 
+  // F30, several tabs: a switch to a tab that isn't being recorded asks to record it.
+  useEffect(
+    () =>
+      onTabSwitched((tabId) => {
+        if (capturing && mode === "several" && tabId !== currentTab) setAskTab(tabId);
+        else setAskTab(null);
+      }),
+    [capturing, mode, currentTab],
+  );
+
+  // F30, several tabs: the icon (or shortcut) on another tab records that tab; the current one is paused.
+  useEffect(() => {
+    if (!iconClick || !capturing || mode !== "several" || iconClick.tabId === currentTab) return;
+    void (async () => {
+      try {
+        const { streamId, tabId } = await activeTabStreamId();
+        let lecture = tabLectures.current.get(tabId);
+        if (!lecture) {
+          const { data } = await api.POST("/v1/courses/{course_id}/lectures", {
+            params: { path: { course_id: chosenCourse } },
+            body: { title: `${title} · tab ${tabLectures.current.size + 1}`, study_session_id: studySession },
+          });
+          lecture = data!.id;
+          tabLectures.current.set(tabId, lecture);
+        }
+        tellBackground({ type: "start", streamId, lectureId: lecture, offsetS: offsets.current.get(lecture) ?? 0 });
+        setCurrentTab(tabId);
+        setLectureId(lecture);
+        setAskTab(null);
+        setEvents((e) => [
+          ...e,
+          { text: "Now recording this tab. The other tab is paused; switch back and click the icon to resume it." },
+        ]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+  }, [api, iconClick]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once per click
+
   async function start() {
     setError(null);
     try {
       // Ask for the tab's audio first, so a refusal doesn't leave an empty lecture behind.
-      const streamId = await activeTabStreamId();
+      const { streamId, tabId } = await activeTabStreamId();
+      const { data: sitting } = await api.POST("/v1/study-sessions");
       const { data: lecture } = await api.POST("/v1/courses/{course_id}/lectures", {
         params: { path: { course_id: chosenCourse } },
-        body: { title },
+        body: { title, study_session_id: sitting?.id ?? null },
       });
-      tellBackground({ type: "start", streamId, lectureId: lecture!.id });
+      tellBackground({ type: "start", streamId, lectureId: lecture!.id, offsetS: 0 });
+      tabLectures.current = new Map([[tabId, lecture!.id]]);
+      offsets.current = new Map();
+      setStudySession(sitting?.id ?? null);
+      setCurrentTab(tabId);
       setLectureId(lecture!.id);
       setCapturing(true);
     } catch (e) {
@@ -198,6 +254,17 @@ function Controls({ api }: { api: ApiClient }) {
               className="mt-1 w-full rounded-lg border border-slate-300 p-1"
             />
           </label>
+          <fieldset className="text-sm">
+            <legend>Record</legend>
+            <label className="mr-3 inline-flex items-center gap-1">
+              <input type="radio" checked={mode === "one"} onChange={() => setMode("one")} />
+              One tab
+            </label>
+            <label className="inline-flex items-center gap-1">
+              <input type="radio" checked={mode === "several"} onChange={() => setMode("several")} />
+              Several tabs
+            </label>
+          </fieldset>
           <button
             type="button"
             onClick={() => void start()}
@@ -232,6 +299,11 @@ function Controls({ api }: { api: ApiClient }) {
         </div>
       )}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      {askTab !== null && (
+        <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm">
+          Record this tab too? Click the Virtual Brain icon or press Alt+Shift+V.
+        </p>
+      )}
       {screenshots > 0 && <p className="mt-3 text-sm">Screenshots kept: {screenshots}</p>}
       {fitQuestion && (
         <div className="mt-3 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm">

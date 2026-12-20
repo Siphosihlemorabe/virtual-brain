@@ -140,6 +140,23 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 
+## F30: studying across tabs
+
+Setup: reload the extension (the notice changed: accept it again). Open the lecture in one tab and, say, the AWS
+documentation in another.
+
+- [ ] **One tab (default).** Start, switch tabs: nothing is asked; the first tab keeps recording.
+- [ ] **Several tabs.** Choose "Several tabs", Start on tab 1, switch to tab 2: the panel says "Record this tab too?
+      Click the Virtual Brain icon or press Alt+Shift+V." Press Alt+Shift+V: "Now recording this tab…"; the web app
+      shows a second lecture "… · tab 2" in the course.
+- [ ] **Resume.** Switch back to tab 1 and press the shortcut: it resumes; its next segment starts where it was
+      paused (e.g. "Segment from 4:12"), not at 0:00.
+- [ ] **Ignoring it.** Switch tabs and do nothing: nothing new is recorded; the current tab keeps recording.
+- [ ] **Still no pages read.** `chrome://extensions` → Details: no "Read your browsing history" or tabs access.
+- [ ] **Two at once? (the spec's test).** Try to record both tabs at the same time (a quick code change: don't pause
+      in `offscreen.ts` `start`). Write down whether Chrome allows it, in `docs/evaluation/`; if it does, true
+      two-tab recording can be built.
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the

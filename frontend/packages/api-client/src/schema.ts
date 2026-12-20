@@ -517,6 +517,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/study-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Study Session
+         * @description A new sitting of study (F30): the lectures recorded in it, one per tab, point at it.
+         */
+        post: operations["start_study_session_v1_study_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/study-sessions/{study_session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Study Session */
+        get: operations["get_study_session_v1_study_sessions__study_session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/captures/{capture_id}": {
         parameters: {
             query?: never;
@@ -974,6 +1011,8 @@ export interface components {
         CaptureLectureIn: {
             /** Title */
             title: string;
+            /** Study Session Id */
+            study_session_id?: string | null;
         };
         /** ConceptRef */
         ConceptRef: {
@@ -1287,6 +1326,8 @@ export interface components {
             /** Segment Count */
             segment_count: number;
             fit?: components["schemas"]["LectureFit"] | null;
+            /** Study Session Id */
+            study_session_id?: string | null;
         };
         /**
          * LectureConcept
@@ -1673,6 +1714,57 @@ export interface components {
             dropped: number;
             /** Log */
             log: components["schemas"]["LogLine"][];
+        };
+        /** SessionLecture */
+        SessionLecture: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+        };
+        /**
+         * StudySession
+         * @description One sitting of study (F30).
+         */
+        StudySession: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * StudySessionView
+         * @description A study session and the lectures recorded in it, one per tab (F30).
+         */
+        StudySessionView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Lectures */
+            lectures: components["schemas"]["SessionLecture"][];
         };
         /** TaskStatement */
         TaskStatement: {
@@ -2598,6 +2690,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Capture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_study_session_v1_study_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySession"];
+                };
+            };
+        };
+    };
+    get_study_session_v1_study_sessions__study_session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySessionView"];
                 };
             };
             /** @description Validation Error */

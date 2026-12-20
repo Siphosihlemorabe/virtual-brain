@@ -174,10 +174,21 @@ def _course(session: Session, record: CourseRecord) -> Course:
 
 
 def create_lecture(
-    session: Session, course_id: uuid.UUID, title: str, source: str, segments: list[list[Cue]]
+    session: Session,
+    course_id: uuid.UUID,
+    title: str,
+    source: str,
+    segments: list[list[Cue]],
+    study_session_id: uuid.UUID | None = None,
 ) -> Lecture:
     """Store a lecture and its segments. The caller has already checked the learner confirmed permission."""
-    lecture = LectureRecord(course_id=course_id, title=title, source=source, permission_confirmed_at=utcnow())
+    lecture = LectureRecord(
+        course_id=course_id,
+        title=title,
+        source=source,
+        permission_confirmed_at=utcnow(),
+        study_session_id=study_session_id,
+    )
     session.add(lecture)
     session.flush()
     for position, cues in enumerate(segments):
@@ -272,6 +283,7 @@ def _lecture(session: Session, record: LectureRecord) -> Lecture:
         source=record.source,
         segment_count=count or 0,
         fit=LectureFit.model_validate(record.fit) if record.fit else None,
+        study_session_id=record.study_session_id,
     )
 
 
@@ -463,3 +475,13 @@ def concept_domains(session: Session, course_id: uuid.UUID) -> dict[uuid.UUID, t
         .where(ConceptRecord.course_id == course_id)
     )
     return {concept_id: (code, name, weight) for concept_id, code, name, weight in session.execute(stmt)}
+
+
+def lectures_in_study_session(session: Session, study_session_id: uuid.UUID) -> list[Lecture]:
+    """The lectures recorded in a study session (F30), in the order they were started."""
+    query = (
+        select(LectureRecord)
+        .where(LectureRecord.study_session_id == study_session_id)
+        .order_by(LectureRecord.created_at)
+    )
+    return [_lecture(session, r) for r in session.scalars(query)]

@@ -8,8 +8,13 @@ import type { FromOffscreen, ToBackground } from "./messages";
 // The Chrome calls are replaced: tests can't capture a real tab.
 const told: ToBackground[] = [];
 let news: ((message: FromOffscreen) => void) | null = null;
+let tabSwitched: ((tabId: number) => void) | null = null;
 vi.mock("./chrome-api", () => ({
-  activeTabStreamId: vi.fn(async () => "stream-1"),
+  activeTabStreamId: vi.fn(async () => ({ streamId: "stream-1", tabId: 1 })),
+  onTabSwitched: (listener: (tabId: number) => void) => {
+    tabSwitched = listener;
+    return () => undefined;
+  },
   tellBackground: (message: ToBackground) => told.push(message),
   onRecorderNews: (listener: (message: FromOffscreen) => void) => {
     news = listener;
@@ -23,10 +28,12 @@ const { activeTabStreamId } = await import("./chrome-api");
 function fakeServer(accepted: boolean) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   let consented = accepted;
+  let lectures = 0;
   const fetchImpl: typeof fetch = async (input) => {
     const request = input as Request;
     const path = new URL(request.url).pathname;
-    const body = request.method === "POST" ? await request.json() : null;
+    const sent = request.method === "POST" ? await request.text() : "";
+    const body = sent ? JSON.parse(sent) : null; // some POSTs have no body (a new study session)
     calls.push({ method: request.method, path, body });
     if (path === "/v1/consent" && request.method === "POST") consented = true;
     if (path === "/v1/consent") {
@@ -60,10 +67,11 @@ function fakeServer(accepted: boolean) {
       return new Response(JSON.stringify({ id: "lec-1", course_id: "course-2" }), { status: 200 });
     if (path === "/v1/course-quizzes/cq-1/answers")
       return new Response(JSON.stringify({ counted: true, concepts: 1 }), { status: 201 });
+    if (path === "/v1/study-sessions") return new Response(JSON.stringify({ id: "ss-1" }), { status: 201 });
     if (path === "/v1/courses/course-1/lectures")
       return new Response(
         JSON.stringify({
-          id: "lec-1",
+          id: `lec-${++lectures}`,
           title: "Live",
           source: "capture",
           segment_count: 0,
@@ -91,6 +99,7 @@ describe("CapturePanel (F1-F3)", () => {
   beforeEach(() => {
     told.length = 0;
     news = null;
+    tabSwitched = null;
   });
 
   it("shows what is captured, and nothing can start until it is accepted (F1)", async () => {
@@ -116,9 +125,9 @@ describe("CapturePanel (F1-F3)", () => {
     expect(server.calls).toContainEqual({
       method: "POST",
       path: "/v1/courses/course-1/lectures",
-      body: { title: "Live: EC2" },
+      body: { title: "Live: EC2", study_session_id: "ss-1" }, // every recording is in a study session (F30)
     });
-    expect(told).toEqual([{ type: "start", streamId: "stream-1", lectureId: "lec-1" }]);
+    expect(told).toEqual([{ type: "start", streamId: "stream-1", lectureId: "lec-1", offsetS: 0 }]);
   });
 
   it("when Chrome won't capture this tab, says what to do and starts nothing (F2)", async () => {
@@ -213,6 +222,53 @@ describe("CapturePanel (F1-F3)", () => {
       body: { choice: "move", course_id: "course-2" },
     });
     expect(screen.queryByRole("button", { name: "Keep it here" })).toBeNull(); // asked once
+  });
+
+  it("in one-tab mode, switching tabs asks nothing (F30)", async () => {
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/);
+    tabSwitched!(2);
+    expect(screen.queryByText(/Record this tab too/)).toBeNull();
+  });
+
+  it("in several-tabs mode, a switch asks, and the icon there records that tab as its own lecture (F30)", async () => {
+    vi.mocked(activeTabStreamId).mockResolvedValueOnce({ streamId: "stream-1", tabId: 1 });
+    vi.mocked(activeTabStreamId).mockResolvedValueOnce({ streamId: "stream-2", tabId: 2 });
+    const server = renderPanel(true);
+    fireEvent.click(await screen.findByLabelText("Several tabs"));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/, {}, { timeout: 5000 });
+
+    tabSwitched!(2);
+    expect(
+      await screen.findByText("Record this tab too? Click the Virtual Brain icon or press Alt+Shift+V."),
+    ).toBeInTheDocument();
+    news!({ type: "icon-clicked", tabId: 2 });
+
+    await expect.poll(() => told.length, { timeout: 5000 }).toBe(2);
+    expect(told[1]).toEqual({ type: "start", streamId: "stream-2", lectureId: "lec-2", offsetS: 0 });
+    const lectureBodies = server.calls.filter((c) => c.path === "/v1/courses/course-1/lectures").map((c) => c.body);
+    expect(lectureBodies.every((b) => (b as { study_session_id: string }).study_session_id === "ss-1")).toBe(true);
+    expect(await screen.findByText(/Now recording this tab/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByText(/Record this tab too/)).toBeNull();
+  });
+
+  it("coming back to a paused tab resumes its own lecture where it stopped (F30)", async () => {
+    vi.mocked(activeTabStreamId).mockResolvedValueOnce({ streamId: "stream-1", tabId: 1 });
+    vi.mocked(activeTabStreamId).mockResolvedValueOnce({ streamId: "stream-2", tabId: 2 });
+    vi.mocked(activeTabStreamId).mockResolvedValueOnce({ streamId: "stream-3", tabId: 1 });
+    renderPanel(true);
+    fireEvent.click(await screen.findByLabelText("Several tabs"));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/, {}, { timeout: 5000 });
+    news!({ type: "icon-clicked", tabId: 2 });
+    await expect.poll(() => told.length, { timeout: 5000 }).toBe(2);
+    news!({ type: "paused", lectureId: "lec-1", elapsedS: 42 });
+
+    news!({ type: "icon-clicked", tabId: 1 });
+    await expect.poll(() => told.length, { timeout: 5000 }).toBe(3);
+    expect(told[2]).toEqual({ type: "start", streamId: "stream-3", lectureId: "lec-1", offsetS: 42 });
   });
 
   it("says what each screenshot turned out to be (F26)", async () => {
