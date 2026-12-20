@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
@@ -132,3 +132,25 @@ def add_log(session: Session, job_id: uuid.UUID, agent: str, kind: str, message:
 def logs_for(session: Session, job_id: uuid.UUID) -> list[JobLogLine]:
     stmt = select(JobLogRecord).where(JobLogRecord.job_id == job_id).order_by(JobLogRecord.created_at, JobLogRecord.seq)
     return [JobLogLine.model_validate(r) for r in session.scalars(stmt)]
+
+
+# ---------------------------------------------------------------- delete my data (F16)
+
+
+def jobs_about(session: Session, subjects: list[str]) -> list[Job]:
+    if not subjects:
+        return []
+    return [Job.model_validate(r) for r in session.scalars(select(JobRecord).where(JobRecord.subject.in_(subjects)))]
+
+
+def forget(session: Session, job_ids: list[uuid.UUID]) -> None:
+    """Keeps only a job's bookkeeping (kind, status, times; its model calls' costs stay countable): its inputs,
+    findings, error and agent log are about the learner's material, so they go. A job not yet done is failed, never
+    to run."""
+    if not job_ids:
+        return
+    session.execute(delete(JobLogRecord).where(JobLogRecord.job_id.in_(job_ids)))
+    session.execute(update(JobRecord).where(JobRecord.id.in_(job_ids)).values(payload={}, result=None, error=None))
+    unfinished = JobRecord.id.in_(job_ids) & JobRecord.status.in_(("queued", "running"))
+    session.execute(update(JobRecord).where(unfinished).values(status="failed", error="Deleted by the learner"))
+    session.expire_all()

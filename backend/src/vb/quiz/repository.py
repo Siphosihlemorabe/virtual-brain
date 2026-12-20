@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from vb.core.db import utcnow
+from vb.core.db import delete_ids, utcnow
 from vb.quiz.models import AttemptExclusionRecord, AttemptRecord, CourseQuizAnswerRecord, ItemRecord, ItemReportRecord
 from vb.quiz.schemas import Attempt, ConceptAttempt, DisputeRate, Item, ItemReport
 
@@ -366,3 +366,59 @@ def set_item_note(session: Session, item_id: uuid.UUID, note_id: uuid.UUID | Non
     if record is not None:
         record.note_id = note_id
         session.flush()
+
+
+# ---------------------------------------------------------------- delete my data (F16)
+
+
+def learner_answers(
+    session: Session,
+    learner_id: uuid.UUID,
+    segment_ids: list[uuid.UUID],
+    concept_ids: list[uuid.UUID],
+    course_quiz_ids: list[uuid.UUID],
+) -> dict[str, list[uuid.UUID]]:
+    """The ids of this learner's questions (made from their segments or concepts), answers, disputes and course-quiz
+    answers. Anything resting on their questions or course quizzes is included, whoever wrote it, so none is left
+    pointing at a deleted row."""
+    item = list(
+        session.scalars(
+            select(ItemRecord.id).where(ItemRecord.segment_id.in_(segment_ids) | ItemRecord.concept_id.in_(concept_ids))
+        )
+    )
+    attempt = list(
+        session.scalars(
+            select(AttemptRecord.id).where((AttemptRecord.learner_id == learner_id) | AttemptRecord.item_id.in_(item))
+        )
+    )
+    reports = select(ItemReportRecord.id).where(
+        (ItemReportRecord.learner_id == learner_id) | ItemReportRecord.item_id.in_(item)
+    )
+    item_report = list(session.scalars(reports))
+    exclusions = select(AttemptExclusionRecord.id).where(
+        AttemptExclusionRecord.attempt_id.in_(attempt) | AttemptExclusionRecord.report_id.in_(item_report)
+    )
+    answers = select(CourseQuizAnswerRecord.id).where(
+        (CourseQuizAnswerRecord.learner_id == learner_id) | CourseQuizAnswerRecord.course_quiz_id.in_(course_quiz_ids)
+    )
+    return {
+        "course_quiz_answer": list(session.scalars(answers)),
+        "attempt_exclusion": list(session.scalars(exclusions)),
+        "item_report": item_report,
+        "attempt": attempt,
+        "item": item,
+    }
+
+
+_ERASABLE: dict[str, Any] = {
+    "course_quiz_answer": CourseQuizAnswerRecord,
+    "attempt_exclusion": AttemptExclusionRecord,
+    "item_report": ItemReportRecord,
+    "attempt": AttemptRecord,
+    "item": ItemRecord,
+}
+
+
+def erase(session: Session, table: str, ids: list[uuid.UUID]) -> int:
+    """Only for deleting a learner's data (F16): answers are otherwise never deleted."""
+    return delete_ids(session, _ERASABLE[table], ids)

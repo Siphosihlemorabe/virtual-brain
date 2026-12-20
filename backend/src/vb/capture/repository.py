@@ -4,12 +4,14 @@ Functions take a Session from the caller and never commit: the caller decides wh
 """
 
 import uuid
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vb.capture.models import CourseQuizRecord, ScreenshotRecord, StudySessionRecord
 from vb.capture.schemas import CourseQuiz, Screenshot, StudySession
+from vb.core.db import delete_ids
 
 
 def add_screenshot(
@@ -159,3 +161,37 @@ def get_study_session(session: Session, study_session_id: uuid.UUID) -> tuple[St
     """The session and whose it is."""
     record = session.get(StudySessionRecord, study_session_id)
     return (StudySession.model_validate(record), record.learner_id) if record else None
+
+
+# ---------------------------------------------------------------- delete my data (F16)
+
+
+def learner_captures(
+    session: Session, learner_id: uuid.UUID, lecture_ids: list[uuid.UUID]
+) -> dict[str, list[uuid.UUID]]:
+    """The ids of this learner's study sessions, and of the screenshots and course quizzes of these lectures."""
+    sittings = select(StudySessionRecord.id).where(StudySessionRecord.learner_id == learner_id)
+    shots = select(ScreenshotRecord.id).where(ScreenshotRecord.lecture_id.in_(lecture_ids))
+    quizzes = select(CourseQuizRecord.id).where(CourseQuizRecord.lecture_id.in_(lecture_ids))
+    return {
+        "study_session": list(session.scalars(sittings)),
+        "screenshot": list(session.scalars(shots)),
+        "course_quiz": list(session.scalars(quizzes)),
+    }
+
+
+def image_keys(session: Session, screenshot_ids: list[uuid.UUID]) -> list[str]:
+    if not screenshot_ids:
+        return []
+    return list(session.scalars(select(ScreenshotRecord.image_key).where(ScreenshotRecord.id.in_(screenshot_ids))))
+
+
+_ERASABLE: dict[str, Any] = {
+    "study_session": StudySessionRecord,
+    "screenshot": ScreenshotRecord,
+    "course_quiz": CourseQuizRecord,
+}
+
+
+def erase(session: Session, table: str, ids: list[uuid.UUID]) -> int:
+    return delete_ids(session, _ERASABLE[table], ids)

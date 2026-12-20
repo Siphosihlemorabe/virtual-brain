@@ -140,6 +140,19 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 
+## F16: delete my data
+
+Do this last, or with a learner you don't mind losing: it deletes everything.
+
+- [ ] **Asks first.** Web app sidebar, "Your data" → "Delete all my data": a red box says it can't be undone;
+      "Delete everything" stays greyed out until you type `delete`. "Cancel" closes it.
+- [ ] **Deletes and says so.** Type `delete`, confirm: "Deleted 2 courses, 5 lectures, … and your Brain." The course
+      list is empty; the page is back at "Start here".
+- [ ] **The pictures go too.** The screenshot folder (`VB_SCREENSHOT_DIR`, or `data/screenshots` in the repo)
+      has none of your screenshots left.
+- [ ] **A fresh start works.** Create a course and record a lecture again: the notice is asked again (consent was
+      deleted) and everything works.
+
 ## F30: studying across tabs
 
 Setup: reload the extension (the notice changed: accept it again). Open the lecture in one tab and, say, the AWS

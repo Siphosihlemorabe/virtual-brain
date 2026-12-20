@@ -52,7 +52,8 @@ benefit of microservices (clear ownership, parallel work) without the cost of ru
 
 | Module | Owns | Talks to others only through |
 |---|---|---|
-| `accounts` | Users, consent records, delete-my-data | `accounts.service` |
+| `accounts` | Users, consent records | `accounts.service` |
+| `privacy` | Delete-my-data (F16): every module's rows about a learner, in dependency order | `privacy.service` (moved out of `accounts` when built: every module imports `accounts`, and this needs every module, so it sits on top) |
 | `capture` | Upload of segment audio, **transcript sources** (adapters), transcription | Emits "segment transcribed" |
 | `courses` | Courses, lectures, segments, concepts, prerequisite links | `courses.service` |
 | `agents` | Planner, Tutor, Reviewer for courses, plus the **review gate** framework (check → flag → fix → re-check) | `agents.service`; uses `llm` |

@@ -32,7 +32,12 @@ export interface paths {
         get: operations["me_v1_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete My Data
+         * @description Deletes everything about you: courses, lectures and transcripts, questions and answers, the Brain, notes,
+         *     screenshots and their images, course quizzes, study sessions and consent. It can't be undone.
+         */
+        delete: operations["delete_my_data_v1_me_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1155,6 +1160,16 @@ export interface components {
             name: string;
         };
         /**
+         * DataDeleted
+         * @description How many rows of each table were deleted, so the learner can see it was done (F16).
+         */
+        DataDeleted: {
+            /** Deleted */
+            deleted: {
+                [key: string]: number;
+            };
+        };
+        /**
          * DisputeRate
          * @description How often one prompt version's questions are reported, and how reports ended (F20 quality tracking).
          */
@@ -1842,6 +1857,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Learner"];
+                };
+            };
+        };
+    };
+    delete_my_data_v1_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataDeleted"];
                 };
             };
         };

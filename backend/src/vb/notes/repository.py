@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from vb.core.db import utcnow
+from vb.core.db import delete_ids, utcnow
 from vb.notes.models import NoteRecord
 from vb.notes.schemas import Note
 
@@ -52,3 +52,15 @@ def delete_note(session: Session, note_id: uuid.UUID) -> None:
     if record is not None:
         session.delete(record)
         session.flush()
+
+
+# ---------------------------------------------------------------- delete my data (F16)
+
+
+def note_ids_of(session: Session, learner_id: uuid.UUID) -> list[uuid.UUID]:
+    return list(session.scalars(select(NoteRecord.id).where(NoteRecord.learner_id == learner_id)))
+
+
+def erase(session: Session, table: str, ids: list[uuid.UUID]) -> int:
+    assert table == "note"
+    return delete_ids(session, NoteRecord, ids)

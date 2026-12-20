@@ -4,15 +4,15 @@ Only repository.py files use this module directly (portability rule P2).
 """
 
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Annotated, Any
 
 from fastapi import Depends
-from sqlalchemy import DateTime, Dialect, Engine, MetaData, Uuid, create_engine, event
-from sqlalchemy.engine import Connection, make_url
+from sqlalchemy import DateTime, Dialect, Engine, MetaData, Uuid, create_engine, delete, event
+from sqlalchemy.engine import Connection, CursorResult, make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
@@ -69,6 +69,14 @@ class Entity(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+def delete_ids(session: Session, model: type[Entity], ids: Sequence[uuid.UUID]) -> int:
+    """Deletes these rows of one table and says how many went. For repositories only (rule P2)."""
+    if not ids:
+        return 0
+    result: CursorResult[Any] = session.execute(delete(model).where(model.id.in_(ids)))  # type: ignore[assignment]
+    return result.rowcount
 
 
 def create_db_engine(url: str) -> Engine:

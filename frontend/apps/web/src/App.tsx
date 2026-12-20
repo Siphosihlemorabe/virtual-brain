@@ -12,6 +12,7 @@ import { ImportForm } from "./courses/ImportForm";
 import { LecturesPanel } from "./courses/LecturesPanel";
 import { LibraryPanel } from "./library/LibraryPanel";
 import { NotesPanel } from "./notes/NotesPanel";
+import { DeleteMyData } from "./privacy/DeleteMyData";
 import { QuizPanel } from "./quiz/QuizPanel";
 import { initialSelection } from "./selection";
 import { Tabs } from "./Tabs";
@@ -23,7 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "notes", label: "Notes & library" },
 ];
 
-// The page: your courses (and who you are) on the left; the chosen course on the right, in three tabs:
+// The page: your courses, who you are, and deleting your data (F16) on the left; the chosen course on the right, in three tabs:
 // Study (the Brain and today's reviews), Lectures (each lecture's quiz, progress, concepts and screenshots, and
 // adding one), and Notes & library (your notes, and the course's material by exam domain).
 export function App({ api }: { api: ApiClient }) {
@@ -54,6 +55,13 @@ export function App({ api }: { api: ApiClient }) {
         <aside className="space-y-6">
           <CoursesPanel api={api} selectedId={courseId} onSelect={chooseCourse} />
           <MeCard api={api} />
+          <DeleteMyData
+            api={api}
+            onDeleted={() => {
+              setCourseId(null);
+              setLectureId(null);
+            }}
+          />
         </aside>
         <main className="mt-6 min-w-0 lg:mt-0">
           {courseId ? (

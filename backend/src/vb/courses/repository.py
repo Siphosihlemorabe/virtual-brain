@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vb.agents.checks import normalize_name, would_create_cycle
-from vb.core.db import utcnow
+from vb.core.db import delete_ids, utcnow
 from vb.courses.models import (
     ConceptRecord,
     CourseRecord,
@@ -485,3 +485,32 @@ def lectures_in_study_session(session: Session, study_session_id: uuid.UUID) -> 
         .order_by(LectureRecord.created_at)
     )
     return [_lecture(session, r) for r in session.scalars(query)]
+
+
+# ---------------------------------------------------------------- delete my data (F16)
+
+
+def learner_material(session: Session, learner_id: uuid.UUID) -> dict[str, list[uuid.UUID]]:
+    """The ids of everything in this learner's courses, by table."""
+    course = list(session.scalars(select(CourseRecord.id).where(CourseRecord.learner_id == learner_id)))
+    lecture = list(session.scalars(select(LectureRecord.id).where(LectureRecord.course_id.in_(course))))
+    segment = list(session.scalars(select(SegmentRecord.id).where(SegmentRecord.lecture_id.in_(lecture))))
+    concept = list(session.scalars(select(ConceptRecord.id).where(ConceptRecord.course_id.in_(course))))
+    links = select(PrerequisiteRecord.id).where(
+        PrerequisiteRecord.concept_id.in_(concept) | PrerequisiteRecord.requires_id.in_(concept)
+    )
+    prerequisite = list(session.scalars(links))
+    return {"course": course, "lecture": lecture, "segment": segment, "concept": concept, "prerequisite": prerequisite}
+
+
+_ERASABLE: dict[str, Any] = {
+    "course": CourseRecord,
+    "lecture": LectureRecord,
+    "segment": SegmentRecord,
+    "concept": ConceptRecord,
+    "prerequisite": PrerequisiteRecord,
+}
+
+
+def erase(session: Session, table: str, ids: list[uuid.UUID]) -> int:
+    return delete_ids(session, _ERASABLE[table], ids)

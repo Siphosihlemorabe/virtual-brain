@@ -14,6 +14,7 @@ from vb.learning import api as learning_api
 from vb.library import api as library_api
 from vb.llm.service import check_prompt_pins
 from vb.notes import api as notes_api
+from vb.privacy import api as privacy_api
 from vb.quiz import api as quiz_api
 
 
@@ -38,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(capture_api.router, prefix="/v1")
     app.include_router(notes_api.router, prefix="/v1")
     app.include_router(library_api.router, prefix="/v1")
+    app.include_router(privacy_api.router, prefix="/v1")
     return app
 
 

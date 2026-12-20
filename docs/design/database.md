@@ -311,6 +311,11 @@ In application code, in this order (P10): `study_session` (after its lectures) â
 Items are per learner's segments, so they go too. Jobs and LLM call records keep no learning content; their
 `payload` is cleared. One transaction per table in batches (P9).
 
+**Built 20 December 2026** (`backend/src/vb/privacy/service.py`). Three details the plan didn't have:
+- The learner's jobs are emptied **first** (payload, result and error cleared, `job_log` lines deleted, a queued or running job failed), so the worker can't start on material that is about to go. Audio still waiting for a `transcribe_capture` job is deleted, but only a file inside the capture folder.
+- Screenshot images are deleted **after** their rows, so a failure part-way never leaves a row pointing at a missing picture. Running it again finishes the job.
+- Anything resting on the learner's rows goes with them whoever wrote it (e.g. a confusion pointing at one of their concepts), so no foreign key is left dangling. Batches of 500 rows, each its own transaction.
+
 ## 6. Questions for review
 
 1. Does every column make sense? Anything you'd add or remove?

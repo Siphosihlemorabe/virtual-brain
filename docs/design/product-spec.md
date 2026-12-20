@@ -151,6 +151,7 @@ Hand-checked values with P(L0)=0.2, T=0.15, G=0.25, S=0.08 (D§8.2). **U**
 - **A restart of the worker mid-job loses nothing**: the job resumes or is retried. **API**
 
 ### F16. Delete my data
+**Built 20 December 2026.** `DELETE /v1/me`, and "Your data" in the web app's sidebar (type delete to confirm). It also deletes notes, screenshots and their images, course quizzes, study sessions, consent, and audio still waiting to be transcribed; email preferences (F22) don't exist yet.
 *As a learner, I can remove everything about me.*
 - One action deletes my transcripts, items, attempts and Brain, and confirms the result. **API**
 
@@ -379,7 +380,7 @@ lecture, M2d, so fit is judged on meaning and measured before it is trusted).
   written down. **Q**
 
 #### F29. Notes and a study library
-**Built 20 December 2026 (F29a-F29c).** Search is plain text; delete-my-data (F16) isn't built yet, so notes are only in its planned order (database.md §5).
+**Built 20 December 2026 (F29a-F29c).** Search is plain text; delete-my-data (F16), built later the same day, deletes notes too.
 *As a learner, my own notes and the course's material are kept together, and help me prepare for the exam.*
 Added 20 December 2026. Research: R§12.4 (notes help most when reviewed by self-testing, not rereading; rereading
 and summaries are low-value, R§2).

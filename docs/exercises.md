@@ -734,6 +734,18 @@ function and running it. (Remove them afterwards.)
   changes (not `pushState`: say why in a comment).
 - **Done when:** the new test passes, the old four still pass, and reloading the page in the browser keeps the tab.
 
+## F16: delete my data
+
+### Exercise 70 ★★: Delete one course
+- **Practise:** deleting in dependency order, reusing small functions, tests first (§3.2)
+- **Look at:** `backend/src/vb/privacy/service.py` (the order, `_batches`), `courses/repository.py`
+  (`learner_material`, `erase`), `tests/api/test_f16_delete_my_data.py` (the `Studied` builder and `rows`)
+- **Do:** add `DELETE /v1/courses/{id}`: deletes one course and everything in it, but nothing of your other
+  courses. Tests first: another course of yours keeps its questions and answers; someone else's course gives 404.
+  Hint: most of `delete_learner_data` works if the material is narrowed to one course; decide what to do with study
+  sessions and consent (they aren't the course's).
+- **Done when:** your tests pass and you can explain why concepts must go before segments.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

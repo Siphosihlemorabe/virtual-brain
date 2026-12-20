@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from vb.core.db import delete_ids
 from vb.learning.models import ConceptStateRecord, ConfusionRecord
 from vb.learning.schemas import ConceptState, Confusion
 
@@ -86,3 +87,26 @@ def delete_concept_data(session: Session, concept_id: uuid.UUID) -> None:
     for confusion in session.scalars(query):
         session.delete(confusion)
     session.flush()
+
+
+# ---------------------------------------------------------------- delete my data (F16)
+
+
+def learner_brain(session: Session, learner_id: uuid.UUID, concept_ids: list[uuid.UUID]) -> dict[str, list[uuid.UUID]]:
+    """The ids of this learner's Brain rows, and of any row about these concepts."""
+    confusions = select(ConfusionRecord.id).where(
+        (ConfusionRecord.learner_id == learner_id)
+        | ConfusionRecord.concept_id.in_(concept_ids)
+        | ConfusionRecord.confused_with_id.in_(concept_ids)
+    )
+    states = select(ConceptStateRecord.id).where(
+        (ConceptStateRecord.learner_id == learner_id) | ConceptStateRecord.concept_id.in_(concept_ids)
+    )
+    return {"confusion": list(session.scalars(confusions)), "concept_state": list(session.scalars(states))}
+
+
+_ERASABLE: dict[str, Any] = {"confusion": ConfusionRecord, "concept_state": ConceptStateRecord}
+
+
+def erase(session: Session, table: str, ids: list[uuid.UUID]) -> int:
+    return delete_ids(session, _ERASABLE[table], ids)

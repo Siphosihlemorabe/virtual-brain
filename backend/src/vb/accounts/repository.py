@@ -5,13 +5,14 @@ Functions take a Session from the caller and never commit: the caller decides wh
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vb.accounts.models import ConsentRecord, LearnerRecord
 from vb.accounts.schemas import Learner
-from vb.core.db import utcnow
+from vb.core.db import delete_ids, utcnow
 
 
 def create_learner(session: Session, email: str | None = None, display_name: str | None = None) -> Learner:
@@ -50,3 +51,17 @@ def consent_accepted_at(session: Session, learner_id: uuid.UUID, notice_version:
         .limit(1)
     )
     return session.scalars(stmt).first()
+
+
+# ---------------------------------------------------------------- delete my data (F16)
+
+
+def consent_ids(session: Session, learner_id: uuid.UUID) -> list[uuid.UUID]:
+    return list(session.scalars(select(ConsentRecord.id).where(ConsentRecord.learner_id == learner_id)))
+
+
+_ERASABLE: dict[str, Any] = {"consent": ConsentRecord, "learner": LearnerRecord}
+
+
+def erase(session: Session, table: str, ids: list[uuid.UUID]) -> int:
+    return delete_ids(session, _ERASABLE[table], ids)
