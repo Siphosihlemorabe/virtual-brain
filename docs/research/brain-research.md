@@ -1,7 +1,8 @@
 # Virtual Brain: research for the rebuild
 
 Date: 17 November 2026. Status: research, nothing built yet. **Added 19 December 2026: §11 (what the screen
-adds: slides, code and in-course quizzes).**
+adds: slides, code and in-course quizzes).** **Added 20 December 2026: §12 (studying across tabs and
+courses, notes, and the learner's goal).**
 
 **Goal.** Turn the Brain from a gimmick into a learner model that is actually useful and grounded in learning
 science. Target user: an adult learning from online classes (Zoom) or course platforms (Udemy and similar),
@@ -215,6 +216,8 @@ prerequisites; and self-checked questions tied to timestamps. Nobody above model
 - Do we keep a maths path, or move fully to the online-course audience?
 - Course quizzes and screen content (§11): how much a platform answer should count; how well quiz screens are
   detected; whether keeping full video is ever worth breaking "never audio".
+- Studying across tabs and courses (§12): the false-alarm rate of "does this fit the course?"; whether two tabs
+  can be recorded at once; vector search on DSQL; exam-outline licences.
 - How do we evaluate it? Proposed: compare next-day and one-week recall on reviewed vs unreviewed topics in my own
   course, then a small pilot.
 
@@ -302,6 +305,103 @@ capture misses them completely. A quiz gives two different things:
 4. **Measure in M7:** quiz-screen detection accuracy, keyframes per lecture, and question quality with and without
    keyframes on my own lectures (the Yu et al. comparison, repeated).
 
+## 12. Studying across tabs and courses, notes, and the learner's goal
+
+**Asked for on 20 December 2026**, after the first real capture of a DataCamp lesson:
+1. Show the learner what is happening at each step.
+2. Put material in the right course; when new material doesn't fit what the course has taught, ask whether it is a
+   new course or the same one.
+3. Keep the learner's own notes **and** the app's material (transcripts, slides), organised for study and exam prep.
+4. Work across tabs: the learner chooses one tab or several; when they switch tabs, ask whether to record that tab.
+5. Understand the learner's goal ("learn Python" vs "Python for a certificate") to help better.
+
+### 12.1 What already exists in the code
+
+- A course has a name, a platform and an optional exam outline (F18; only CLF-C02 is loaded). There is no goal,
+  target date or starting level.
+- Material is organised lecture → course; the course is chosen at Start. Lectures can't move between courses, and
+  concepts belong to one course (unique per course by normalised name).
+- One capture at a time: one tab, one recorder page, one lecture.
+- The worker runs jobs strictly oldest first. **Seen on 20 Dec:** 13 screenshot readings ran before the audio was
+  transcribed, so questions came later than they needed to.
+
+### 12.2 Showing what is happening (no new research needed)
+
+The panel says "sent → transcribing → questions are on their way" but stops there: it never says "3 questions
+ready, open the quiz", nor what each screenshot turned out to be. Fixing this is plain engineering: one feed in the
+panel, and transcription ahead of screenshot reading in the queue (a job priority). Low complexity.
+
+### 12.3 Does new material fit the course?
+
+- **No research found** on detecting that a learner has switched to another subject mid-session; this has to be
+  measured on our own captures, like the screen reader (§11.3).
+- **Our own measurement is a warning:** on a real lecture the Planner gave the same concept names only **51%** of
+  the time across runs (`docs/evaluation/m2-planner.md`, M2d). "Fits the course" judged by matching concept names
+  would raise false alarms. Comparing meaning (a model judging, or text embeddings) is more robust but must be
+  measured.
+- **Cold start:** a new course has nothing to compare against, so the check can only start after a few segments.
+- **When to ask:** asking on the first slide is often wrong; asking after a whole lecture means data must move. A
+  lecture moving to another course drags its concepts, questions, answers and Brain state with it, and concept
+  names may clash in the target course.
+- **Rule for us:** ask early but cheaply (after the first transcribed segment), never move data silently, and
+  measure the false-alarm rate on labelled sessions before relying on it.
+
+### 12.4 Notes and study material
+
+- **Taking notes helps, and reviewing them helps most when it is self-testing**, not rereading (Friedman's review of
+  the note-taking research, Harvard; Kobayashi's 2005 meta-analysis on the encoding effect of note-taking). This
+  agrees with §2: rereading and summaries are low-value (Dunlosky et al., 2013).
+- **Rule for us:** the library is not a place to reread. The learner's notes and the app's material, organised by
+  course and exam domain, are sources for retrieval practice: questions can be made from the learner's own notes
+  (the same Tutor and Reviewer, citing the note) and feed the same reviews.
+- **Search:** plain text search is simple; search by meaning needs a vector index (new infrastructure). **To check:**
+  whether Aurora DSQL, the planned production database, supports one; if not, it conflicts with the portability
+  rules (database.md §2).
+- **Platform terms:** keeping more course material as a study library goes further against "no right to store"
+  (DataCamp terms §4.1, §11.4). Personal study only until the legal check.
+
+### 12.5 Several tabs, and asking when the learner switches
+
+Checked in Chrome's documentation (20 Dec):
+- **Seeing a switch is possible without reading pages.** `tabs.onActivated` and `tabs.query` give a tab's id and
+  window without the `tabs` permission; the URL and title need that permission. So the extension can notice "you
+  switched tabs" and ask, without learning which site it is.
+- **A click in our own panel cannot start capture.** Chrome grants a tab (activeTab) only after the toolbar icon, a
+  keyboard shortcut from the commands API, a context-menu item or an omnibox suggestion. So "record this tab?" must
+  be answered with the icon or a shortcut (e.g. Alt+Shift+V), not a button in the panel. The grant ends when the tab
+  is closed or navigates to another site.
+- **Recording two tabs at once:** one stream id per tab, each used in the one recorder page, is reported to work
+  (an open-source sampler extension does it), but other sources say one capture at a time. **Must be tested.**
+- **Agreed promises this touches:** the extension "never reads the course page" and asks for no `tabs` permission
+  (CI-checked), capture is "only for the tab I'm on" (F2), and the notice says "only the tab you choose". Asking on
+  a switch keeps the first promise (no URLs needed); recording several tabs changes F2 and the notice, so it needs a
+  spec change and the learner's new consent. The learner chooses one-tab or multi-tab mode.
+- **What a "study session" is:** today a capture is one lecture. Several tabs (video, docs, a quiz) need a session
+  that holds several lectures, possibly in different courses (§12.3).
+
+### 12.6 The learner's goal
+
+- **Goal setting is part of self-regulated learning** (Zimmerman's forethought phase: setting goals and planning). A
+  meta-analysis of 59 studies found it the weakest of the three phases for achievement (d = 0.32, against 0.53 for
+  the performance phase and 0.47 for self-reflection), and **novices struggle most in this phase** (Li et al., 2018;
+  Chinese school students, mostly correlational, so a weak guide for adults online).
+- **Rule for us:** ask the goal once, simply (what, why: certificate or skill, target date, starting level), and let
+  it shape what the AI writes (exam-style scenario questions weighted by exam domain for a certificate; practical
+  understanding questions otherwise) and how reviews are prioritised before a date. The goal never changes scores
+  or scheduling rules, which stay in code (AI rule 1).
+- **A certificate means an exam outline** (F18). Only CLF-C02 is loaded; a Python certificate needs its outline
+  (e.g. the Python Institute's PCEP syllabus). **To check:** each outline's licence before loading it.
+
+### 12.7 Summary for the spec
+
+| Request | Complexity in our code | Research | Changes an agreed rule? |
+|---|---|---|---|
+| Show what is happening (feed, transcription first) | Low | Not needed | No |
+| Learner's goal → exam outline, question style, review priority | Medium | §12.6 (weak evidence; ask simply) | No |
+| "Does this fit the course?" and moving a lecture | Medium | None found: measure on own sessions | No |
+| Notes + material library, used for practice | Medium-high | §12.4 | Goes further against platform terms |
+| Several tabs, ask on switch | High | §12.5 (Chrome checked; concurrent capture untested) | **Yes: F2, the notice** |
+
 ---
 
 ## Sources
@@ -333,3 +433,9 @@ capture misses them completely. A quiz gives two different things:
 - TalkMiner, lecture webcast search by slide detection (2010): https://web.cs.ucdavis.edu/~hpirsiav/papers/talkminer_acm_mm10.pdf
 - DataCamp Terms of Use, §4.1: https://www.datacamp.com/terms-of-use ; hints and XP (help page, moved): https://support.datacamp.com/hc/en-us/articles/360042332634-DataCamp-s-XP-and-Progress-An-Overview
 - Claude vision, image token cost and limits: https://platform.claude.com/docs/en/build-with-claude/vision
+- Chrome tabs API, which fields need the "tabs" permission: https://developer.chrome.com/docs/extensions/reference/api/tabs
+- Chrome activeTab, which gestures grant a tab: https://developer.chrome.com/docs/extensions/develop/concepts/activeTab
+- Recording several tabs (reported to work, untested here): https://github.com/CrazyJaime/JDSamps ; https://www.recall.ai/blog/how-to-build-a-chrome-recording-extension
+- Friedman, *Notes on Note-Taking: Review of Research and Insights for Students and Instructors* (Harvard Initiative for Learning and Teaching): https://notalentgeek.github.io/note/note/project/project-independent/pi-mooc-coursera-learn-how-to-learn/document/20161213-0438-cet-2-harvard-note-taking-1.pdf
+- Kobayashi (2005), *What limits the encoding effect of note-taking? A meta-analytic examination*, Contemporary Educational Psychology 30, 242-262 (cited in Friedman)
+- Li, Ye, Tang, Zhou & Hu (2018), self-regulation phases and academic performance, a meta-analysis: https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2018.02434/full
