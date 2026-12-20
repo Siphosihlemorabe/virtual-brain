@@ -225,6 +225,20 @@ itself is in the image store (a local folder now, private S3 when deployed), und
 | `options` | JSON | Only the options the Reviewer found on the screenshot |
 | `concept_ids` | JSON | The course concepts it tests (as text); empty: course content only |
 
+### 3.7 notes
+
+**`note`**: the learner's own note (F29, migrations 0039, 0040), on a course or on one of its lectures, optionally
+at a moment in it. Kept until deleted.
+
+| Column | Type | Notes |
+|---|---|---|
+| `learner_id` | Uuid → learner | |
+| `course_id` | Uuid → course | |
+| `lecture_id` | Uuid → lecture, nullable | Null: a note on the whole course |
+| `at_s` | Float, nullable | A moment in the lecture |
+| `text` | Text | |
+| `updated_at` | DateTime | Last edited |
+
 ### 3.5 core and llm
 
 **`job`**: background work: transcription and agent runs (F15).
@@ -279,11 +293,12 @@ runner's update can change the row, so no database-specific locking is needed (r
 | `job` | (`status`, `created_at`) | Picking up work |
 | `job` | (`subject`) | A segment's progress and retry (M2c-2) |
 | `job_log` | (`job_id`, `created_at`) | Showing progress, in `seq` order |
+| `note` | (`course_id`, `created_at`) | A course's notes, newest first (F29) |
 | `screenshot` | (`lecture_id`, `at_s`) | A lecture's screenshots in time order, and those within a segment (M8a) |
 
 ## 5. Delete my data (F16)
 
-In application code, in this order (P10): `course_quiz_answer` → `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
+In application code, in this order (P10): `note` → `course_quiz_answer` → `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
 `concept_state` → `item` → `prerequisite` → `concept` → `course_quiz` → `screenshot` (and its image) → `segment` → `lecture` → `course` → `consent` → `learner`.
 Items are per learner's segments, so they go too. Jobs and LLM call records keep no learning content; their
 `payload` is cleared. One transaction per table in batches (P9).

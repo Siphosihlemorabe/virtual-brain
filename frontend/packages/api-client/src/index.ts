@@ -8,6 +8,7 @@ export type Learner = components["schemas"]["Learner"];
 export type Course = components["schemas"]["Course"];
 export type Goal = components["schemas"]["Goal"];
 export type LectureFitView = components["schemas"]["LectureFitView"];
+export type Note = components["schemas"]["Note"];
 export type Lecture = components["schemas"]["Lecture"];
 export type Segment = components["schemas"]["Segment"];
 export type SegmentProgress = components["schemas"]["SegmentProgress"];

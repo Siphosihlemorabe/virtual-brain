@@ -132,6 +132,11 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
       panel asks "This looks different from <course>…". "Move it" moves it (it appears under the other course with its
       questions and your answers); "Keep it here" stops the question.
 
+## F29: notes and the study library
+
+- [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
+      "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the

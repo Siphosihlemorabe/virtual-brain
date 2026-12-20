@@ -8,6 +8,7 @@ import vb.core.jobs.models  # noqa: F401
 import vb.courses.models  # noqa: F401
 import vb.learning.models  # noqa: F401
 import vb.llm.models  # noqa: F401
+import vb.notes.models  # noqa: F401
 import vb.quiz.models  # noqa: F401
 from vb.core.config import get_settings
 from vb.core.db import Base, create_db_engine

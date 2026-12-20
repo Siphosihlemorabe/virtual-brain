@@ -9,6 +9,7 @@ import { ScreenshotsPanel } from "./capture/ScreenshotsPanel";
 import { CoursesPanel } from "./courses/CoursesPanel";
 import { ImportForm } from "./courses/ImportForm";
 import { LecturesPanel } from "./courses/LecturesPanel";
+import { NotesPanel } from "./notes/NotesPanel";
 import { QuizPanel } from "./quiz/QuizPanel";
 import { initialSelection } from "./selection";
 
@@ -35,6 +36,7 @@ export function App({ api }: { api: ApiClient }) {
           <QuizPanel key={`review-${courseId}`} api={api} reviewCourseId={courseId} />
           <ImportForm api={api} courseId={courseId} onImported={(lecture) => setLectureId(lecture.id)} />
           <LecturesPanel api={api} courseId={courseId} selectedLectureId={lectureId} onSelect={setLectureId} />
+          <NotesPanel api={api} courseId={courseId} selectedLectureId={lectureId} />
           {lectureId && (
             <>
               <ProgressPanel api={api} lectureId={lectureId} />

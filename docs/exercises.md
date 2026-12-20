@@ -678,6 +678,17 @@ function and running it. (Remove them afterwards.)
   button (test first) for the cases that work.
 - **Done when:** your tests pass, and you can explain why "undo" is harder after a merge than after a move.
 
+## F29a: notes
+
+### Exercise 65 ★★: A tag on a note
+- **Practise:** a module end to end, a migration that adds a column, tests first (§3.2, §3.3, §3.9)
+- **Look at:** `backend/src/vb/notes/`, `tests/api/test_f29_notes.py`, `apps/web/src/notes/NotesPanel.tsx`
+- **Do:** let a note be marked "exam tip". Tests first: a note can be written and edited with `exam_tip: true`; the
+  list can be filtered with `?exam_tips=true`. Add the column with its own migration (rules P7, P8), then a checkbox
+  in the Notes card and a filter.
+- **Done when:** your API and panel tests pass, `alembic upgrade head` then `downgrade -1` then `upgrade head` work,
+  and you can say why the new column must be nullable or have a default for notes that already exist.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.
