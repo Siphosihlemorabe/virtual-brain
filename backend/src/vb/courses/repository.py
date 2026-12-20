@@ -24,6 +24,7 @@ from vb.courses.schemas import (
     CourseTaskStatement,
     ExamDomain,
     ExamSkeleton,
+    Goal,
     Lecture,
     Prerequisite,
     Segment,
@@ -105,12 +106,38 @@ def task_statements_for_course(session: Session, course_id: uuid.UUID) -> list[C
 
 
 def create_course(
-    session: Session, learner_id: uuid.UUID, name: str, platform: str | None, skeleton_id: uuid.UUID | None
+    session: Session,
+    learner_id: uuid.UUID,
+    name: str,
+    platform: str | None,
+    skeleton_id: uuid.UUID | None,
+    goal: dict[str, Any] | None = None,
 ) -> Course:
-    record = CourseRecord(learner_id=learner_id, name=name, platform=platform, skeleton_id=skeleton_id)
+    record = CourseRecord(learner_id=learner_id, name=name, platform=platform, skeleton_id=skeleton_id, goal=goal)
     session.add(record)
     session.flush()
     return _course(session, record)
+
+
+def set_goal(session: Session, course_id: uuid.UUID, goal: dict[str, Any] | None) -> Course | None:
+    """Change the course's goal (F27). Questions already written stay as they are."""
+    record = session.get(CourseRecord, course_id)
+    if record is None:
+        return None
+    record.goal = goal
+    session.flush()
+    return _course(session, record)
+
+
+def concept_exam_weights(session: Session, course_id: uuid.UUID) -> dict[uuid.UUID, float]:
+    """Each concept's exam domain weight (its share of the exam, F18); concepts outside the outline are left out."""
+    stmt = (
+        select(ConceptRecord.id, ExamDomainRecord.weight)
+        .join(TaskStatementRecord, TaskStatementRecord.id == ConceptRecord.task_statement_id)
+        .join(ExamDomainRecord, ExamDomainRecord.id == TaskStatementRecord.domain_id)
+        .where(ConceptRecord.course_id == course_id)
+    )
+    return {concept_id: weight for concept_id, weight in session.execute(stmt)}
 
 
 def courses_for(session: Session, learner_id: uuid.UUID) -> list[Course]:
@@ -129,8 +156,16 @@ def _course(session: Session, record: CourseRecord) -> Course:
     if record.skeleton_id is not None:
         skeleton = session.get(ExamSkeletonRecord, record.skeleton_id)
         exam_code = skeleton.code if skeleton else None
+    goal = Goal.model_validate(record.goal) if record.goal else None
+    days_left = (goal.target_date - utcnow().date()).days if goal and goal.target_date else None
     return Course(
-        id=record.id, created_at=record.created_at, name=record.name, platform=record.platform, exam_code=exam_code
+        id=record.id,
+        created_at=record.created_at,
+        name=record.name,
+        platform=record.platform,
+        exam_code=exam_code,
+        goal=goal,
+        days_left=days_left,
     )
 
 

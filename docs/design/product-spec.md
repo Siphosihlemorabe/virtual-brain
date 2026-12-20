@@ -346,6 +346,7 @@ Added 20 December 2026. No research needed (R§12.2): it shows what the system a
 - The web app's lecture view shows the same steps for each segment. **E**
 
 #### F27. The learner's goal
+**Built 20 December 2026.** No new exam outline was loaded (only CLF-C02): each needs its licence checked.
 *As a learner, the app knows what I'm studying and why, so its questions and reviews fit my aim.*
 Added 20 December 2026. Research: R§12.6 (goal setting is part of self-regulated learning; the evidence is modest,
 so it is asked once, simply).

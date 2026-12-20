@@ -16,11 +16,17 @@ class DueConcept:
     retrievability: float  # the chance of recalling it now (FSRS)
     confident_error: bool  # the last answer was wrong while Sure
     overconfident: bool  # confirmed (F10)
+    exam_weight: float = 0.0  # the concept's exam domain's share of the exam (F18); 0 outside the outline
 
 
-def order(due: Sequence[DueConcept]) -> list[uuid.UUID]:
-    """Confident errors first, then confirmed overconfident, then the lowest chance of recall."""
-    ranked = sorted(due, key=lambda d: (not d.confident_error, not d.overconfident, d.retrievability))
+def order(due: Sequence[DueConcept], by_exam_weight: bool = False) -> list[uuid.UUID]:
+    """Confident errors first, then confirmed overconfident, then the lowest chance of recall.
+
+    With an exam date ahead (F27), heavier exam domains come before lower recall: they count for more on the day.
+    Confident errors still come first (research §2: they are the most worth correcting).
+    """
+    weight = (lambda d: -d.exam_weight) if by_exam_weight else (lambda d: 0.0)
+    ranked = sorted(due, key=lambda d: (not d.confident_error, not d.overconfident, weight(d), d.retrievability))
     return [d.concept_id for d in ranked]
 
 

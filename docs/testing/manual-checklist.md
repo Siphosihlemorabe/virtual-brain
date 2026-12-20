@@ -112,6 +112,15 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **The web app shows parts too.** While a part is being transcribed, the lecture's Questions card says "Part
       from m:ss: transcribing…"; a silent part says "no speech was heard".
 
+## F27: the learner's goal
+
+- [ ] **A new course asks the goal.** What you're learning, why (a certificate or a skill), a date, where you start;
+      a certificate shows the exam outlines, and "Not listed" says the course works without one.
+- [ ] **The course shows it.** The course list says e.g. "Certificate · new to it · 42 days to go".
+- [ ] **Questions fit the goal.** On a certificate course, new questions read like exam scenarios ("A company
+      wants… which service…"); on a skill course, they ask how to use what was taught.
+- [ ] **Change goal** on the chosen course saves; questions already written stay the same.
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the

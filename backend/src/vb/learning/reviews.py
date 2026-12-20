@@ -31,6 +31,9 @@ def review_items(session: Session, learner_id: uuid.UUID, course_id: uuid.UUID, 
     """The questions to review now, in order: most urgent first, confused pairs together, no two in a row on one
     concept, and a different question from last time where one exists."""
     concept_ids = {c.id for c in courses.concepts_for(session, course_id)}
+    course = courses.get_course_for(session, course_id, learner_id)
+    exam_ahead = course is not None and course.days_left is not None and course.days_left >= 0  # F27
+    weights = courses.concept_exam_weights(session, course_id) if exam_ahead else {}
     states = {s.concept_id: s for s in store.states_for(session, learner_id) if s.concept_id in concept_ids}
     due = [
         DueConcept(
@@ -38,6 +41,7 @@ def review_items(session: Session, learner_id: uuid.UUID, course_id: uuid.UUID, 
             retrievability=retrievability(s.card, now),
             confident_error=confident_error_last(s),
             overconfident=s.overconfident,
+            exam_weight=weights.get(s.concept_id, 0.0),
         )
         for s in states.values()
         if due_now(s, now)
@@ -48,7 +52,7 @@ def review_items(session: Session, learner_id: uuid.UUID, course_id: uuid.UUID, 
             partners.setdefault(confusion.concept_id, []).append(confusion.confused_with_id)
             partners.setdefault(confusion.confused_with_id, []).append(confusion.concept_id)
 
-    sequence = with_confused_partners(order(due), partners)
+    sequence = with_confused_partners(order(due, by_exam_weight=exam_ahead), partners)
     hidden = quiz.reported_item_ids(session, learner_id, ("pending", "unclear"))
     live = quiz.live_items_for_concepts(session, sequence)
     chosen: list[tuple[uuid.UUID, Item]] = []

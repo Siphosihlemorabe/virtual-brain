@@ -72,6 +72,8 @@ Not per learner.
 | `platform` | String, nullable | Free text: "DataCamp", "YouTube" |
 | `skeleton_id` | Uuid → exam_skeleton, nullable | Null = dynamic mode, labelled "less certain" |
 
+*`course.goal`* (JSON, nullable, F27, migration 0037): `{topic, reason, target_date, level}`, what the learner is studying and why. One JSON column, not four: it is read whole and never filtered on. It shapes prompts and the review order, never marking or the Brain.
+
 **`lecture`**
 
 | Column | Type | Notes |

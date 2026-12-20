@@ -1,7 +1,8 @@
 """What the courses module hands out, and what its endpoints accept."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,18 +26,30 @@ class ExamSkeleton(BaseModel):
     domains: list[ExamDomain]
 
 
+class Goal(BaseModel):
+    """What the learner is studying and why (F27). Shapes questions and review order; never marking or the Brain."""
+
+    topic: str = Field(min_length=1, max_length=200)  # "AWS Cloud Practitioner", "Python for data analysis"
+    reason: Literal["skill", "certificate"]
+    target_date: date | None = None  # the exam, or the learner's own deadline
+    level: Literal["new", "some", "experienced"]  # where they start
+
+
 class Course(BaseModel):
     id: uuid.UUID
     created_at: datetime
     name: str
     platform: str | None
     exam_code: str | None  # None means dynamic mode, shown as "less certain" (F18)
+    goal: Goal | None = None  # F27
+    days_left: int | None = None  # until the goal's target date, counted on the server's (UTC) date
 
 
 class CourseIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     platform: str | None = Field(default=None, max_length=100)
     exam_code: str | None = None
+    goal: Goal | None = None  # F27
 
 
 class Lecture(BaseModel):

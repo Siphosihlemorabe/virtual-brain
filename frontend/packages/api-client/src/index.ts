@@ -6,6 +6,7 @@ import type { components, paths } from "./schema";
 
 export type Learner = components["schemas"]["Learner"];
 export type Course = components["schemas"]["Course"];
+export type Goal = components["schemas"]["Goal"];
 export type Lecture = components["schemas"]["Lecture"];
 export type Segment = components["schemas"]["Segment"];
 export type SegmentProgress = components["schemas"]["SegmentProgress"];

@@ -44,6 +44,8 @@ class CourseRecord(Entity):
     name: Mapped[str] = mapped_column(String(200))
     platform: Mapped[str | None] = mapped_column(String(100))  # free text: "DataCamp", "YouTube"
     skeleton_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("exam_skeleton.id"))  # null = dynamic mode
+    # F27 (0037): what the learner is studying and why: {topic, reason, target_date, level}; null = not given.
+    goal: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
 
 class LectureRecord(Entity):

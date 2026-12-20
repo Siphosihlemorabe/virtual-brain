@@ -100,6 +100,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses/{course_id}/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Goal
+         * @description Change what you're studying and why (F27). Questions already written stay as they are.
+         */
+        put: operations["change_goal_v1_courses__course_id__goal_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/courses/{course_id}/lectures": {
         parameters: {
             query?: never;
@@ -797,6 +817,9 @@ export interface components {
             platform: string | null;
             /** Exam Code */
             exam_code: string | null;
+            goal?: components["schemas"]["Goal"] | null;
+            /** Days Left */
+            days_left?: number | null;
         };
         /** CourseIn */
         CourseIn: {
@@ -806,6 +829,7 @@ export interface components {
             platform?: string | null;
             /** Exam Code */
             exam_code?: string | null;
+            goal?: components["schemas"]["Goal"] | null;
         };
         /**
          * CourseQuizAnswerIn
@@ -882,6 +906,26 @@ export interface components {
             guide_version: string;
             /** Domains */
             domains: components["schemas"]["ExamDomain"][];
+        };
+        /**
+         * Goal
+         * @description What the learner is studying and why (F27). Shapes questions and review order; never marking or the Brain.
+         */
+        Goal: {
+            /** Topic */
+            topic: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "skill" | "certificate";
+            /** Target Date */
+            target_date?: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "new" | "some" | "experienced";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1355,6 +1399,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Course"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_goal_v1_courses__course_id__goal_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Goal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

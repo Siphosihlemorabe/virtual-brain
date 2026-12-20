@@ -6,6 +6,7 @@ the course already has, and refuses any link that would create a loop.
 
 from vb.agents.calls import ask
 from vb.agents.checks import check_cited_lines, check_task_statement, normalize_name
+from vb.agents.goals import goal_text
 from vb.agents.schemas import PlannerReply, ProposedLink
 from vb.core.jobs.runner import JobContext
 from vb.courses.repository import (
@@ -27,6 +28,7 @@ def plan(ctx: JobContext, provider: LLMProvider, course: Course, segment: Segmen
     known = concepts_for(ctx.session, course.id)
     inputs = {
         "course": course.name,
+        "goal": goal_text(course.goal, course.exam_code),  # F27
         "task_statements": "\n".join(f"{t.code}: {t.text}" for t in statements) or NO_OUTLINE,
         "known_concepts": "\n".join(f"- {c.name}" for c in known) or "none yet",
         "lines": numbered_lines(segment),

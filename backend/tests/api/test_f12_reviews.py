@@ -15,9 +15,9 @@ from vb.quiz import repository as quiz
 
 
 class Course:
-    def __init__(self, session: Session, learner_id: uuid.UUID) -> None:
+    def __init__(self, session: Session, learner_id: uuid.UUID, skeleton_id: uuid.UUID | None = None) -> None:
         self.session, self.learner = session, learner_id
-        record = courses.create_course(session, learner_id, "AWS", None, None)
+        record = courses.create_course(session, learner_id, "AWS", None, skeleton_id)
         self.id = record.id
         lecture = courses.create_lecture(session, record.id, "L", "text", [[Cue(None, None, "Text.")]])
         [self.segment] = courses.segments_for(session, lecture.id)

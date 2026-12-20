@@ -10,6 +10,7 @@ from typing import Any
 
 from vb.agents import reviewer, tutor
 from vb.agents.calls import Maker
+from vb.agents.goals import goal_text
 from vb.agents.planner import plan
 from vb.agents.reviewer import Review, Shuffle, random_order, review
 from vb.agents.schemas import DraftQuestion
@@ -68,9 +69,10 @@ def process_segment(
     if shots:
         ctx.log(AGENT, "info", f"{len(shots)} screenshot(s) of this segment shown to the Tutor")
 
-    drafts, tutor_maker = write_questions(ctx, provider, segment, concepts, course_concepts, shots)
+    goal = goal_text(course.goal, course.exam_code)  # F27
+    drafts, tutor_maker = write_questions(ctx, provider, segment, concepts, course_concepts, shots, goal)
     outcomes = [
-        _review_and_fix(ctx, provider, n, draft, tutor_maker, segment, concepts, course_concepts, shuffle, shots)
+        _review_and_fix(ctx, provider, n, draft, tutor_maker, segment, concepts, course_concepts, shuffle, shots, goal)
         for n, draft in enumerate(drafts, start=1)
     ]
     for n, outcome in enumerate(outcomes, start=1):
@@ -97,6 +99,7 @@ def _review_and_fix(
     course_concepts: list[Concept],
     shuffle: Shuffle,
     shots: list[SegmentShot],
+    goal: str,
 ) -> Outcome:
     """Check; if flagged, the Tutor fixes it ONCE and it is checked again: then live, or dropped."""
     first = review(ctx, provider, draft, segment, concepts, course_concepts, shuffle, screenshots=shots)
@@ -107,7 +110,7 @@ def _review_and_fix(
     ctx.log(reviewer.AGENT, "flag", f"FLAG q{n}: {'; '.join(first.problems)}")
     story: list[dict[str, Any]] = [{"step": "flag", "problems": first.problems}]
 
-    fix, fix_maker = fix_question(ctx, provider, segment, concepts, draft, first.problems, shots)
+    fix, fix_maker = fix_question(ctx, provider, segment, concepts, draft, first.problems, shots, goal)
     ctx.log(tutor.AGENT, "fix", f"fix q{n}: {fix.what_changed}")
     story.append({"step": "fix", "what_changed": fix.what_changed, "before": draft.model_dump()})
 

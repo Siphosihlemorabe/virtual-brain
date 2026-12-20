@@ -44,3 +44,14 @@ def test_f12_the_same_question_again_when_it_is_the_only_one() -> None:
     assert pick_item(["q1"], last="q1") == "q1"
     assert pick_item(["q1", "q2"], last=None) == "q1"
     assert pick_item([], last=None) is None
+
+
+def test_f27_with_an_exam_date_heavier_exam_domains_come_first_after_confident_errors() -> None:
+    due = [
+        DueConcept(A, retrievability=0.20, confident_error=False, overconfident=False, exam_weight=0.12),
+        DueConcept(B, retrievability=0.90, confident_error=False, overconfident=False, exam_weight=0.34),
+        DueConcept(C, retrievability=0.90, confident_error=True, overconfident=False, exam_weight=0.12),
+        DueConcept(D, retrievability=0.50, confident_error=False, overconfident=False, exam_weight=0.34),
+    ]
+    assert order(due, by_exam_weight=True) == [C, D, B, A]  # C: confident error; then 34% before 12%
+    assert order(due) == [C, A, D, B]  # without a date, as before: lowest recall first

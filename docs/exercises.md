@@ -504,10 +504,10 @@ function and running it. (Remove them afterwards.)
 - **Practise:** HTML `<details>`/`<summary>`, React components, tests first with Testing Library (§3.7, §3.9)
 - **Look at:** `apps/web/src/courses/ImportForm.tsx` (the card and its closed section), `ImportForm.test.tsx` (the
   first test, and how the others open the section before using the form)
-- **Do:** the course form in `apps/web/src/courses/CoursesPanel.tsx` asks for an exam outline, which most new
-  courses don't need. Write a test first: the outline choice is inside a closed section called "Follows an exam
-  outline?", and opening it shows the choice. Watch the test fail, then change the component. Keep the existing
-  behaviour: creating a course with an outline must still send it.
+- **Do:** the course form in `apps/web/src/courses/CoursesPanel.tsx` asks for a platform, which most new courses
+  don't need. (Since F27 the exam outline only shows for a certificate.) Write a test first: the platform field is
+  inside a closed section called "More details", and opening it shows the field. Watch the test fail, then change
+  the component. Keep the existing behaviour: creating a course with a platform must still send it.
 - **Done when:** your new test failed before the change and passes after; the other web tests still pass; and you
   can explain this: in `ImportForm.test.tsx`, deleting the line that opens the section from a test still lets it
   pass. Why (what does the test browser not do with a closed section)? So which check really proves the section
@@ -641,6 +641,19 @@ function and running it. (Remove them afterwards.)
   are three levels. Then write down how you'd do it with a `priority` column instead, and what migration that
   needs (rules P5, P7).
 - **Done when:** your test and the old one pass, and you can say when a column beats a `CASE` in the query.
+
+## F27: the learner's goal
+
+### Exercise 62 ★★: A goal that changes one thing only
+- **Practise:** passing context to prompts without letting it reach scores, multi-part sort keys (§3.4, §3.6)
+- **Look at:** `backend/src/vb/agents/goals.py`, `learning/queue.py` (`order`), `tests/unit/test_f12_queue.py`,
+  `tests/api/test_f27_goals.py` (the last test)
+- **Do:** add "days left" to the review order: within 7 days of the exam, concepts the learner has never got right
+  on a later day (not yet "mastered", F8) come before the rest. Write the unit test first with four concepts, and a
+  second test proving that more than 7 days out nothing changes. Then say where the 7 should live (a constant? a
+  setting?) and why it must not be in a prompt.
+- **Done when:** your tests and the old ones pass, and you can explain why `goal_text` may change freely but
+  `order` needs a test for every change.
 
 ## New exercises per step
 
