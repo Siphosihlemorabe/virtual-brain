@@ -52,6 +52,15 @@ class CourseIn(BaseModel):
     goal: Goal | None = None  # F27
 
 
+class LectureFit(BaseModel):
+    """Does a lecture fit its course (F28)? The judge's view, what the learner chose, and their own label."""
+
+    score: float | None = None  # the model's 0-1 fit score; code applies the threshold
+    reason: str | None = None  # one sentence, shown to the learner
+    status: Literal["fits", "asked", "kept", "moved"] | None = None  # None: not judged
+    really: Literal["fits", "different"] | None = None  # the learner's own label, to measure the judge
+
+
 class Lecture(BaseModel):
     id: uuid.UUID
     created_at: datetime
@@ -59,6 +68,7 @@ class Lecture(BaseModel):
     title: str
     source: str
     segment_count: int
+    fit: LectureFit | None = None  # F28
 
 
 class PastedLectureIn(BaseModel):
@@ -112,3 +122,43 @@ class CaptureLectureIn(BaseModel):
     """A lecture to capture into (F3): it starts empty, and each captured stretch becomes a segment."""
 
     title: str = Field(min_length=1, max_length=300)
+
+
+# ---------------------------------------------------------------- F28: does a lecture fit its course?
+
+
+class CourseRef(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class LectureFitView(BaseModel):
+    """What the side panel needs to ask where a lecture belongs (F28)."""
+
+    status: Literal["fits", "asked", "kept", "moved"] | None
+    score: float | None
+    reason: str | None
+    ask_learner: bool  # off until the judge is measured (setting VB_COURSE_FIT_QUESTIONS)
+    course_name: str
+    other_courses: list[CourseRef]
+
+
+class FitAnswerIn(BaseModel):
+    choice: Literal["keep", "move", "new_course"]
+    course_id: uuid.UUID | None = None  # for "move"
+    new_course_name: str | None = Field(default=None, min_length=1, max_length=200)  # for "new_course"
+
+
+class FitLabelIn(BaseModel):
+    really: Literal["fits", "different"]
+
+
+class CourseFitQuality(BaseModel):
+    """How the fit judge compares with the learner's own labels (F28). Asking stays off until `measured`."""
+
+    labelled: int
+    compared: int  # labelled AND judged
+    agreed: int
+    false_alarms: int  # judged "doesn't fit", but it does
+    missed: int  # judged "fits", but it's different
+    measured: bool  # compared >= 20 (spec F28)

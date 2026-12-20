@@ -10,6 +10,7 @@ from typing import Any
 
 from vb.agents import reviewer, tutor
 from vb.agents.calls import Maker
+from vb.agents.course_fit import judge_fit, worth_judging
 from vb.agents.goals import goal_text
 from vb.agents.planner import plan
 from vb.agents.reviewer import Review, Shuffle, random_order, review
@@ -18,7 +19,7 @@ from vb.agents.screenshots import SegmentShot, segment_shots
 from vb.agents.tutor import fix_question, write_questions
 from vb.core.config import get_settings
 from vb.core.jobs.runner import Handler, JobContext
-from vb.courses.repository import concepts_for, get_segment
+from vb.courses.repository import concepts_first_taught_in, concepts_for, get_lecture, get_segment
 from vb.courses.schemas import Concept, Segment
 from vb.llm.provider import LLMProvider
 from vb.llm.service import provider_from_settings
@@ -65,6 +66,11 @@ def process_segment(
         ctx.log(AGENT, "info", "no concepts taught in this segment, so no questions")
         return
     course_concepts = concepts_for(ctx.session, course.id)
+    lecture = get_lecture(ctx.session, segment.lecture_id)
+    taught_here = {c.id for c in concepts_first_taught_in(ctx.session, [segment.id])}
+    others = len([c for c in course_concepts if c.id not in taught_here])
+    if lecture and worth_judging(lecture.source, segment.position, others, lecture.fit is not None):
+        judge_fit(ctx, provider, course, lecture, segment, concepts)  # F28: noted; the learner decides
     shots = segment_shots(ctx.session, segment)  # F21: only this segment's own screenshots
     if shots:
         ctx.log(AGENT, "info", f"{len(shots)} screenshot(s) of this segment shown to the Tutor")

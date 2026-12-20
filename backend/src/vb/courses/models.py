@@ -55,6 +55,8 @@ class LectureRecord(Entity):
     title: Mapped[str] = mapped_column(String(300))
     source: Mapped[str] = mapped_column(String(20))  # how it arrived: text | vtt | srt | docx (later: capture)
     permission_confirmed_at: Mapped[datetime] = mapped_column(UTCDateTime)  # F24: the learner confirmed permission
+    # F28 (0038): does it fit its course? {score, reason, status, really}; null = not judged and not labelled.
+    fit: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
 
 class SegmentRecord(Entity):

@@ -655,6 +655,18 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your tests and the old ones pass, and you can explain why `goal_text` may change freely but
   `order` needs a test for every change.
 
+## F28a: does it fit the course?
+
+### Exercise 63 ★★★: What a move touches
+- **Practise:** coordinating several modules, database tests, thinking about every reference (§3.3, §3.4)
+- **Look at:** `backend/src/vb/courses/move.py`, `tests/db/test_f28_move_lecture.py`
+- **Do:** a confirmed confusion (F11) links two concepts. Write a test first: the learner confused "Python list"
+  with "Python tuple", both taught in the lecture being moved; after the move the confusion still links the two
+  (moved) concepts. Then a second test: one of the two stays in the old course. What should happen to a confusion
+  whose concepts are now in different courses? Decide, write it down, and make both tests pass.
+- **Done when:** your tests pass, and you can list every table that refers to a concept and say how `move_lecture`
+  treats each one.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

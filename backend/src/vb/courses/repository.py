@@ -26,6 +26,7 @@ from vb.courses.schemas import (
     ExamSkeleton,
     Goal,
     Lecture,
+    LectureFit,
     Prerequisite,
     Segment,
     TaskStatement,
@@ -270,6 +271,7 @@ def _lecture(session: Session, record: LectureRecord) -> Lecture:
         title=record.title,
         source=record.source,
         segment_count=count or 0,
+        fit=LectureFit.model_validate(record.fit) if record.fit else None,
     )
 
 
@@ -354,3 +356,96 @@ def _concept(record: ConceptRecord) -> Concept:
         first_segment_id=record.first_segment_id,
         task_statement_id=record.task_statement_id,
     )
+
+
+# ---------------------------------------------------------------- F28: course fit and moving lectures
+
+
+def course_owner(session: Session, course_id: uuid.UUID) -> uuid.UUID | None:
+    record = session.get(CourseRecord, course_id)
+    return record.learner_id if record else None
+
+
+def get_lecture(session: Session, lecture_id: uuid.UUID) -> Lecture | None:
+    record = session.get(LectureRecord, lecture_id)
+    return _lecture(session, record) if record else None
+
+
+def set_lecture_fit(session: Session, lecture_id: uuid.UUID, fit: dict[str, Any] | None) -> None:
+    record = session.get(LectureRecord, lecture_id)
+    if record is not None:
+        record.fit = fit  # a new dict, so the change is saved (JSON columns don't track edits inside)
+        session.flush()
+
+
+def set_lecture_course(session: Session, lecture_id: uuid.UUID, course_id: uuid.UUID) -> None:
+    record = session.get(LectureRecord, lecture_id)
+    if record is not None:
+        record.course_id = course_id
+        session.flush()
+
+
+def fits_for_lectures(session: Session, lecture_ids: list[uuid.UUID]) -> list[LectureFit]:
+    if not lecture_ids:
+        return []
+    query = select(LectureRecord.fit).where(LectureRecord.id.in_(lecture_ids), LectureRecord.fit.is_not(None))
+    return [LectureFit.model_validate(fit) for fit in session.scalars(query) if fit]
+
+
+def get_concept(session: Session, concept_id: uuid.UUID) -> Concept | None:
+    record = session.get(ConceptRecord, concept_id)
+    return _concept(record) if record else None
+
+
+def find_concept(session: Session, course_id: uuid.UUID, name: str) -> Concept | None:
+    """The course's concept with this name (compared normalised, "S3 buckets" = "s3 bucket"), if any."""
+    query = select(ConceptRecord).where(
+        ConceptRecord.course_id == course_id, ConceptRecord.normalized_name == normalize_name(name)
+    )
+    record = session.scalars(query).first()
+    return _concept(record) if record else None
+
+
+def concepts_first_taught_in(session: Session, segment_ids: list[uuid.UUID]) -> list[Concept]:
+    if not segment_ids:
+        return []
+    query = select(ConceptRecord).where(ConceptRecord.first_segment_id.in_(segment_ids))
+    return [_concept(r) for r in session.scalars(query)]
+
+
+def move_concept(
+    session: Session, concept_id: uuid.UUID, course_id: uuid.UUID, task_statement_id: uuid.UUID | None
+) -> None:
+    record = session.get(ConceptRecord, concept_id)
+    if record is not None:
+        record.course_id, record.task_statement_id = course_id, task_statement_id
+        session.flush()
+
+
+def drop_links_across_courses(session: Session, concept_ids: list[uuid.UUID]) -> None:
+    """Prerequisite links between these concepts and concepts now in another course: a link only means something
+    within one course."""
+    for link in session.scalars(
+        select(PrerequisiteRecord).where(
+            PrerequisiteRecord.concept_id.in_(concept_ids) | PrerequisiteRecord.requires_id.in_(concept_ids)
+        )
+    ):
+        a, b = session.get(ConceptRecord, link.concept_id), session.get(ConceptRecord, link.requires_id)
+        if a is None or b is None or a.course_id != b.course_id:
+            session.delete(link)
+    session.flush()
+
+
+def delete_concept(session: Session, concept_id: uuid.UUID) -> None:
+    """An emptied concept, after a merge (F28): its links first, then the concept (rule P10: children first)."""
+    for link in session.scalars(
+        select(PrerequisiteRecord).where(
+            (PrerequisiteRecord.concept_id == concept_id) | (PrerequisiteRecord.requires_id == concept_id)
+        )
+    ):
+        session.delete(link)
+    session.flush()
+    record = session.get(ConceptRecord, concept_id)
+    if record is not None:
+        session.delete(record)
+        session.flush()

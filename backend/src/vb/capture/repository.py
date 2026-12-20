@@ -121,3 +121,17 @@ def delete_screenshot(session: Session, screenshot_id: uuid.UUID) -> None:
     if record is not None:
         session.delete(record)
         session.flush()
+
+
+def course_quizzes_for_lectures(session: Session, lecture_ids: list[uuid.UUID]) -> list[CourseQuiz]:
+    if not lecture_ids:
+        return []
+    query = select(CourseQuizRecord).where(CourseQuizRecord.lecture_id.in_(lecture_ids))
+    return [_course_quiz(r) for r in session.scalars(query)]
+
+
+def remap_course_quizzes(session: Session, lecture_id: uuid.UUID, mapping: dict[uuid.UUID, uuid.UUID | None]) -> None:
+    """Point a lecture's course quizzes at other concepts (F28, when the lecture moves course)."""
+    for record in session.scalars(select(CourseQuizRecord).where(CourseQuizRecord.lecture_id == lecture_id)):
+        record.concept_ids = [str(mapping.get(uuid.UUID(c)) or c) for c in record.concept_ids]
+    session.flush()

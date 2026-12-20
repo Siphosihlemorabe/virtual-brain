@@ -74,6 +74,8 @@ Not per learner.
 
 *`course.goal`* (JSON, nullable, F27, migration 0037): `{topic, reason, target_date, level}`, what the learner is studying and why. One JSON column, not four: it is read whole and never filtered on. It shapes prompts and the review order, never marking or the Brain.
 
+*`lecture.fit`* (JSON, nullable, F28, migration 0038): `{score, reason, status, really}`: the fit judge's score and reason, the status (`fits`, `asked`, `kept`, `moved`) and the learner's own label (`fits`, `different`) used to measure the judge.
+
 **`lecture`**
 
 | Column | Type | Notes |

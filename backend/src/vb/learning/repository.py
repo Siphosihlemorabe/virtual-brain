@@ -74,3 +74,15 @@ def _state_record(session: Session, learner_id: uuid.UUID, concept_id: uuid.UUID
         ConceptStateRecord.learner_id == learner_id, ConceptStateRecord.concept_id == concept_id
     )
     return session.scalars(stmt).first()
+
+
+def delete_concept_data(session: Session, concept_id: uuid.UUID) -> None:
+    """Every learner's state and confusions about a concept that no longer exists (F28: emptied by a merge)."""
+    for state in session.scalars(select(ConceptStateRecord).where(ConceptStateRecord.concept_id == concept_id)):
+        session.delete(state)
+    query = select(ConfusionRecord).where(
+        (ConfusionRecord.concept_id == concept_id) | (ConfusionRecord.confused_with_id == concept_id)
+    )
+    for confusion in session.scalars(query):
+        session.delete(confusion)
+    session.flush()

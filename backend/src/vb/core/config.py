@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     # Course quizzes (F25): asking the learner how they did, and counting it in the Brain, stays OFF until quiz
     # detection has been measured on at least 50 hand-labelled screenshots (GET /v1/quality/screen-labels).
     course_quiz_attempts: bool = False
+    # Course fit (F28): asking "does this lecture belong here?" stays OFF until the judge's false alarms are
+    # measured on at least 20 hand-labelled lectures (GET /v1/quality/course-fit). Judging still runs, to measure.
+    course_fit_questions: bool = False
     course_quiz_weight: float = 1.0  # how much one platform answer counts, 0-1 (1: like one of our own)
 
     # Who is asking. "dev": every request is one fixed local learner (development only; refused when

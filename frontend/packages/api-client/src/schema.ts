@@ -195,6 +195,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/lectures/{lecture_id}/fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lecture Fit
+         * @description The fit judge's view of a lecture, and whether to ask the learner where it belongs (F28).
+         */
+        get: operations["lecture_fit_v1_lectures__lecture_id__fit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lectures/{lecture_id}/fit-answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Fit
+         * @description Where the lecture belongs, in the learner's words (F28). Nothing moves until they answer; asked once.
+         */
+        post: operations["answer_fit_v1_lectures__lecture_id__fit_answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lectures/{lecture_id}/fit-label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Label Fit
+         * @description Say whether the lecture really fits its course, to measure the judge (F28).
+         */
+        put: operations["label_fit_v1_lectures__lecture_id__fit_label_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quality/course-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Course Fit Quality
+         * @description How the fit judge compares with your labels, over your own lectures (F28).
+         */
+        get: operations["course_fit_quality_v1_quality_course_fit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/lectures/{lecture_id}/progress": {
         parameters: {
             query?: never;
@@ -821,6 +901,24 @@ export interface components {
             /** Days Left */
             days_left?: number | null;
         };
+        /**
+         * CourseFitQuality
+         * @description How the fit judge compares with the learner's own labels (F28). Asking stays off until `measured`.
+         */
+        CourseFitQuality: {
+            /** Labelled */
+            labelled: number;
+            /** Compared */
+            compared: number;
+            /** Agreed */
+            agreed: number;
+            /** False Alarms */
+            false_alarms: number;
+            /** Missed */
+            missed: number;
+            /** Measured */
+            measured: boolean;
+        };
         /** CourseIn */
         CourseIn: {
             /** Name */
@@ -860,6 +958,16 @@ export interface components {
             question: string;
             /** Options */
             options: string[];
+        };
+        /** CourseRef */
+        CourseRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * DisputeRate
@@ -906,6 +1014,26 @@ export interface components {
             guide_version: string;
             /** Domains */
             domains: components["schemas"]["ExamDomain"][];
+        };
+        /** FitAnswerIn */
+        FitAnswerIn: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "keep" | "move" | "new_course";
+            /** Course Id */
+            course_id?: string | null;
+            /** New Course Name */
+            new_course_name?: string | null;
+        };
+        /** FitLabelIn */
+        FitLabelIn: {
+            /**
+             * Really
+             * @enum {string}
+             */
+            really: "fits" | "different";
         };
         /**
          * Goal
@@ -1012,6 +1140,7 @@ export interface components {
             source: string;
             /** Segment Count */
             segment_count: number;
+            fit?: components["schemas"]["LectureFit"] | null;
         };
         /**
          * LectureConcept
@@ -1033,6 +1162,38 @@ export interface components {
             live_questions: number;
             /** Requires */
             requires: string[];
+        };
+        /**
+         * LectureFit
+         * @description Does a lecture fit its course (F28)? The judge's view, what the learner chose, and their own label.
+         */
+        LectureFit: {
+            /** Score */
+            score?: number | null;
+            /** Reason */
+            reason?: string | null;
+            /** Status */
+            status?: ("fits" | "asked" | "kept" | "moved") | null;
+            /** Really */
+            really?: ("fits" | "different") | null;
+        };
+        /**
+         * LectureFitView
+         * @description What the side panel needs to ask where a lecture belongs (F28).
+         */
+        LectureFitView: {
+            /** Status */
+            status: ("fits" | "asked" | "kept" | "moved") | null;
+            /** Score */
+            score: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Ask Learner */
+            ask_learner: boolean;
+            /** Course Name */
+            course_name: string;
+            /** Other Courses */
+            other_courses: components["schemas"]["CourseRef"][];
         };
         /** LogLine */
         LogLine: {
@@ -1615,6 +1776,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lecture_fit_v1_lectures__lecture_id__fit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureFitView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_fit_v1_lectures__lecture_id__fit_answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lecture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    label_fit_v1_lectures__lecture_id__fit_label_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitLabelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lecture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    course_fit_quality_v1_quality_course_fit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseFitQuality"];
                 };
             };
         };

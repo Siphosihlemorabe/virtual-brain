@@ -8,16 +8,23 @@ from sqlalchemy.orm import Session
 
 from vb.accounts.auth import current_learner
 from vb.accounts.schemas import Learner
+from vb.core.config import get_settings
 from vb.core.db import SessionDep
 from vb.core.jobs import repository as jobs
 from vb.courses import repository
+from vb.courses.move import move_lecture
 from vb.courses.schemas import (
     CaptureLectureIn,
     Course,
+    CourseFitQuality,
     CourseIn,
+    CourseRef,
     ExamSkeleton,
+    FitAnswerIn,
+    FitLabelIn,
     Goal,
     Lecture,
+    LectureFitView,
     PastedLectureIn,
     Segment,
 )
@@ -29,6 +36,7 @@ MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB: far more than any lecture transcript
 PERMISSION_NEEDED = "Confirm you have permission to use this transcript. It may contain other people's words."
 
 LearnerDep = Annotated[Learner, Depends(current_learner)]
+MIN_FIT_LABELS = 20  # spec F28: the judge's false alarms are measured on at least 20 hand-labelled lectures
 
 
 @router.get("/exams")
@@ -136,3 +144,85 @@ def _store(session: Session, course_id: uuid.UUID, title: str, fmt: str, content
     for segment in repository.segments_for(session, lecture.id):
         jobs.enqueue(session, "process_segment", {"segment_id": str(segment.id)}, subject=f"segment:{segment.id}")
     return lecture
+
+
+# ---------------------------------------------------------------- F28: does a lecture fit its course?
+
+
+@router.get("/lectures/{lecture_id}/fit")
+def lecture_fit(lecture_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> LectureFitView:
+    """The fit judge's view of a lecture, and whether to ask the learner where it belongs (F28)."""
+    lecture, course = _own_lecture(session, lecture_id, learner)
+    fit = lecture.fit
+    status_ = fit.status if fit else None
+    others = [CourseRef(id=c.id, name=c.name) for c in repository.courses_for(session, learner.id) if c.id != course.id]
+    return LectureFitView(
+        status=status_,
+        score=fit.score if fit else None,
+        reason=fit.reason if fit else None,
+        ask_learner=get_settings().course_fit_questions and status_ == "asked",
+        course_name=course.name,
+        other_courses=others,
+    )
+
+
+@router.post("/lectures/{lecture_id}/fit-answer")
+def answer_fit(lecture_id: uuid.UUID, body: FitAnswerIn, session: SessionDep, learner: LearnerDep) -> Lecture:
+    """Where the lecture belongs, in the learner's words (F28). Nothing moves until they answer; asked once."""
+    lecture, _ = _own_lecture(session, lecture_id, learner)
+    if lecture.fit is None or lecture.fit.status != "asked":
+        raise HTTPException(status.HTTP_409_CONFLICT, "This lecture isn't waiting for an answer.")
+    if body.choice == "move":
+        target = repository.get_course_for(session, body.course_id, learner.id) if body.course_id else None
+        if target is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Course not found.")
+        target_id = target.id
+    elif body.choice == "new_course":
+        if not body.new_course_name:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Give the new course a name.")
+        target_id = repository.create_course(session, learner.id, body.new_course_name, None, None).id
+    if body.choice != "keep":
+        move_lecture(session, lecture_id, target_id)
+    status_ = "kept" if body.choice == "keep" else "moved"
+    repository.set_lecture_fit(session, lecture_id, {**lecture.fit.model_dump(), "status": status_})
+    moved = repository.get_lecture(session, lecture_id)
+    assert moved is not None  # it was just found
+    return moved
+
+
+@router.put("/lectures/{lecture_id}/fit-label")
+def label_fit(lecture_id: uuid.UUID, body: FitLabelIn, session: SessionDep, learner: LearnerDep) -> Lecture:
+    """Say whether the lecture really fits its course, to measure the judge (F28)."""
+    lecture, _ = _own_lecture(session, lecture_id, learner)
+    fit = lecture.fit.model_dump() if lecture.fit else {}
+    repository.set_lecture_fit(session, lecture_id, {**fit, "really": body.really})
+    labelled = repository.get_lecture(session, lecture_id)
+    assert labelled is not None
+    return labelled
+
+
+@router.get("/quality/course-fit")
+def course_fit_quality(session: SessionDep, learner: LearnerDep) -> CourseFitQuality:
+    """How the fit judge compares with your labels, over your own lectures (F28)."""
+    lecture_ids = [
+        lec.id for c in repository.courses_for(session, learner.id) for lec in repository.lectures_for(session, c.id)
+    ]
+    fits = [f for f in repository.fits_for_lectures(session, lecture_ids) if f.really is not None]
+    compared = [f for f in fits if f.status is not None]
+    said_different = [f for f in compared if f.status in ("asked", "kept", "moved")]  # the judge said "doesn't fit"
+    return CourseFitQuality(
+        labelled=len(fits),
+        compared=len(compared),
+        agreed=sum((f in said_different) == (f.really == "different") for f in compared),
+        false_alarms=sum(f.really == "fits" for f in said_different),
+        missed=sum(f.really == "different" for f in compared if f not in said_different),
+        measured=len(compared) >= MIN_FIT_LABELS,
+    )
+
+
+def _own_lecture(session: Session, lecture_id: uuid.UUID, learner: Learner) -> tuple[Lecture, Course]:
+    lecture = repository.get_lecture(session, lecture_id)
+    course = repository.get_course_for(session, lecture.course_id, learner.id) if lecture else None
+    if lecture is None or course is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Lecture not found.")
+    return lecture, course

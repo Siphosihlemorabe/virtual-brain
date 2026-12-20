@@ -308,3 +308,42 @@ def platform_answers_for_concept(
     )
     wanted = str(concept_id)
     return [(COUNTED_OUTCOMES[r.outcome], r.answered_at) for r in session.scalars(stmt) if wanted in r.concept_ids]
+
+
+# ---------------------------------------------------------------- F28: moving a lecture to another course
+
+
+def items_for_segments(session: Session, segment_ids: list[uuid.UUID]) -> list[Item]:
+    if not segment_ids:
+        return []
+    return [
+        Item.model_validate(r)
+        for r in session.scalars(select(ItemRecord).where(ItemRecord.segment_id.in_(segment_ids)))
+    ]
+
+
+def concept_has_items_outside(session: Session, concept_id: uuid.UUID, segment_ids: list[uuid.UUID]) -> bool:
+    query = select(ItemRecord.id).where(ItemRecord.concept_id == concept_id, ItemRecord.segment_id.not_in(segment_ids))
+    return session.scalars(query).first() is not None
+
+
+def remap_items(session: Session, item_ids: list[uuid.UUID], mapping: dict[uuid.UUID, uuid.UUID | None]) -> None:
+    """Point these questions at other concepts: their concept, and each wrong option's concept (None if unmapped)."""
+    for record in session.scalars(select(ItemRecord).where(ItemRecord.id.in_(item_ids))):
+        record.concept_id = mapping.get(record.concept_id) or record.concept_id
+        record.distractor_concepts = [
+            None if c is None else (str(mapping[uuid.UUID(c)]) if mapping.get(uuid.UUID(c)) else None)
+            for c in record.distractor_concepts
+        ]
+    session.flush()
+
+
+def remap_course_quiz_answers(
+    session: Session, course_quiz_ids: list[uuid.UUID], mapping: dict[uuid.UUID, uuid.UUID | None]
+) -> None:
+    if not course_quiz_ids:
+        return
+    query = select(CourseQuizAnswerRecord).where(CourseQuizAnswerRecord.course_quiz_id.in_(course_quiz_ids))
+    for record in session.scalars(query):
+        record.concept_ids = [str(mapping.get(uuid.UUID(c)) or c) for c in record.concept_ids]
+    session.flush()

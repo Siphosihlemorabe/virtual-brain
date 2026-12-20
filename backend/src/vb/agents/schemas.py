@@ -165,3 +165,12 @@ class QuizConceptsReply(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     concepts: list[str] = Field(description="Exact names from the list of course concepts; empty if none fit.")
+
+
+class CourseFitReply(BaseModel):
+    """prompts/course_fit: how well a new lecture's first segment fits what the course has taught (F28)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    fit: float = Field(description="0 to 1: 1 = clearly the same subject as the course, 0 = clearly a different one.")
+    reason: str = Field(description="One sentence for the learner, naming both subjects if they differ.")
