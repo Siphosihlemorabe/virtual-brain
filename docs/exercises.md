@@ -723,6 +723,17 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your tests pass, and you can say which module each number comes from and why the endpoint lives
   where you put it.
 
+## The page layout
+
+### Exercise 69 ★★: Remember the tab
+- **Practise:** reading and writing the address bar, a test first (§3.9)
+- **Look at:** `frontend/apps/web/src/selection.ts` (how `?course=&lecture=` is read), `App.tsx` (the `tab` state),
+  `App.test.tsx` (how a test sets the address with `window.history.replaceState`)
+- **Do:** make the chosen tab part of the address (`?course=…&tab=notes`), so reloading the page, or sharing the
+  link, opens the same tab. Write the test first in `App.test.tsx`. Use `window.history.replaceState` when the tab
+  changes (not `pushState`: say why in a comment).
+- **Done when:** the new test passes, the old four still pass, and reloading the page in the browser keeps the tab.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

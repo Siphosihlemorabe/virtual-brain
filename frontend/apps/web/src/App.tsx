@@ -1,5 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ApiClient } from "@vb/api-client";
-import { MeCard } from "@vb/ui";
+import { Card, MeCard } from "@vb/ui";
 import { useState } from "react";
 
 import { ConceptsPanel } from "./agents/ConceptsPanel";
@@ -13,13 +14,28 @@ import { LibraryPanel } from "./library/LibraryPanel";
 import { NotesPanel } from "./notes/NotesPanel";
 import { QuizPanel } from "./quiz/QuizPanel";
 import { initialSelection } from "./selection";
+import { Tabs } from "./Tabs";
 
-// The page: who you are, your courses, and (for the chosen course) importing and reading lectures; for the
-// chosen lecture, how its questions are coming along, the quiz, the concepts it taught, and its screenshots.
+type Tab = "study" | "lectures" | "notes";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "study", label: "Study" },
+  { id: "lectures", label: "Lectures" },
+  { id: "notes", label: "Notes & library" },
+];
+
+// The page: your courses (and who you are) on the left; the chosen course on the right, in three tabs:
+// Study (the Brain and today's reviews), Lectures (each lecture's quiz, progress, concepts and screenshots, and
+// adding one), and Notes & library (your notes, and the course's material by exam domain).
 export function App({ api }: { api: ApiClient }) {
   const [opened] = useState(() => initialSelection(window.location.search)); // a link from the side panel (F26)
   const [courseId, setCourseId] = useState<string | null>(opened.courseId);
   const [lectureId, setLectureId] = useState<string | null>(opened.lectureId);
+  const [tab, setTab] = useState<Tab>(opened.lectureId ? "lectures" : "study");
+  const courses = useQuery({
+    queryKey: ["courses"],
+    queryFn: async () => (await api.GET("/v1/courses")).data ?? [],
+  });
+  const course = courses.data?.find((c) => c.id === courseId);
 
   function chooseCourse(id: string) {
     setCourseId(id);
@@ -27,28 +43,66 @@ export function App({ api }: { api: ApiClient }) {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-8">
-      <h1 className="text-2xl font-bold text-slate-900">Virtual Brain</h1>
-      <MeCard api={api} />
-      <CoursesPanel api={api} selectedId={courseId} onSelect={chooseCourse} />
-      {courseId && (
-        <>
-          <BrainPanel api={api} courseId={courseId} />
-          <QuizPanel key={`review-${courseId}`} api={api} reviewCourseId={courseId} />
-          <LibraryPanel api={api} courseId={courseId} />
-          <ImportForm api={api} courseId={courseId} onImported={(lecture) => setLectureId(lecture.id)} />
-          <LecturesPanel api={api} courseId={courseId} selectedLectureId={lectureId} onSelect={setLectureId} />
-          <NotesPanel api={api} courseId={courseId} selectedLectureId={lectureId} />
-          {lectureId && (
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-baseline gap-3 px-4 py-3">
+          <h1 className="text-xl font-bold text-slate-900">Virtual Brain</h1>
+          <p className="text-sm text-slate-500">what you know, and what to study next</p>
+        </div>
+      </header>
+      <div className="mx-auto max-w-6xl gap-6 px-4 py-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <aside className="space-y-6">
+          <CoursesPanel api={api} selectedId={courseId} onSelect={chooseCourse} />
+          <MeCard api={api} />
+        </aside>
+        <main className="mt-6 min-w-0 lg:mt-0">
+          {courseId ? (
             <>
-              <ProgressPanel api={api} lectureId={lectureId} />
-              <QuizPanel key={lectureId} api={api} lectureId={lectureId} />
-              <ConceptsPanel api={api} lectureId={lectureId} />
-              <ScreenshotsPanel api={api} lectureId={lectureId} />
+              <h2 className="mb-3 text-2xl font-semibold text-slate-900">{course?.name ?? "Your course"}</h2>
+              <Tabs label="Course" tabs={TABS} current={tab} onChange={setTab}>
+                {tab === "study" && (
+                  <>
+                    <BrainPanel api={api} courseId={courseId} />
+                    <QuizPanel key={`review-${courseId}`} api={api} reviewCourseId={courseId} />
+                  </>
+                )}
+                {tab === "lectures" && (
+                  <>
+                    <LecturesPanel
+                      api={api}
+                      courseId={courseId}
+                      selectedLectureId={lectureId}
+                      onSelect={setLectureId}
+                    />
+                    {lectureId && (
+                      <>
+                        <QuizPanel key={lectureId} api={api} lectureId={lectureId} />
+                        <ProgressPanel api={api} lectureId={lectureId} />
+                        <ConceptsPanel api={api} lectureId={lectureId} />
+                        <ScreenshotsPanel api={api} lectureId={lectureId} />
+                      </>
+                    )}
+                    <ImportForm api={api} courseId={courseId} onImported={(lecture) => setLectureId(lecture.id)} />
+                  </>
+                )}
+                {tab === "notes" && (
+                  <>
+                    <NotesPanel api={api} courseId={courseId} selectedLectureId={lectureId} />
+                    <LibraryPanel api={api} courseId={courseId} />
+                  </>
+                )}
+              </Tabs>
             </>
+          ) : (
+            <Card title="Start here">
+              <p>
+                Choose a course on the left, or create one. Then record a lecture with the browser extension (or add a
+                transcript), and answer the questions it makes: the Brain learns what you know from your answers.
+              </p>
+            </Card>
           )}
-        </>
-      )}
-    </main>
+        </main>
+      </div>
+    </div>
   );
 }
