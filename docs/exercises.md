@@ -667,6 +667,17 @@ function and running it. (Remove them afterwards.)
 - **Done when:** your tests pass, and you can list every table that refers to a concept and say how `move_lecture`
   treats each one.
 
+## F28b: asking where a lecture belongs
+
+### Exercise 64 ★★: Undo a move
+- **Practise:** reusing a service, a small UI flow, tests first (§3.4, §3.9)
+- **Look at:** `backend/src/vb/courses/move.py`, `apps/extension/src/CapturePanel.tsx` (`answerFit`)
+- **Do:** after "Moved to Python.", the panel offers "Undo" for a minute. Write the backend test first: moving a
+  lecture back to its first course with `move_lecture` restores where every question points (compare before and
+  after). Is that true when a concept was merged? Find the case where it isn't, write it down, then add the Undo
+  button (test first) for the cases that work.
+- **Done when:** your tests pass, and you can explain why "undo" is harder after a merge than after a move.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

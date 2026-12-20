@@ -45,6 +45,19 @@ function fakeServer(accepted: boolean) {
         ]),
         { status: 200 },
       );
+    if (path === "/v1/lectures/lec-1/fit")
+      return new Response(
+        JSON.stringify({
+          status: "asked",
+          score: 0.1,
+          reason: "This is about Python, not AWS.",
+          ask_learner: true,
+          course_name: "AWS",
+          other_courses: [{ id: "course-2", name: "Python" }],
+        }),
+      );
+    if (path === "/v1/lectures/lec-1/fit-answer")
+      return new Response(JSON.stringify({ id: "lec-1", course_id: "course-2" }), { status: 200 });
     if (path === "/v1/course-quizzes/cq-1/answers")
       return new Response(JSON.stringify({ counted: true, concepts: 1 }), { status: 201 });
     if (path === "/v1/courses/course-1/lectures")
@@ -178,6 +191,28 @@ describe("CapturePanel (F1-F3)", () => {
     expect(
       await screen.findByText("Segment from 5:00: questions couldn't be prepared (model unavailable)."),
     ).toBeInTheDocument();
+  });
+
+  it("asks where a lecture belongs when it looks different from the course, and moves it (F28)", async () => {
+    const server = renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/);
+    news!({ type: "questions-ready", startS: 0, live: 2 });
+
+    expect(
+      await screen.findByText("This looks different from AWS: This is about Python, not AWS."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep it here" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Move it to"), { target: { value: "course-2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Move it" }));
+
+    expect(await screen.findByText("Moved to Python.")).toBeInTheDocument();
+    expect(server.calls).toContainEqual({
+      method: "POST",
+      path: "/v1/lectures/lec-1/fit-answer",
+      body: { choice: "move", course_id: "course-2" },
+    });
+    expect(screen.queryByRole("button", { name: "Keep it here" })).toBeNull(); // asked once
   });
 
   it("says what each screenshot turned out to be (F26)", async () => {

@@ -362,6 +362,7 @@ so it is asked once, simply).
 - I can change the goal later; questions already written stay as they are. **API**
 
 #### F28. Does this still fit the course?
+**Built 20 December 2026 (F28a, F28b).** Asking is off (`VB_COURSE_FIT_QUESTIONS`) until the Q check below is done.
 *As a learner, if I start studying something else, the app notices and asks where it belongs.*
 Added 20 December 2026. Research: R§12.3 (no published method found; concept names are only 51% stable on a real
 lecture, M2d, so fit is judged on meaning and measured before it is trusted).

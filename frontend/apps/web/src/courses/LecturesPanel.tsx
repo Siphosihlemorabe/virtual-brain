@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { ApiClient } from "@vb/api-client";
 import { Card } from "@vb/ui";
 
-// A course's lectures, and the segments of the selected one, with their timestamps.
+import { FitLabel, FitQuality } from "./FitLabel";
+
+// A course's lectures, and the segments of the selected one, with their timestamps. Captured lectures also show what
+// the fit judge thought, with your own label to measure it (F28).
 export function LecturesPanel({
   api,
   courseId,
@@ -43,9 +46,11 @@ export function LecturesPanel({
                 {lecture.segment_count} segment{lecture.segment_count === 1 ? "" : "s"} · {lecture.source}
               </span>
             </button>
+            {lecture.source === "capture" && <FitLabel api={api} lecture={lecture} />}
           </li>
         ))}
       </ul>
+      <FitQuality api={api} />
 
       {segments.data?.map((segment) => (
         <section key={segment.id} className="mb-3 rounded-lg bg-slate-50 p-3">

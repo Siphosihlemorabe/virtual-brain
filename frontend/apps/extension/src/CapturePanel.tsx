@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ApiClient } from "@vb/api-client";
+import type { ApiClient, LectureFitView } from "@vb/api-client";
 import { Card } from "@vb/ui";
 import { useEffect, useState } from "react";
 
@@ -46,6 +46,12 @@ function Controls({ api }: { api: ApiClient }) {
   const [lectureId, setLectureId] = useState<string | null>(null);
   const [screenshots, setScreenshots] = useState(0);
   const [courseQuizzes, setCourseQuizzes] = useState<{ id: string; question: string }[]>([]); // to ask about
+  // F28: once a lecture's first questions are ready, check whether it looks different from its course.
+  const [fitChecks, setFitChecks] = useState(0);
+  const [fitAsked, setFitAsked] = useState(false);
+  const [fitQuestion, setFitQuestion] = useState<FitView | null>(null);
+  const [moveTo, setMoveTo] = useState("");
+  const [newCourse, setNewCourse] = useState("");
   const [error, setError] = useState<string | null>(null);
   const chosenCourse = courseId || courses.data?.[0]?.id || "";
 
@@ -68,6 +74,7 @@ function Controls({ api }: { api: ApiClient }) {
         } else if (message.type === "questions-ready") {
           const n = message.live;
           add(`Segment from ${clock(message.startS)}: ${n} question${n === 1 ? "" : "s"} ready.`, n > 0);
+          setFitChecks((c) => c + 1);
         } else if (message.type === "questions-failed") {
           add(`Segment from ${clock(message.startS)}: questions couldn't be prepared (${message.error}).`);
         } else if (message.type === "screenshot-read") {
@@ -82,6 +89,42 @@ function Controls({ api }: { api: ApiClient }) {
       }),
     [],
   );
+
+  useEffect(() => {
+    if (fitChecks === 0 || fitAsked || !lectureId) return;
+    setFitAsked(true); // checked once per lecture
+    void api.GET("/v1/lectures/{lecture_id}/fit", { params: { path: { lecture_id: lectureId } } }).then(({ data }) => {
+      if (data?.ask_learner) {
+        setFitQuestion(data);
+        setMoveTo(data.other_courses[0]?.id ?? "");
+      }
+    });
+  }, [api, fitChecks, fitAsked, lectureId]);
+
+  // F28: where the lecture belongs, in the learner's words. Nothing moves until they answer.
+  async function answerFit(choice: "keep" | "move" | "new_course") {
+    if (!lectureId || !fitQuestion) return;
+    const body =
+      choice === "move"
+        ? { choice, course_id: moveTo }
+        : choice === "new_course"
+          ? { choice, new_course_name: newCourse }
+          : { choice };
+    const { error } = await api.POST("/v1/lectures/{lecture_id}/fit-answer", {
+      params: { path: { lecture_id: lectureId } },
+      body,
+    });
+    const target = fitQuestion.other_courses.find((c) => c.id === moveTo)?.name ?? "the other course";
+    const said = error
+      ? "Couldn't move the lecture."
+      : choice === "keep"
+        ? `Kept in ${fitQuestion.course_name}.`
+        : choice === "move"
+          ? `Moved to ${target}.`
+          : `Moved to a new course, ${newCourse}.`;
+    setEvents((e) => [...e, { text: said }]);
+    if (!error) setFitQuestion(null);
+  }
 
   async function start() {
     setError(null);
@@ -190,6 +233,55 @@ function Controls({ api }: { api: ApiClient }) {
       )}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       {screenshots > 0 && <p className="mt-3 text-sm">Screenshots kept: {screenshots}</p>}
+      {fitQuestion && (
+        <div className="mt-3 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm">
+          <p>
+            This looks different from {fitQuestion.course_name}: {fitQuestion.reason}
+          </p>
+          <button type="button" onClick={() => void answerFit("keep")} className="rounded-lg border px-2 py-1">
+            Keep it here
+          </button>
+          {fitQuestion.other_courses.length > 0 && (
+            <div className="flex items-end gap-2">
+              <label className="block">
+                Move it to
+                <select
+                  value={moveTo}
+                  onChange={(e) => setMoveTo(e.target.value)}
+                  className="mt-1 block rounded border border-slate-300 p-1"
+                >
+                  {fitQuestion.other_courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" onClick={() => void answerFit("move")} className="rounded-lg border px-2 py-1">
+                Move it
+              </button>
+            </div>
+          )}
+          <div className="flex items-end gap-2">
+            <label className="block">
+              Or a new course called
+              <input
+                value={newCourse}
+                onChange={(e) => setNewCourse(e.target.value)}
+                className="mt-1 block rounded border border-slate-300 p-1"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void answerFit("new_course")}
+              disabled={!newCourse.trim()}
+              className="rounded-lg border px-2 py-1 disabled:opacity-50"
+            >
+              Move it to a new course
+            </button>
+          </div>
+        </div>
+      )}
       {courseQuizzes.map((quiz) => (
         <div key={quiz.id} className="mt-3 space-y-2 rounded-lg border border-slate-300 p-2 text-sm">
           <p className="font-semibold">How did this course quiz go?</p>
@@ -231,6 +323,8 @@ function Controls({ api }: { api: ApiClient }) {
     </Card>
   );
 }
+
+type FitView = LectureFitView;
 
 type CourseQuizOutcome = "right_first_try" | "wrong_first_try" | "hint_retry_or_skip";
 const COURSE_QUIZ_OUTCOMES: [CourseQuizOutcome, string][] = [

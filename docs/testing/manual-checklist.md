@@ -121,6 +121,17 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
       wants… which service…"); on a skill course, they ask how to use what was taught.
 - [ ] **Change goal** on the chosen course saves; questions already written stay the same.
 
+## F28: does it fit the course?
+
+- [ ] **The judge runs.** Once a course has 10 concepts, record a new lecture: after its first questions, the web app's
+      lecture shows "Fits this course." or "May not fit this course: <reason>".
+- [ ] **Label 20.** Use "Belongs here?" on at least 20 captured lectures, including a few that really are another
+      subject. The line under the lectures then counts false alarms and misses; write them in `docs/evaluation/` and
+      decide whether to set `VB_COURSE_FIT_QUESTIONS=true`.
+- [ ] **When on: the panel asks and moves.** Record a lecture of another subject: after its first questions the side
+      panel asks "This looks different from <course>…". "Move it" moves it (it appears under the other course with its
+      questions and your answers); "Keep it here" stops the question.
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the
