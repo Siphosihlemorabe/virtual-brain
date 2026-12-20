@@ -48,7 +48,7 @@ def read_screenshot(ctx: JobContext, provider: LLMProvider, screenshot_id: uuid.
     image = Image(label=f"Screenshot (at {clock(shot.at_s)})", media_type=shot.content_type, data=data)
 
     reading = ask(ctx, provider, AGENT, "screen_reader", {}, ScreenReading, images=[image]).parsed
-    screenshots.set_kind(ctx.session, screenshot_id, reading.kind)
+    screenshots.set_reading(ctx.session, screenshot_id, reading.kind, reading.text)  # F25 kind, F29 text
     ctx.log(AGENT, "info", f"screenshot at {clock(shot.at_s)}: {reading.kind}")
     if reading.kind != "quiz" or not reading.question or len(reading.options) < 2:
         return

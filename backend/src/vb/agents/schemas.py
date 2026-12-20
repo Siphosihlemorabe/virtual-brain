@@ -148,6 +148,10 @@ class ScreenReading(BaseModel):
     )
     question: str | None = Field(description="Only for a quiz: its question, copied exactly. Otherwise null.")
     options: list[str] = Field(description="Only for a quiz: each answer option, copied exactly. Otherwise empty.")
+    # F29 (screen_reader.v2): the visible text, for search. Defaults to empty so v1 replies still fit.
+    text: str = Field(
+        default="", description="The main text visible on the screen, copied exactly (at most about 80 words)."
+    )
 
 
 class QuizCheckReply(BaseModel):

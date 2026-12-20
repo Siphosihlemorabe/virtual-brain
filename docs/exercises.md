@@ -700,6 +700,17 @@ function and running it. (Remove them afterwards.)
   in the Notes card.
 - **Done when:** your tests pass, and you can explain why the old questions are retired rather than deleted.
 
+## F29c: the study library
+
+### Exercise 67 ★★: Search that ranks
+- **Practise:** pure functions with tests, sorting with a key (§3.7)
+- **Look at:** `backend/src/vb/library/service.py` (`search`), `tests/api/test_f29_library.py`
+- **Do:** results come back in table order. Write a pure function `rank(results, query)` with its tests first:
+  exact whole-word matches before partial ones, then notes before transcripts before slides (your own words first),
+  then earliest in the lecture. Use it in `search`.
+- **Done when:** your unit tests and the API tests pass, and you can say why the ranking is a separate pure function
+  rather than more code inside `search`.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

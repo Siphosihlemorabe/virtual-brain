@@ -25,6 +25,8 @@ class ScreenshotRecord(Entity):
     kind: Mapped[str | None] = mapped_column(String(20))
     # F25 (0035): what the learner says it really is, to measure the screen reader against; null: not labelled.
     hand_kind: Mapped[str | None] = mapped_column(String(20))
+    # F29 (0042): the text the screen reader copied from it, for search; null until read (or read by v1).
+    text: Mapped[str | None] = mapped_column(Text)
 
 
 class CourseQuizRecord(Entity):

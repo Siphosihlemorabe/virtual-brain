@@ -25,6 +25,7 @@ class Screenshot(BaseModel):
     content_type: str
     kind: str | None = None  # what the screen reader saw (F25); None until read
     hand_kind: str | None = None  # what the learner says it really is (F25); None until labelled
+    text: str | None = None  # its visible text, for search (F29); None until read
 
 
 ScreenKind = Literal["video", "quiz", "coding_exercise", "other"]

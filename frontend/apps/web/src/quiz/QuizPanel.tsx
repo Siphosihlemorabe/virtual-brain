@@ -24,25 +24,42 @@ export function QuizPanel({
   lectureId,
   reviewCourseId,
   noteId,
+  practice,
   now = () => performance.now(), // the clock for seconds_taken; tests pass their own
 }: {
   api: ApiClient;
   lectureId?: string;
   reviewCourseId?: string;
   noteId?: string;
+  practice?: { courseId: string; domain?: string; concept?: string }; // a library section (F29)
   now?: () => number;
 }) {
   const reviewing = reviewCourseId !== undefined;
   const quiz = useQuery({
-    queryKey: reviewing ? ["reviews", reviewCourseId] : noteId ? ["note-quiz", noteId] : ["quiz", lectureId],
+    queryKey: reviewing
+      ? ["reviews", reviewCourseId]
+      : noteId
+        ? ["note-quiz", noteId]
+        : practice
+          ? ["practice", practice]
+          : ["quiz", lectureId],
     queryFn: async () =>
-      noteId
-        ? ((await api.GET("/v1/notes/{note_id}/quiz", { params: { path: { note_id: noteId } } })).data ?? [])
-        : reviewing
-          ? ((await api.GET("/v1/courses/{course_id}/reviews", { params: { path: { course_id: reviewCourseId } } }))
-              .data ?? [])
-          : ((await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId! } } })).data ??
-            []),
+      practice
+        ? ((
+            await api.GET("/v1/courses/{course_id}/practice", {
+              params: {
+                path: { course_id: practice.courseId },
+                query: { domain: practice.domain, concept: practice.concept },
+              },
+            })
+          ).data ?? [])
+        : noteId
+          ? ((await api.GET("/v1/notes/{note_id}/quiz", { params: { path: { note_id: noteId } } })).data ?? [])
+          : reviewing
+            ? ((await api.GET("/v1/courses/{course_id}/reviews", { params: { path: { course_id: reviewCourseId } } }))
+                .data ?? [])
+            : ((await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId! } } }))
+                .data ?? []),
     staleTime: Infinity, // keep the shuffled order while answering; a new session shuffles again
   });
   const name = reviewing ? "Review" : "Quiz";

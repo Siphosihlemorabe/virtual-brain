@@ -215,6 +215,7 @@ itself is in the image store (a local folder now, private S3 when deployed), und
 | `image_key` | String | Where the image store keeps it; made by the store, never handed out by the API |
 | `kind` | String, nullable | What the screen reader saw: `video`, `quiz`, `coding_exercise`, `other`; null until read (F25, migration 0033) |
 | `hand_kind` | String, nullable | What the learner says it really is, to measure the screen reader against (F25, migration 0035) |
+| `text` | Text, nullable | The text the screen reader copied from it (`screen_reader.v2`), for search (F29, migration 0042); null until read, or read by v1 |
 
 **`course_quiz`**: a course's own quiz question, written out from a screenshot and checked against it (F25, migration 0034). Kept as course content if its screenshot is deleted (like a transcript outlives its audio).
 

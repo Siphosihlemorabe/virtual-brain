@@ -54,6 +54,14 @@ def set_kind(session: Session, screenshot_id: uuid.UUID, kind: str) -> None:
         session.flush()
 
 
+def set_reading(session: Session, screenshot_id: uuid.UUID, kind: str, text: str | None) -> None:
+    """What the screen reader saw: its kind (F25) and its visible text (F29)."""
+    record = session.get(ScreenshotRecord, screenshot_id)
+    if record is not None:
+        record.kind, record.text = kind, text or None
+        session.flush()
+
+
 def set_hand_kind(session: Session, screenshot_id: uuid.UUID, kind: str) -> Screenshot | None:
     record = session.get(ScreenshotRecord, screenshot_id)
     if record is None:

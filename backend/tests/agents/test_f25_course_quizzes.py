@@ -125,3 +125,13 @@ def new_segment_id(session: Session, screenshot_id: uuid.UUID) -> uuid.UUID:
     found = screenshots.get_screenshot(session, screenshot_id)
     assert found is not None
     return segments_for(session, found[0].lecture_id)[0].id
+
+
+def test_f29_the_screen_reader_also_keeps_the_slides_text_for_search(
+    session: Session, store: FolderImageStore, new_segment: NewSegment
+) -> None:
+    _, shot_id = screenshot(session, store, new_segment)
+    reply = ScreenReading(kind="video", question=None, options=[], text="S3 storage classes: Standard, Glacier")
+    run(session, shot_id, FakeProvider({ScreenReading: reply.model_dump_json()}))
+    found = screenshots.get_screenshot(session, shot_id)
+    assert found is not None and found[0].text == "S3 storage classes: Standard, Glacier"

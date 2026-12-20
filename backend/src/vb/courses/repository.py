@@ -449,3 +449,17 @@ def delete_concept(session: Session, concept_id: uuid.UUID) -> None:
     if record is not None:
         session.delete(record)
         session.flush()
+
+
+# ---------------------------------------------------------------- F29: the study library
+
+
+def concept_domains(session: Session, course_id: uuid.UUID) -> dict[uuid.UUID, tuple[str, str, float]]:
+    """Each concept's exam domain as (code, name, weight); concepts outside the outline are left out."""
+    stmt = (
+        select(ConceptRecord.id, ExamDomainRecord.code, ExamDomainRecord.name, ExamDomainRecord.weight)
+        .join(TaskStatementRecord, TaskStatementRecord.id == ConceptRecord.task_statement_id)
+        .join(ExamDomainRecord, ExamDomainRecord.id == TaskStatementRecord.domain_id)
+        .where(ConceptRecord.course_id == course_id)
+    )
+    return {concept_id: (code, name, weight) for concept_id, code, name, weight in session.execute(stmt)}

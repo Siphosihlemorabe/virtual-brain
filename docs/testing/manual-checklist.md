@@ -135,6 +135,8 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 ## F29: notes and the study library
 
 - [ ] **Quiz me on this note.** On a note that mentions something the course teaches: "Writing questions from your note…", then a quiz; feedback says "From your note:". The questions don't appear in the lecture's own quiz, but do come back in reviews.
+- [ ] **The library.** Under "Library", each exam domain starts with "Test yourself (N questions)", then its concepts with how much is learned, a passage with lecture and time, slides and notes. Test yourself starts a quiz on that domain.
+- [ ] **Search.** Search a word said in a lecture, one in a note and one on a slide (slides read after this change): each result says Transcript, Note or Slide, with lecture and time.
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 

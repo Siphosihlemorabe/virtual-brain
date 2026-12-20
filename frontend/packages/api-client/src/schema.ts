@@ -738,6 +738,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses/{course_id}/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library
+         * @description The course's material by exam domain (or by concept without an outline), each section ready to practise.
+         */
+        get: operations["library_v1_courses__course_id__library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course_id}/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Practice
+         * @description 'Test yourself' on one library section: its live questions, no two in a row on one concept, never with
+         *     their answers.
+         */
+        get: operations["practice_v1_courses__course_id__practice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Plain-text search across the course's transcripts, notes and slide text.
+         */
+        get: operations["search_v1_courses__course_id__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1280,6 +1341,69 @@ export interface components {
             /** Other Courses */
             other_courses: components["schemas"]["CourseRef"][];
         };
+        /** Library */
+        Library: {
+            /**
+             * Grouped By
+             * @enum {string}
+             */
+            grouped_by: "domain" | "concept";
+            /** Sections */
+            sections: components["schemas"]["LibrarySection"][];
+            /** Course Notes */
+            course_notes: components["schemas"]["Note"][];
+        };
+        /** LibraryConcept */
+        LibraryConcept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Mastery */
+            mastery: number | null;
+        };
+        /**
+         * LibrarySection
+         * @description One exam domain (or one concept, without an outline). The page leads with "Test yourself" (research §12.4).
+         */
+        LibrarySection: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Weight */
+            weight: number | null;
+            /** Concepts */
+            concepts: components["schemas"]["LibraryConcept"][];
+            /** Passages */
+            passages: components["schemas"]["Passage"][];
+            /** Slides */
+            slides: components["schemas"]["LibrarySlide"][];
+            /** Notes */
+            notes: components["schemas"]["Note"][];
+            /** Questions */
+            questions: number;
+        };
+        /** LibrarySlide */
+        LibrarySlide: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** At S */
+            at_s: number;
+        };
         /** LogLine */
         LogLine: {
             /** Agent */
@@ -1346,6 +1470,23 @@ export interface components {
             live: number;
             /** Error */
             error: string | null;
+        };
+        /**
+         * Passage
+         * @description Where a concept was first taught: the start of that segment's transcript.
+         */
+        Passage: {
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** Lecture Title */
+            lecture_title: string;
+            /** At S */
+            at_s: number | null;
+            /** Text */
+            text: string;
         };
         /** PastedLectureIn */
         PastedLectureIn: {
@@ -1454,6 +1595,8 @@ export interface components {
             kind?: string | null;
             /** Hand Kind */
             hand_kind?: string | null;
+            /** Text */
+            text?: string | null;
         };
         /**
          * ScreenshotReading
@@ -1465,6 +1608,22 @@ export interface components {
             course_quiz: components["schemas"]["CourseQuizOut"] | null;
             /** Ask Learner */
             ask_learner: boolean;
+        };
+        /** SearchResult */
+        SearchResult: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transcript" | "note" | "slide";
+            /** Lecture Id */
+            lecture_id: string | null;
+            /** Lecture Title */
+            lecture_title: string | null;
+            /** At S */
+            at_s: number | null;
+            /** Text */
+            text: string;
         };
         /** Segment */
         Segment: {
@@ -2907,6 +3066,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuizQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_v1_courses__course_id__library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    practice_v1_courses__course_id__practice_get: {
+        parameters: {
+            query?: {
+                domain?: string | null;
+                concept?: string | null;
+            };
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_v1_courses__course_id__search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"][];
                 };
             };
             /** @description Validation Error */

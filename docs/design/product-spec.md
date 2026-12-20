@@ -379,6 +379,7 @@ lecture, M2d, so fit is judged on meaning and measured before it is trusted).
   written down. **Q**
 
 #### F29. Notes and a study library
+**Built 20 December 2026 (F29a-F29c).** Search is plain text; delete-my-data (F16) isn't built yet, so notes are only in its planned order (database.md §5).
 *As a learner, my own notes and the course's material are kept together, and help me prepare for the exam.*
 Added 20 December 2026. Research: R§12.4 (notes help most when reviewed by self-testing, not rereading; rereading
 and summaries are low-value, R§2).
