@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CaptureClock,
   followCapture,
+  followQuestions,
   followReading,
   SEGMENT_SECONDS,
   uploadScreenshot,
@@ -122,9 +123,12 @@ describe("followCapture (F3): what became of an uploaded segment", () => {
     const { asked, fetchImpl } = server(
       { status: "queued", speech_found: null, error: null },
       { status: "running", speech_found: null, error: null },
-      { status: "done", speech_found: false, error: null },
+      { status: "done", speech_found: false, error: null, segment_id: null },
     );
-    expect(await followCapture(fetchImpl, "http://api.test", "cap-1", noWait)).toEqual({ speechFound: false });
+    expect(await followCapture(fetchImpl, "http://api.test", "cap-1", noWait)).toEqual({
+      speechFound: false,
+      segmentId: null,
+    });
     expect(asked).toEqual(Array(3).fill("http://api.test/v1/captures/cap-1"));
   });
 
@@ -157,6 +161,7 @@ describe("followReading (F25): what a screenshot turned out to be", () => {
     let asked = 0;
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify(answers[Math.min(asked++, 1)]), { status: 200 }));
     expect(await followReading(fetchImpl as typeof fetch, "http://api.test", "shot-1", noWait)).toEqual({
+      kind: "quiz",
       askLearner: true,
       courseQuiz: { id: "cq-1", question: "Which service stores objects?" },
     });
@@ -169,5 +174,37 @@ describe("followReading (F25): what a screenshot turned out to be", () => {
     );
     expect(await followReading(fetchImpl as typeof fetch, "http://api.test", "shot-1", noWait, 3)).toBeNull();
     expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("followQuestions (F26): when a segment's questions are ready", () => {
+  const noWait = async () => undefined;
+  const progress = (status: string, live = 0, error: string | null = null) => [
+    { segment_id: "other", status: "done", live: 9, dropped: 0, error: null },
+    { segment_id: "seg-1", status, live, dropped: 0, error },
+  ];
+
+  it("asks the lecture's progress until this segment is done, then says how many questions are ready", async () => {
+    const answers = [progress("queued"), progress("running"), progress("done", 3)];
+    let asked = 0;
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(answers[Math.min(asked++, 2)]), { status: 200 }));
+    expect(await followQuestions(fetchImpl as typeof fetch, "http://api.test", "lec-1", "seg-1", noWait)).toEqual({
+      live: 3,
+    });
+    expect(fetchImpl).toHaveBeenCalledWith("http://api.test/v1/lectures/lec-1/progress");
+  });
+
+  it("reports a segment whose questions couldn't be prepared", async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify(progress("failed", 0, "model unavailable")), { status: 200 }),
+    );
+    expect(await followQuestions(fetchImpl as typeof fetch, "http://api.test", "lec-1", "seg-1", noWait)).toEqual({
+      error: "model unavailable",
+    });
+  });
+
+  it("gives up after a while", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(progress("running")), { status: 200 }));
+    expect(await followQuestions(fetchImpl as typeof fetch, "http://api.test", "lec-1", "seg-1", noWait, 2)).toBeNull();
   });
 });

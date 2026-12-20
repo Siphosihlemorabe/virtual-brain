@@ -15,6 +15,7 @@ export type AnswerResult = components["schemas"]["AnswerResult"];
 export type ItemReport = components["schemas"]["ItemReport"];
 export type BrainSummary = components["schemas"]["BrainSummary"];
 export type Screenshot = components["schemas"]["Screenshot"];
+export type Capture = components["schemas"]["Capture"];
 export type ScreenLabelQuality = components["schemas"]["ScreenLabelQuality"];
 export type BrainNode = components["schemas"]["BrainNode"];
 

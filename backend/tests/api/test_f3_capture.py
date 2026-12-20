@@ -118,3 +118,17 @@ def test_f3_a_capture_says_whether_speech_was_heard_once_transcribed(client: Tes
     jobs.finish(session, uuid.UUID(capture["id"]))
     body = client.get(f"/v1/captures/{capture['id']}").json()
     assert (body["status"], body["speech_found"]) == ("done", False)
+
+
+def test_f26_a_lectures_captures_are_listed_with_what_became_of_them(client: TestClient, session: Session) -> None:
+    consent(client)
+    lecture_id = new_lecture(client)
+    later = upload(client, lecture_id, start_s=300.0).json()
+    first = upload(client, lecture_id, start_s=0.0).json()
+    jobs.set_result(session, uuid.UUID(first["id"]), {"speech_found": True, "segment_id": str(uuid.uuid4())})
+    jobs.finish(session, uuid.UUID(first["id"]))
+
+    listed = client.get(f"/v1/lectures/{lecture_id}/captures").json()
+    assert [(c["start_s"], c["status"]) for c in listed] == [(0.0, "done"), (300.0, "queued")]  # lecture order
+    assert listed[0]["speech_found"] is True and listed[0]["segment_id"] is not None
+    assert listed[1]["segment_id"] is None and later["id"] == listed[1]["id"]

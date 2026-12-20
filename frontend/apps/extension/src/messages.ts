@@ -21,6 +21,9 @@ export type FromOffscreen =
   | { type: "upload-failed"; error: string }
   | { type: "transcribed"; startS: number; speechFound: boolean }
   | { type: "transcription-failed"; startS: number; error: string }
+  | { type: "questions-ready"; startS: number; live: number } // F26
+  | { type: "questions-failed"; startS: number; error: string }
+  | { type: "screenshot-read"; atS: number; kind: string } // what the screen reader saw (F26)
   | { type: "screenshot-kept"; trigger: "auto" | "manual"; atS: number }
   | { type: "screenshot-failed"; error: string }
   | { type: "course-quiz"; courseQuizId: string; question: string } // ask how it went (F25)

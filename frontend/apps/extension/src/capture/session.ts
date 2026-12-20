@@ -51,7 +51,7 @@ export async function uploadSegment(
   return { id: body.id, status: body.status };
 }
 
-export type CaptureOutcome = { speechFound: boolean } | { error: string };
+export type CaptureOutcome = { speechFound: boolean; segmentId: string | null } | { error: string };
 
 /** Asks the API every few seconds until the segment is transcribed; null if it takes longer than `tries` asks. */
 export async function followCapture(
@@ -64,14 +64,50 @@ export async function followCapture(
   for (let i = 0; i < tries; i++) {
     if (i > 0) await wait();
     const response = await fetchImpl(`${apiUrl}/v1/captures/${captureId}`);
-    const body = (await response.json()) as { status: string; speech_found: boolean | null; error: string | null };
-    if (body.status === "done") return { speechFound: body.speech_found ?? false };
+    const body = (await response.json()) as {
+      status: string;
+      speech_found: boolean | null;
+      error: string | null;
+      segment_id?: string | null;
+    };
+    if (body.status === "done") return { speechFound: body.speech_found ?? false, segmentId: body.segment_id ?? null };
     if (body.status === "failed") return { error: body.error ?? "transcription failed" };
   }
   return null;
 }
 
-export type ScreenshotOutcome = { askLearner: boolean; courseQuiz: { id: string; question: string } | null };
+export type QuestionsOutcome = { live: number } | { error: string };
+
+/** Asks the lecture's progress until this segment's questions are ready (F26); null if it takes too long. */
+export async function followQuestions(
+  fetchImpl: typeof fetch,
+  apiUrl: string,
+  lectureId: string,
+  segmentId: string,
+  wait: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, 5000)),
+  tries = 180, // 15 minutes at 5 s: the agents take a few minutes per segment
+): Promise<QuestionsOutcome | null> {
+  for (let i = 0; i < tries; i++) {
+    if (i > 0) await wait();
+    const response = await fetchImpl(`${apiUrl}/v1/lectures/${lectureId}/progress`);
+    const segments = (await response.json()) as {
+      segment_id: string;
+      status: string;
+      live: number;
+      error: string | null;
+    }[];
+    const segment = segments.find((s) => s.segment_id === segmentId);
+    if (segment?.status === "done") return { live: segment.live };
+    if (segment?.status === "failed") return { error: segment.error ?? "unknown error" };
+  }
+  return null;
+}
+
+export type ScreenshotOutcome = {
+  kind: string;
+  askLearner: boolean;
+  courseQuiz: { id: string; question: string } | null;
+};
 
 /** Asks the API until the screenshot has been read (F25); null if that takes longer than `tries` asks. */
 export async function followReading(
@@ -91,7 +127,7 @@ export async function followReading(
     };
     if (body.kind !== null) {
       const quiz = body.course_quiz ? { id: body.course_quiz.id, question: body.course_quiz.question } : null;
-      return { askLearner: body.ask_learner, courseQuiz: quiz };
+      return { kind: body.kind, askLearner: body.ask_learner, courseQuiz: quiz };
     }
   }
   return null;

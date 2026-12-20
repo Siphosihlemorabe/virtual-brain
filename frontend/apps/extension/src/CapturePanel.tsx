@@ -41,7 +41,9 @@ function Controls({ api }: { api: ApiClient }) {
   const [courseId, setCourseId] = useState<string>("");
   const [title, setTitle] = useState(`Live session ${new Date().toLocaleDateString()}`);
   const [capturing, setCapturing] = useState(false);
-  const [events, setEvents] = useState<string[]>([]);
+  // The feed (F26): what happened to each part of the lecture, in order. `quiz`: add a link to the lecture's quiz.
+  const [events, setEvents] = useState<{ text: string; quiz?: boolean }[]>([]);
+  const [lectureId, setLectureId] = useState<string | null>(null);
   const [screenshots, setScreenshots] = useState(0);
   const [courseQuizzes, setCourseQuizzes] = useState<{ id: string; question: string }[]>([]); // to ask about
   const [error, setError] = useState<string | null>(null);
@@ -50,24 +52,32 @@ function Controls({ api }: { api: ApiClient }) {
   useEffect(
     () =>
       onRecorderNews((message) => {
+        const add = (text: string, quiz = false) => setEvents((e) => [...e, { text, quiz }]);
         if (message.type === "uploaded") {
-          setEvents((e) => [...e, `Segment from ${clock(message.startS)} sent: transcribing…`]);
+          add(`Segment from ${clock(message.startS)} sent: transcribing…`);
         } else if (message.type === "upload-failed") {
-          setEvents((e) => [...e, `Couldn't send a segment: ${message.error}`]);
+          add(`Couldn't send a segment: ${message.error}`);
         } else if (message.type === "transcribed") {
           const at = clock(message.startS);
           const said = message.speechFound
             ? `Segment from ${at} transcribed: questions are on their way.`
             : `Segment from ${at}: no speech was heard, so there are no questions. Was the video playing?`;
-          setEvents((e) => [...e, said]);
+          add(said);
         } else if (message.type === "transcription-failed") {
-          setEvents((e) => [...e, `Segment from ${clock(message.startS)} couldn't be transcribed: ${message.error}`]);
+          add(`Segment from ${clock(message.startS)} couldn't be transcribed: ${message.error}`);
+        } else if (message.type === "questions-ready") {
+          const n = message.live;
+          add(`Segment from ${clock(message.startS)}: ${n} question${n === 1 ? "" : "s"} ready.`, n > 0);
+        } else if (message.type === "questions-failed") {
+          add(`Segment from ${clock(message.startS)}: questions couldn't be prepared (${message.error}).`);
+        } else if (message.type === "screenshot-read") {
+          add(`Screenshot at ${clock(message.atS)}: ${KIND_WORDS[message.kind] ?? message.kind}.`);
         } else if (message.type === "course-quiz") {
           setCourseQuizzes((q) => [...q, { id: message.courseQuizId, question: message.question }]);
         } else if (message.type === "screenshot-kept") {
           setScreenshots((n) => n + 1);
         } else if (message.type === "screenshot-failed") {
-          setEvents((e) => [...e, `Couldn't keep a screenshot: ${message.error}`]);
+          add(`Couldn't keep a screenshot: ${message.error}`);
         }
       }),
     [],
@@ -83,6 +93,7 @@ function Controls({ api }: { api: ApiClient }) {
         body: { title },
       });
       tellBackground({ type: "start", streamId, lectureId: lecture!.id });
+      setLectureId(lecture!.id);
       setCapturing(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e)); // the message itself, without "Error:" in front
@@ -101,7 +112,7 @@ function Controls({ api }: { api: ApiClient }) {
       : data?.counted
         ? `Counted in your Brain (${data.concepts} concept${data.concepts === 1 ? "" : "s"}).`
         : "Noted: it won't count in your Brain.";
-    setEvents((e) => [...e, said]);
+    setEvents((e) => [...e, { text: said }]);
   }
 
   function stop() {
@@ -199,7 +210,17 @@ function Controls({ api }: { api: ApiClient }) {
       ))}
       <ul className="mt-3 space-y-1 text-sm">
         {events.map((event, i) => (
-          <li key={i}>{event}</li>
+          <li key={i}>
+            {event.text}
+            {event.quiz && lectureId && (
+              <>
+                {" "}
+                <a href={quizUrl(chosenCourse, lectureId)} target="_blank" rel="noreferrer" className="underline">
+                  Open the quiz
+                </a>
+              </>
+            )}
+          </li>
         ))}
       </ul>
       {events.length > 0 && (
@@ -217,6 +238,19 @@ const COURSE_QUIZ_OUTCOMES: [CourseQuizOutcome, string][] = [
   ["wrong_first_try", "Wrong first try"],
   ["hint_retry_or_skip", "Used a hint, retried, or skipped"],
 ];
+
+// How the screen reader's kinds read in the feed ("video" covers slides, diagrams and the speaker).
+const KIND_WORDS: Record<string, string> = {
+  video: "a slide",
+  quiz: "a quiz",
+  coding_exercise: "a coding exercise",
+  other: "something else",
+};
+
+/** The web app, opened at this lecture's quiz (F26). */
+function quizUrl(courseId: string, lectureId: string): string {
+  return `${WEB_URL}/?course=${courseId}&lecture=${lectureId}`;
+}
 
 function clock(seconds: number): string {
   const s = Math.floor(seconds);

@@ -101,6 +101,15 @@ def upload_capture(
     return _capture(job)
 
 
+@router.get("/lectures/{lecture_id}/captures")
+def list_captures(lecture_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> list[Capture]:
+    """The lecture's captured parts in lecture order, and what became of each (F26): still transcribing, no speech, or
+    a segment."""
+    _own_lecture(session, lecture_id, learner)
+    found = jobs.jobs_for_subject(session, f"capture:{lecture_id}")
+    return sorted((_capture(job) for job in found if job.kind == "transcribe_capture"), key=lambda c: c.start_s)
+
+
 @router.get("/captures/{capture_id}")
 def get_capture(capture_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> Capture:
     job = jobs.get_job(session, capture_id)
@@ -239,6 +248,7 @@ def _capture(job: Job) -> Capture:
         status=job.status,
         error=job.error if job.status == "failed" else None,
         speech_found=(job.result or {}).get("speech_found"),
+        segment_id=(job.result or {}).get("segment_id"),
     )
 
 

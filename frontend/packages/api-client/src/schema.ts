@@ -399,7 +399,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Captures
+         * @description The lecture's captured parts in lecture order, and what became of each (F26): still transcribing, no speech, or
+         *     a segment.
+         */
+        get: operations["list_captures_v1_lectures__lecture_id__captures_get"];
         put?: never;
         /**
          * Upload Capture
@@ -713,6 +718,8 @@ export interface components {
             error: string | null;
             /** Speech Found */
             speech_found: boolean | null;
+            /** Segment Id */
+            segment_id?: string | null;
         };
         /**
          * CaptureLectureIn
@@ -1862,6 +1869,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrainSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_captures_v1_lectures__lecture_id__captures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capture"][];
                 };
             };
             /** @description Validation Error */

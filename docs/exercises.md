@@ -630,6 +630,18 @@ function and running it. (Remove them afterwards.)
   evidence matters in BKT but the order of tie-breaking (`e.ours is None`) only matters for answers at the same
   moment.
 
+## F26: what is happening, live
+
+### Exercise 61 ★★: A priority you can test
+- **Practise:** SQL `ORDER BY CASE`, database tests, a design choice with a migration (§3.3, §3.5)
+- **Look at:** `backend/src/vb/core/jobs/repository.py` (`LOW_PRIORITY`, `next_queued_id`),
+  `tests/db/test_f26_job_order.py`
+- **Do:** "review_report" (a learner's "This is wrong") should go before everything else: the learner is waiting
+  for a verdict. Write the test first (a report queued last still runs first), then change the ordering so there
+  are three levels. Then write down how you'd do it with a `priority` column instead, and what migration that
+  needs (rules P5, P7).
+- **Done when:** your test and the old one pass, and you can say when a column beats a `CASE` in the query.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

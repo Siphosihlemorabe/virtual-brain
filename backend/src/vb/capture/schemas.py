@@ -82,3 +82,4 @@ class Capture(BaseModel):
     status: JobStatus  # queued | running | done | failed
     error: str | None  # why it failed, after the last try (the audio is then deleted: capture that part again)
     speech_found: bool | None  # once transcribed: False means silence (was the video playing?), so no questions
+    segment_id: uuid.UUID | None = None  # the segment it became, once transcribed with speech (F26)

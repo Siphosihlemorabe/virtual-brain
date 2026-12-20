@@ -334,6 +334,7 @@ no calibration; quiz detection must be measured on my course before it is truste
 - The course page is never read: everything comes from the screenshot (F2's manifest check still applies). **U**
 
 #### F26. What is happening, live
+**Built 20 December 2026.** Not yet checked in a real browser: `docs/testing/manual-checklist.md`.
 *As a learner, I always know where my lecture is: transcribing, writing questions, ready, or stuck.*
 Added 20 December 2026. No research needed (R§12.2): it shows what the system already does.
 - The side panel keeps one feed per capture: each segment's steps in order ("sent", "transcribing…", "no speech was

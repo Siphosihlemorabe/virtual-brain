@@ -5,7 +5,14 @@
 // It also looks at the tab's picture once a second and uploads a screenshot when the screen has changed (or on
 // "Add screenshot"). Only the audio is recorded: the video itself is never recorded or kept (F21).
 import { ScreenWatcher, thumbnail } from "./capture/frames";
-import { CaptureClock, followCapture, followReading, uploadScreenshot, uploadSegment } from "./capture/session";
+import {
+  CaptureClock,
+  followCapture,
+  followQuestions,
+  followReading,
+  uploadScreenshot,
+  uploadSegment,
+} from "./capture/session";
 import type { FromOffscreen, ToOffscreen } from "./messages";
 
 const SHOT_LONG_EDGE = 1568; // the largest picture the model reads without shrinking it (research §11.5)
@@ -82,11 +89,18 @@ function closeSegment(last: boolean): void {
   if (!last) record(new MediaStream(stream!.getAudioTracks()));
 }
 
-/** Tells the panel what became of a segment: speech (questions coming), silence, or a failed transcription. */
+/** Tells the panel what became of a segment: speech (questions coming), silence, or a failed transcription; then,
+ * once the agents are done, how many questions are ready (F26). */
 async function follow(captureId: string, startS: number): Promise<void> {
+  const lecture = lectureId; // a new capture may start meanwhile
   const outcome = await followCapture(fetch, apiUrl, captureId).catch(() => null); // a lost answer isn't an error
   if (outcome && "error" in outcome) send({ type: "transcription-failed", startS, error: outcome.error });
-  else if (outcome) send({ type: "transcribed", startS, speechFound: outcome.speechFound });
+  if (!outcome || "error" in outcome) return;
+  send({ type: "transcribed", startS, speechFound: outcome.speechFound });
+  if (!outcome.segmentId) return;
+  const questions = await followQuestions(fetch, apiUrl, lecture, outcome.segmentId).catch(() => null);
+  if (questions && "error" in questions) send({ type: "questions-failed", startS, error: questions.error });
+  else if (questions) send({ type: "questions-ready", startS, live: questions.live });
 }
 
 /** The current picture as a thumbnail for the change check, or null before the first picture arrives. */
@@ -120,16 +134,19 @@ async function keepScreenshot(atS: number, trigger: "auto" | "manual"): Promise<
     const image = await shot.convertToBlob({ type: "image/webp", quality: 0.8 });
     const { id } = await uploadScreenshot(fetch, apiUrl, lectureId, image, atS, trigger);
     send({ type: "screenshot-kept", trigger, atS });
-    void askIfCourseQuiz(id);
+    void followScreenshot(id, atS);
   } catch (error) {
     send({ type: "screenshot-failed", error: String(error) });
   }
 }
 
-/** F25: once the screenshot is read, if it was a course quiz worth asking about, the panel asks how it went. */
-async function askIfCourseQuiz(screenshotId: string): Promise<void> {
+/** Once the screenshot is read, the panel says what it was (F26); if it was a course quiz worth asking about, the
+ * panel asks how it went (F25). */
+async function followScreenshot(screenshotId: string, atS: number): Promise<void> {
   const outcome = await followReading(fetch, apiUrl, screenshotId).catch(() => null); // a lost answer isn't an error
-  if (outcome?.askLearner && outcome.courseQuiz) {
+  if (!outcome) return;
+  send({ type: "screenshot-read", atS, kind: outcome.kind });
+  if (outcome.askLearner && outcome.courseQuiz) {
     send({ type: "course-quiz", courseQuizId: outcome.courseQuiz.id, question: outcome.courseQuiz.question });
   }
 }

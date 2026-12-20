@@ -166,6 +166,30 @@ describe("CapturePanel (F1-F3)", () => {
     expect(screen.queryByRole("button", { name: "Wrong first try" })).toBeNull(); // asked once
   });
 
+  it("says when a segment's questions are ready and links to that lecture's quiz (F26)", async () => {
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/);
+    news!({ type: "questions-ready", startS: 0, live: 3 });
+    expect(await screen.findByText("Segment from 0:00: 3 questions ready.")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Open the quiz" });
+    expect(link.getAttribute("href")).toMatch(/\?course=course-1&lecture=lec-1$/);
+    news!({ type: "questions-failed", startS: 300, error: "model unavailable" });
+    expect(
+      await screen.findByText("Segment from 5:00: questions couldn't be prepared (model unavailable)."),
+    ).toBeInTheDocument();
+  });
+
+  it("says what each screenshot turned out to be (F26)", async () => {
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByText(/Capturing this tab/);
+    news!({ type: "screenshot-read", atS: 12, kind: "video" });
+    news!({ type: "screenshot-read", atS: 75, kind: "coding_exercise" });
+    expect(await screen.findByText("Screenshot at 0:12: a slide.")).toBeInTheDocument();
+    expect(screen.getByText("Screenshot at 1:15: a coding exercise.")).toBeInTheDocument();
+  });
+
   it("reports each uploaded segment, and any failure, as they happen (F3)", async () => {
     renderPanel(true);
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));

@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ApiClient, SegmentProgress } from "@vb/api-client";
+import type { ApiClient, Capture, SegmentProgress } from "@vb/api-client";
 import { Card } from "@vb/ui";
 import { useEffect } from "react";
 
 // How the agents are getting on with each segment of a lecture (F4-F6): preparing, ready, or failed with a
 // "Try again" button, plus the agents' log. Counts only: the questions stay hidden until the quiz (M3).
+// Captured parts that aren't a segment yet are listed too (F26): transcribing, no speech, or failed.
 export function ProgressPanel({ api, lectureId }: { api: ApiClient; lectureId: string }) {
   const queryClient = useQueryClient();
   const progress = useQuery({
@@ -13,6 +14,14 @@ export function ProgressPanel({ api, lectureId }: { api: ApiClient; lectureId: s
       (await api.GET("/v1/lectures/{lecture_id}/progress", { params: { path: { lecture_id: lectureId } } })).data ?? [],
     refetchInterval: (query) => pollEvery(query.state.data),
   });
+  const captures = useQuery({
+    queryKey: ["captures", lectureId],
+    queryFn: async () =>
+      (await api.GET("/v1/lectures/{lecture_id}/captures", { params: { path: { lecture_id: lectureId } } })).data ?? [],
+    refetchInterval: (query) =>
+      query.state.data?.some((c) => c.status === "queued" || c.status === "running") ? 2000 : false,
+  });
+  const notYetSegments = captures.data?.filter((c) => c.segment_id === null) ?? [];
   const retry = useMutation({
     mutationFn: async (segmentId: string) =>
       api.POST("/v1/segments/{segment_id}/retry", { params: { path: { segment_id: segmentId } } }),
@@ -28,6 +37,11 @@ export function ProgressPanel({ api, lectureId }: { api: ApiClient; lectureId: s
   return (
     <Card title="Questions">
       <ul className="space-y-3">
+        {notYetSegments.map((part) => (
+          <li key={part.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+            {describePart(part)}
+          </li>
+        ))}
         {progress.data?.map((segment) => (
           <li key={segment.segment_id} className="rounded-lg bg-slate-50 p-3">
             <p className="text-sm">
@@ -73,6 +87,18 @@ const KIND_STYLE: Record<string, string> = {
   recheck: "text-green-700",
   error: "text-red-700",
 };
+
+function describePart(part: Capture): string {
+  const at = `Part from ${clock(part.start_s)}`;
+  if (part.status === "failed") return `${at}: couldn't be transcribed (${part.error ?? "unknown error"}).`;
+  if (part.status === "done") return `${at}: no speech was heard, so no questions.`;
+  return `${at}: transcribing…`;
+}
+
+function clock(seconds: number): string {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 function describe(segment: SegmentProgress): string {
   switch (segment.status) {

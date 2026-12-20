@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { createApiClient, type SegmentProgress } from "@vb/api-client";
+import { type Capture, createApiClient, type SegmentProgress } from "@vb/api-client";
 import { describe, expect, it, vi } from "vitest";
 
 import { pollEvery, ProgressPanel } from "./ProgressPanel";
@@ -19,8 +19,9 @@ function segment(overrides: Partial<SegmentProgress>): SegmentProgress {
   };
 }
 
-// A fake API: GET progress answers from `progress` (which a test can change), POST retry is recorded.
-function fakeServer(progress: { current: SegmentProgress[] }) {
+// A fake API: GET progress answers from `progress` (which a test can change), GET captures from `captures`,
+// POST retry is recorded.
+function fakeServer(progress: { current: SegmentProgress[] }, captures: Capture[] = []) {
   const posted: string[] = [];
   const fetchImpl: typeof fetch = async (input) => {
     const request = input as Request;
@@ -29,13 +30,14 @@ function fakeServer(progress: { current: SegmentProgress[] }) {
       progress.current = progress.current.map((s) => ({ ...s, status: "queued", attempts: 0 }));
       return new Response(JSON.stringify(progress.current[0]), { status: 202 });
     }
+    if (new URL(request.url).pathname.endsWith("/captures")) return new Response(JSON.stringify(captures));
     return new Response(JSON.stringify(progress.current), { status: 200 });
   };
   return { posted, api: createApiClient("http://api.test", fetchImpl) };
 }
 
-function renderPanel(progress: { current: SegmentProgress[] }) {
-  const server = fakeServer(progress);
+function renderPanel(progress: { current: SegmentProgress[] }, captures: Capture[] = []) {
+  const server = fakeServer(progress, captures);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -45,7 +47,40 @@ function renderPanel(progress: { current: SegmentProgress[] }) {
   return server;
 }
 
+function capture(overrides: Partial<Capture>): Capture {
+  return {
+    id: "cap-1",
+    lecture_id: "lec-1",
+    start_s: 0,
+    status: "done",
+    error: null,
+    speech_found: true,
+    segment_id: "seg-1",
+    ...overrides,
+  };
+}
+
 describe("ProgressPanel (F4-F6)", () => {
+  it("also shows parts still being transcribed, with no speech, or failed (F26)", async () => {
+    renderPanel({ current: [segment({ status: "done", live: 2 })] }, [
+      capture({}), // became segment 1, shown as a segment
+      capture({ id: "cap-2", start_s: 300, status: "running", speech_found: null, segment_id: null }),
+      capture({ id: "cap-3", start_s: 600, speech_found: false, segment_id: null }),
+      capture({
+        id: "cap-4",
+        start_s: 900,
+        status: "failed",
+        error: "model missing",
+        speech_found: null,
+        segment_id: null,
+      }),
+    ]);
+    expect(await screen.findByText("Part from 5:00: transcribing…")).toBeInTheDocument();
+    expect(screen.getByText("Part from 10:00: no speech was heard, so no questions.")).toBeInTheDocument();
+    expect(screen.getByText("Part from 15:00: couldn't be transcribed (model missing).")).toBeInTheDocument();
+    expect(screen.queryByText(/Part from 0:00/)).toBeNull(); // it is segment 1 now
+  });
+
   it("says questions are being prepared while the agents work", async () => {
     renderPanel({ current: [segment({ status: "running" })] });
     expect(await screen.findByText("Preparing questions…")).toBeInTheDocument();

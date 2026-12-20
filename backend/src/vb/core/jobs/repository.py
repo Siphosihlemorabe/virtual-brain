@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,12 @@ def enqueue(session: Session, kind: str, payload: dict[str, Any], subject: str |
     session.add(record)
     session.flush()
     return Job.model_validate(record)
+
+
+def jobs_for_subject(session: Session, subject: str) -> list[Job]:
+    """Every job about this subject (e.g. "capture:<lecture id>"), oldest first."""
+    stmt = select(JobRecord).where(JobRecord.subject == subject).order_by(JobRecord.created_at)
+    return [Job.model_validate(r) for r in session.scalars(stmt)]
 
 
 def job_for_subject(session: Session, subject: str) -> Job | None:
@@ -49,9 +55,14 @@ def get_job(session: Session, job_id: uuid.UUID) -> Job | None:
     return Job.model_validate(record) if record else None
 
 
+# F26: jobs a learner is waiting on (transcription, questions) go first; these only when nothing else waits.
+LOW_PRIORITY = ("read_screenshot",)
+
+
 def next_queued_id(session: Session) -> uuid.UUID | None:
-    """The oldest queued job, or None."""
-    stmt = select(JobRecord.id).where(JobRecord.status == "queued").order_by(JobRecord.created_at).limit(1)
+    """The next queued job, or None: oldest first, but low-priority kinds only after every other kind."""
+    later = case((JobRecord.kind.in_(LOW_PRIORITY), 1), else_=0)  # CASE is standard SQL (rule P6)
+    stmt = select(JobRecord.id).where(JobRecord.status == "queued").order_by(later, JobRecord.created_at).limit(1)
     return session.scalars(stmt).first()
 
 

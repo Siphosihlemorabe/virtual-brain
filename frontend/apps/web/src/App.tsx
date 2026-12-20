@@ -10,12 +10,14 @@ import { CoursesPanel } from "./courses/CoursesPanel";
 import { ImportForm } from "./courses/ImportForm";
 import { LecturesPanel } from "./courses/LecturesPanel";
 import { QuizPanel } from "./quiz/QuizPanel";
+import { initialSelection } from "./selection";
 
 // The page: who you are, your courses, and (for the chosen course) importing and reading lectures; for the
 // chosen lecture, how its questions are coming along, the quiz, the concepts it taught, and its screenshots.
 export function App({ api }: { api: ApiClient }) {
-  const [courseId, setCourseId] = useState<string | null>(null);
-  const [lectureId, setLectureId] = useState<string | null>(null);
+  const [opened] = useState(() => initialSelection(window.location.search)); // a link from the side panel (F26)
+  const [courseId, setCourseId] = useState<string | null>(opened.courseId);
+  const [lectureId, setLectureId] = useState<string | null>(opened.lectureId);
 
   function chooseCourse(id: string) {
     setCourseId(id);

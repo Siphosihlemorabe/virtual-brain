@@ -101,6 +101,17 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
       hint" / "Wrong first try" / "Used a hint, retried, or skipped". The first two change the Brain; the third
       doesn't; ignoring it changes nothing.
 
+## F26: what is happening, live
+
+- [ ] **The feed follows a segment.** Quiz me: the panel shows "sent: transcribing…", then "transcribed: questions
+      are on their way", then "N questions ready." with "Open the quiz", which opens the web app at that lecture.
+- [ ] **Screenshots are explained.** After new slides, the feed says "Screenshot at m:ss: a slide." (or a quiz, a
+      coding exercise).
+- [ ] **Questions don't wait for slides.** With many screenshots queued, a segment's questions still arrive within a
+      few minutes (the worker transcribes and writes questions first).
+- [ ] **The web app shows parts too.** While a part is being transcribed, the lecture's Questions card says "Part
+      from m:ss: transcribing…"; a silent part says "no speech was heard".
+
 ## Results, 27 November (run by Claude on a throwaway SQLite database)
 
 Two demo lectures (regions, VPC) through the real agents (`claude_cli`), 18 live questions, 19 answers through the
