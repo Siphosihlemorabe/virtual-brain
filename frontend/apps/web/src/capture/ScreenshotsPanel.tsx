@@ -50,7 +50,7 @@ export function ScreenshotsPanel({ api, lectureId }: { api: ApiClient; lectureId
   return (
     <Card title="Screenshots">
       {shots.data?.length === 0 && <p>No screenshots kept for this lecture.</p>}
-      <ul className="grid grid-cols-2 gap-3">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {shots.data?.map((shot) => (
           <li key={shot.id} className="space-y-1">
             <img

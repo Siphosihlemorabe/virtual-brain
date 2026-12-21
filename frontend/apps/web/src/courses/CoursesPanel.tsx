@@ -30,6 +30,7 @@ export function CoursesPanel({
   const [platform, setPlatform] = useState("");
   const [goal, setGoal] = useState<Goal>(EMPTY_GOAL);
   const [examCode, setExamCode] = useState("CLF-C02");
+  const [adding, setAdding] = useState(false); // the form is long: with courses already there, it waits for a click
   const certificate = goal.reason === "certificate";
 
   const create = useMutation({
@@ -43,6 +44,7 @@ export function CoursesPanel({
     onSuccess: (course) => {
       setName("");
       setGoal(EMPTY_GOAL);
+      setAdding(false);
       void queryClient.invalidateQueries({ queryKey: ["courses"] }); // reload the list
       onSelect(course.id);
     },
@@ -77,54 +79,65 @@ export function CoursesPanel({
         ))}
       </ul>
 
-      <form onSubmit={submit} className="space-y-2 border-t border-slate-200 pt-4">
-        <h3 className="font-medium text-slate-900">New course</h3>
-        <label className="block">
-          Name
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-          />
-        </label>
-        <GoalFields goal={goal} onChange={setGoal} />
-        {certificate && (
-          <label className="block">
-            Exam outline
-            <select
-              value={examCode}
-              onChange={(e) => setExamCode(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-            >
-              {exams.data?.map((exam) => (
-                <option key={exam.code} value={exam.code}>
-                  {exam.code}: {exam.name}
-                </option>
-              ))}
-              <option value="">Not listed</option>
-            </select>
-          </label>
-        )}
-        {certificate && examCode === "" && (
-          <p className="text-sm text-slate-600">
-            Its exam outline isn&apos;t loaded yet, so the course works without one (questions are less certain).
-          </p>
-        )}
-        <label className="block">
-          Platform (optional)
-          <input
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-            placeholder="DataCamp, YouTube, …"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-          />
-        </label>
-        <button type="submit" disabled={create.isPending} className="rounded-lg bg-slate-900 px-4 py-2 text-white">
-          {create.isPending ? "Creating…" : "Create course"}
+      {courses.data && courses.data.length > 0 && !adding && (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="w-full rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+        >
+          + New course
         </button>
-        {create.isError && <p className="text-red-700">{create.error.message}</p>}
-      </form>
+      )}
+      {(courses.data?.length === 0 || adding) && (
+        <form onSubmit={submit} className="space-y-2 border-t border-slate-200 pt-4">
+          <h3 className="font-medium text-slate-900">New course</h3>
+          <label className="block">
+            Name
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            />
+          </label>
+          <GoalFields goal={goal} onChange={setGoal} />
+          {certificate && (
+            <label className="block">
+              Exam outline
+              <select
+                value={examCode}
+                onChange={(e) => setExamCode(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+              >
+                {exams.data?.map((exam) => (
+                  <option key={exam.code} value={exam.code}>
+                    {exam.code}: {exam.name}
+                  </option>
+                ))}
+                <option value="">Not listed</option>
+              </select>
+            </label>
+          )}
+          {certificate && examCode === "" && (
+            <p className="text-sm text-slate-600">
+              Its exam outline isn&apos;t loaded yet, so the course works without one (questions are less certain).
+            </p>
+          )}
+          <label className="block">
+            Platform (optional)
+            <input
+              value={platform}
+              onChange={(e) => setPlatform(e.target.value)}
+              placeholder="DataCamp, YouTube, …"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            />
+          </label>
+          <button type="submit" disabled={create.isPending} className="rounded-lg bg-slate-900 px-4 py-2 text-white">
+            {create.isPending ? "Creating…" : "Create course"}
+          </button>
+          {create.isError && <p className="text-red-700">{create.error.message}</p>}
+        </form>
+      )}
     </Card>
   );
 }

@@ -746,6 +746,16 @@ function and running it. (Remove them afterwards.)
   sessions and consent (they aren't the course's).
 - **Done when:** your tests pass and you can explain why concepts must go before segments.
 
+## Fixes from the browser test
+
+### Exercise 71 ★: Fold the agent log the same way
+- **Practise:** `<details>`, a test with `toBeVisible` (§3.9)
+- **Look at:** `frontend/apps/web/src/courses/LecturesPanel.tsx` (the transcript fold) and its test,
+  `agents/ProgressPanel.tsx` (the agent log)
+- **Do:** check whether the agent log in ProgressPanel is folded; if it isn't, fold it the same way. Test first:
+  the log's first line is not visible until you click its summary.
+- **Done when:** the test passes, and you can say why `<details>` needs no `useState`.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

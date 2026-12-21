@@ -37,6 +37,8 @@ export function App({ api }: { api: ApiClient }) {
     queryFn: async () => (await api.GET("/v1/courses")).data ?? [],
   });
   const course = courses.data?.find((c) => c.id === courseId);
+  // A link can name a course that is gone (deleted, or not yours): say so, rather than show it empty.
+  const missing = courses.isSuccess && courseId !== null && course === undefined;
 
   function chooseCourse(id: string) {
     setCourseId(id);
@@ -64,21 +66,21 @@ export function App({ api }: { api: ApiClient }) {
           />
         </aside>
         <main className="mt-6 min-w-0 lg:mt-0">
-          {courseId ? (
+          {course ? (
             <>
-              <h2 className="mb-3 text-2xl font-semibold text-slate-900">{course?.name ?? "Your course"}</h2>
+              <h2 className="mb-3 text-2xl font-semibold text-slate-900">{course.name}</h2>
               <Tabs label="Course" tabs={TABS} current={tab} onChange={setTab}>
                 {tab === "study" && (
                   <>
-                    <BrainPanel api={api} courseId={courseId} />
-                    <QuizPanel key={`review-${courseId}`} api={api} reviewCourseId={courseId} />
+                    <BrainPanel api={api} courseId={course.id} />
+                    <QuizPanel key={`review-${course.id}`} api={api} reviewCourseId={course.id} />
                   </>
                 )}
                 {tab === "lectures" && (
                   <>
                     <LecturesPanel
                       api={api}
-                      courseId={courseId}
+                      courseId={course.id}
                       selectedLectureId={lectureId}
                       onSelect={setLectureId}
                     />
@@ -90,19 +92,20 @@ export function App({ api }: { api: ApiClient }) {
                         <ScreenshotsPanel api={api} lectureId={lectureId} />
                       </>
                     )}
-                    <ImportForm api={api} courseId={courseId} onImported={(lecture) => setLectureId(lecture.id)} />
+                    <ImportForm api={api} courseId={course.id} onImported={(lecture) => setLectureId(lecture.id)} />
                   </>
                 )}
                 {tab === "notes" && (
                   <>
-                    <NotesPanel api={api} courseId={courseId} selectedLectureId={lectureId} />
-                    <LibraryPanel api={api} courseId={courseId} />
+                    <NotesPanel api={api} courseId={course.id} selectedLectureId={lectureId} />
+                    <LibraryPanel api={api} courseId={course.id} />
                   </>
                 )}
               </Tabs>
             </>
-          ) : (
+          ) : courseId !== null && courses.isPending ? null : (
             <Card title="Start here">
+              {missing && <p className="mb-2 text-amber-800">That course isn't there any more.</p>}
               <p>
                 Choose a course on the left, or create one. Then record a lecture with the browser extension (or add a
                 transcript), and answer the questions it makes: the Brain learns what you know from your answers.

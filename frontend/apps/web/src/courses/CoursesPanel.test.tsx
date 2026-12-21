@@ -104,6 +104,18 @@ describe("CoursesPanel (F18, F27)", () => {
     expect(server.sent[0]!.body).toMatchObject({ exam_code: null, goal: { reason: "skill", target_date: null } });
   });
 
+  it("with courses already there, the new-course form opens from a button (UI)", async () => {
+    renderPanel([AWS]);
+    fireEvent.click(await screen.findByRole("button", { name: "+ New course" }));
+    expect(screen.getByRole("button", { name: "Create course" })).toBeInTheDocument();
+  });
+
+  it("starts with the new-course form folded away when there are courses (UI)", async () => {
+    renderPanel([AWS]);
+    await screen.findByRole("button", { name: "+ New course" });
+    expect(screen.queryByRole("button", { name: "Create course" })).not.toBeInTheDocument();
+  });
+
   it("the chosen course's goal can be changed later", async () => {
     const server = renderPanel([AWS], "c-1");
     fireEvent.click(await screen.findByRole("button", { name: "Change goal" }));

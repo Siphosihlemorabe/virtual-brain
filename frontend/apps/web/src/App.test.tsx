@@ -72,6 +72,13 @@ describe("the page layout (UI)", () => {
     expect(screen.queryByText("Add a lecture")).not.toBeInTheDocument();
   });
 
+  it("says so when a link names a course that isn't there any more, instead of showing it empty", async () => {
+    renderApp("?course=gone&lecture=l-1");
+    expect(await screen.findByText(/That course isn't there any more/, {}, SLOW)).toBeInTheDocument();
+    expect(screen.getByText(/Choose a course on the left, or create one/)).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+  });
+
   it("opens a side-panel link on the Lectures tab, with that lecture's quiz (F26)", async () => {
     renderApp("?course=c-1&lecture=l-1");
     expect(await screen.findByRole("tab", { name: "Lectures" }, SLOW)).toHaveAttribute("aria-selected", "true");

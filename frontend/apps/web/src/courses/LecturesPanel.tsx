@@ -52,15 +52,23 @@ export function LecturesPanel({
       </ul>
       <FitQuality api={api} />
 
-      {segments.data?.map((segment) => (
-        <section key={segment.id} className="mb-3 rounded-lg bg-slate-50 p-3">
-          <h3 className="mb-1 text-sm font-semibold text-slate-900">
-            Segment {segment.position + 1}
-            {segment.start_s !== null && ` · ${clock(segment.start_s)}–${clock(segment.end_s ?? segment.start_s)}`}
-          </h3>
-          <p className="text-sm leading-relaxed">{segment.lines.map((line) => line.text).join(" ")}</p>
-        </section>
-      ))}
+      {/* Folded away: the quiz below is what you came for; the transcript is there when you want to check it. */}
+      {segments.data && segments.data.length > 0 && (
+        <details className="rounded-lg border border-slate-200 p-3">
+          <summary className="cursor-pointer text-sm font-medium text-slate-900">
+            Transcript ({segments.data.length} segment{segments.data.length === 1 ? "" : "s"})
+          </summary>
+          {segments.data.map((segment) => (
+            <section key={segment.id} className="mt-3 rounded-lg bg-slate-50 p-3">
+              <h3 className="mb-1 text-sm font-semibold text-slate-900">
+                Segment {segment.position + 1}
+                {segment.start_s !== null && ` · ${clock(segment.start_s)}–${clock(segment.end_s ?? segment.start_s)}`}
+              </h3>
+              <p className="text-sm leading-relaxed">{segment.lines.map((line) => line.text).join(" ")}</p>
+            </section>
+          ))}
+        </details>
+      )}
     </Card>
   );
 }

@@ -18,6 +18,9 @@ function lecture(overrides: Partial<Lecture>): Lecture {
   };
 }
 
+const SEGMENTS = [
+  { id: "s-1", position: 0, start_s: 2, end_s: 129, lines: [{ text: "Let's talk about load balancing." }] },
+];
 const QUALITY = { labelled: 13, compared: 12, agreed: 10, false_alarms: 1, missed: 1, measured: false };
 
 // A fake API: lists lectures, answers the fit quality, records labels.
@@ -31,16 +34,17 @@ function fakeServer(lectures: Lecture[]) {
       return new Response(JSON.stringify(lectures[0]), { status: 200 });
     }
     if (path === "/v1/quality/course-fit") return new Response(JSON.stringify(QUALITY));
+    if (path.endsWith("/segments")) return new Response(JSON.stringify(SEGMENTS));
     return new Response(JSON.stringify(path.endsWith("/lectures") ? lectures : []), { status: 200 });
   };
   return { labelled, api: createApiClient("http://api.test", fetchImpl) };
 }
 
-function renderPanel(lectures: Lecture[]) {
+function renderPanel(lectures: Lecture[], selectedLectureId: string | null = null) {
   const server = fakeServer(lectures);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <LecturesPanel api={server.api} courseId="c-1" selectedLectureId={null} onSelect={() => undefined} />
+      <LecturesPanel api={server.api} courseId="c-1" selectedLectureId={selectedLectureId} onSelect={() => undefined} />
     </QueryClientProvider>,
   );
   return server;
@@ -54,6 +58,14 @@ describe("LecturesPanel (F24, F28)", () => {
     ]);
     expect(await screen.findByText("May not fit this course: This is about Python, not AWS.")).toBeInTheDocument();
     expect(screen.getByText("Fits this course.")).toBeInTheDocument();
+  });
+
+  it("folds the chosen lecture's transcript away until you ask for it, so its quiz comes first (UI)", async () => {
+    renderPanel([lecture({})], "l-1");
+    const text = await screen.findByText("Let's talk about load balancing.");
+    expect(text).not.toBeVisible();
+    fireEvent.click(screen.getByText("Transcript (1 segment)"));
+    expect(text).toBeVisible();
   });
 
   it("lets you say whether a lecture really belongs, and shows how the judge is doing (F28)", async () => {
