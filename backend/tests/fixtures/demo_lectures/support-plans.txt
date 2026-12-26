@@ -1,0 +1,31 @@
+1. Getting help from AWS
+00:00 - 01:10
+Every AWS account has some support included, and you can pay for more. The support plans differ in how quickly AWS responds, who you can talk to, and how much guidance you get.
+
+2. Basic support
+01:10 - 02:20
+Basic support is free for every account. It includes customer service for billing and account questions, the documentation and forums, and a limited set of Trusted Advisor checks. It does not include technical support from engineers.
+
+3. Developer support
+02:20 - 03:40
+The Developer plan is for testing and early development. It adds technical support by email during business hours, from people called Cloud Support Associates. It is the cheapest plan that lets you ask technical questions.
+
+4. Business support
+03:40 - 05:10
+The Business plan is for production workloads. It gives you round-the-clock phone, chat and email access to Cloud Support Engineers, and a response within one hour when a production system is down. It also unlocks the full set of Trusted Advisor checks.
+
+5. Enterprise On-Ramp and Enterprise
+05:10 - 06:50
+The Enterprise On-Ramp and Enterprise plans are for business-critical workloads. Enterprise includes a Technical Account Manager, a named person who knows your account and guides you on architecture. The fastest response, fifteen minutes when a business-critical system is down, is only in the Enterprise plan.
+
+6. Other places to get help
+06:50 - 08:10
+AWS re:Post is a public question-and-answer site where the community and AWS experts answer questions. The AWS Knowledge Center has answers to the most common questions. For hands-on help with a large project, AWS Professional Services and AWS Partners can work with your team.
+
+7. Choosing a plan
+08:10 - 09:20
+Pick a plan by asking how much downtime would cost you. While you are only learning, Basic or Developer is enough. Once real customers depend on your application, Business support gives you engineers at any hour.
+
+8. Summary
+09:20 - 10:00
+To recap: Basic is free, Developer adds business-hours email, Business adds round-the-clock engineers, and Enterprise adds a Technical Account Manager.

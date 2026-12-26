@@ -1,0 +1,31 @@
+1. Your own network in the cloud
+00:00 - 01:15
+A virtual private cloud, or VPC, is your own private network inside AWS. You decide its range of IP addresses, and the resources you launch inside it, such as EC2 instances, can talk to each other privately.
+
+2. Subnets
+01:15 - 02:40
+A VPC is divided into subnets. Each subnet lives in exactly one Availability Zone. A public subnet has a route to the internet, while a private subnet does not, so servers that should never be reached directly from the internet, like databases, go in private subnets.
+
+3. Internet gateway
+02:40 - 03:50
+An internet gateway is what connects a VPC to the internet. Without one, nothing in the VPC can reach the internet and nothing on the internet can reach the VPC. A subnet becomes public when its route table sends internet traffic to the internet gateway.
+
+4. NAT gateway
+03:50 - 05:00
+Servers in a private subnet sometimes need to download updates. A NAT gateway lets them start connections out to the internet, while still blocking connections that start from the internet. The NAT gateway itself sits in a public subnet.
+
+5. Security groups
+05:00 - 06:30
+A security group is a virtual firewall for an instance. It is stateful: if you allow a request in, the reply is allowed back out automatically. Security groups only have allow rules. Anything you do not allow is denied.
+
+6. Network ACLs
+06:30 - 07:50
+A network access control list, or network ACL, is a firewall for a whole subnet. Unlike a security group, it is stateless, so you must allow both the request and the reply. Network ACLs can have both allow rules and deny rules.
+
+7. Connecting to your office
+07:50 - 09:10
+To connect your own office or data centre to a VPC, you can use a Site-to-Site VPN, which sends encrypted traffic over the public internet. If you need a private, dedicated connection with steady performance, AWS Direct Connect provides a physical link that does not use the public internet.
+
+8. Summary
+09:10 - 10:00
+So: the VPC is your network, subnets split it by Availability Zone, security groups protect instances, and network ACLs protect subnets.

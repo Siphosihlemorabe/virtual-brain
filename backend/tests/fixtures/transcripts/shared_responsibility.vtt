@@ -1,0 +1,17 @@
+﻿WEBVTT
+Kind: captions
+
+NOTE This sample was written for the tests.
+
+intro-1
+00:00.000 --> 00:04.500 align:start
+<v Lecturer>Welcome back. Today we look at the shared responsibility model.</v>
+
+00:04.500 --> 00:09.000
+AWS secures the cloud itself: the buildings, the hardware &amp; the network.
+
+00:09.000 --> 00:09.800
+AWS secures the cloud itself: the buildings, the hardware &amp; the network.
+
+00:01:10.000 --> 00:01:15.250
+You secure what you put <i>in</i> the cloud, such as your data and IAM users.

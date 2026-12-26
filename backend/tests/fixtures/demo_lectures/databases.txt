@@ -1,0 +1,31 @@
+1. Two kinds of database
+00:00 - 01:10
+AWS offers relational databases and non-relational databases. A relational database stores data in tables with rows and columns, and you query it with SQL. A non-relational database, often called NoSQL, stores data in other shapes, such as key-value pairs.
+
+2. Amazon RDS
+01:10 - 02:40
+Amazon RDS, the Relational Database Service, runs relational databases such as MySQL and PostgreSQL for you. AWS handles the work of installing the database engine, applying patches and taking automated backups. You still design your tables and write your queries.
+
+3. Multi-AZ and read replicas
+02:40 - 04:00
+RDS can keep a standby copy of your database in a second Availability Zone. This is called a Multi-AZ deployment. If the main database fails, RDS switches to the standby automatically. Read replicas are different: they are extra copies that handle read traffic, to make busy applications faster.
+
+4. Amazon Aurora
+04:00 - 05:10
+Amazon Aurora is a relational database built by AWS that works with MySQL and PostgreSQL. It is designed for higher performance and keeps six copies of your data across three Availability Zones.
+
+5. Amazon DynamoDB
+05:10 - 06:40
+Amazon DynamoDB is a NoSQL key-value database. It is serverless: there are no servers for you to manage, and it scales automatically as traffic grows. It is built for very fast responses, in single-digit milliseconds, even with huge amounts of data.
+
+6. Choosing between them
+06:40 - 08:00
+Choose RDS or Aurora when your data has fixed relationships, such as customers and their orders, and you need complex queries with joins. Choose DynamoDB when you need massive scale and fast lookups by key, such as a shopping cart or a game's leaderboard.
+
+7. Other databases
+08:00 - 09:20
+There are more specialised options. Amazon Redshift is a data warehouse for analysing large amounts of data. Amazon ElastiCache keeps frequently used data in memory, which makes reading it much faster than going to the database each time.
+
+8. Summary
+09:20 - 10:10
+In short: RDS and Aurora for relational data, DynamoDB for key-value data at any scale, and Redshift when you want to analyse data rather than run an application on it.

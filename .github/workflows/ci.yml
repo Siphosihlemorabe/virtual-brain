@@ -1,0 +1,91 @@
+# Continuous integration: on every push and pull request, GitHub runs every check on a fresh machine.
+# A red ✗ on a commit means one of these jobs failed; open the job on GitHub to see which step.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read # CI only reads the code
+
+jobs:
+  backend-postgres:
+    name: Backend (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres: # a throwaway database, like compose.yaml's, for this job only
+        image: postgres:16
+        env:
+          POSTGRES_USER: vb
+          POSTGRES_PASSWORD: vb
+          POSTGRES_DB: vb
+        ports: ["5434:5432"] # same port as local development, so the default VB_DATABASE_URL works
+        options: >-
+          --health-cmd "pg_isready -U vb -d vb" --health-interval 2s --health-timeout 3s --health-retries 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # exact: setup-uv no longer publishes a moving v10 tag
+      - run: uv sync --frozen # exact versions from uv.lock; fails if the lockfile is out of date
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src tests
+      - run: uv run alembic upgrade head # migrations apply cleanly to an empty database
+      - run: uv run pytest
+
+  backend-sqlite:
+    name: Backend (SQLite, portability rule P12)
+    runs-on: ubuntu-latest
+    env:
+      VB_DATABASE_URL: sqlite:///unused.sqlite # tests create their own temporary SQLite file
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # exact: setup-uv no longer publishes a moving v10 tag
+      - run: uv sync --frozen
+      - run: uv run pytest
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci # exact versions from package-lock.json
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  api-drift:
+    name: API client up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # exact: setup-uv no longer publishes a moving v10 tag
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run generate:api
+        working-directory: frontend
+      # Fails if the backend API changed but frontend/packages/api-client/src/schema.ts was not regenerated.
+      - run: git diff --exit-code -- frontend/packages/api-client/src/schema.ts

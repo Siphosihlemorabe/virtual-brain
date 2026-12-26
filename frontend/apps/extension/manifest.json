@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Virtual Brain",
+  "version": "0.1.0",
+  "description": "Turns what you study online into practice, and remembers what you know.",
+  "permissions": ["sidePanel", "storage", "tabCapture", "offscreen"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Open Virtual Brain"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "Open Virtual Brain on this tab (and record it, in several-tabs mode)"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+1. Knowing what is happening
+00:00 - 01:00
+Once your application runs on AWS, you need to know two things: how well it is performing, and who did what in your account. AWS has a different service for each.
+
+2. Amazon CloudWatch
+01:00 - 02:30
+Amazon CloudWatch monitors performance. It collects metrics, such as how busy an instance's processor is, and logs from your applications. You can view the metrics on dashboards to see how your resources behave over time.
+
+3. CloudWatch alarms
+02:30 - 03:50
+A CloudWatch alarm watches one metric and acts when it crosses a threshold you set. For example, an alarm can send you a message when processor use stays above eighty percent for five minutes, or tell Auto Scaling to add another instance.
+
+4. AWS CloudTrail
+03:50 - 05:20
+AWS CloudTrail records actions taken in your account. Every API call is logged: who made it, when, from which address, and what they did. If someone deletes a resource, CloudTrail can tell you which user did it. This makes CloudTrail the service for auditing.
+
+5. The difference
+05:20 - 06:30
+A simple way to remember it: CloudWatch watches how your resources perform, while CloudTrail keeps a trail of who did what. A slow server is a CloudWatch question. An unexpected change in your account is a CloudTrail question.
+
+6. AWS Config
+06:30 - 07:50
+AWS Config records how your resources are configured and how that configuration changes over time. It can check resources against rules, for example that every storage bucket is encrypted, and report the ones that do not follow them.
+
+7. Trusted Advisor
+07:50 - 09:10
+AWS Trusted Advisor looks at your account and gives recommendations in areas such as cost, security, performance and service limits. For instance, it can point out a security group that allows unrestricted access, or an instance that is barely used.
+
+8. Summary
+09:10 - 10:00
+So: CloudWatch for performance and alarms, CloudTrail for who did what, Config for how resources are set up, and Trusted Advisor for recommendations.
