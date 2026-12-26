@@ -140,6 +140,17 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 
+## F22: the privacy notice
+
+- [ ] **Web app, first.** Open the web app: only "Before you start: your privacy" shows, with the sections What is
+      captured, Where it is stored, Who sees it, How long it is kept, How to delete it. "I understand, continue"
+      opens the app.
+- [ ] **Side panel, same notice.** Having accepted in the web app, the side panel doesn't ask again (one version,
+      one acceptance).
+- [ ] **Read it again.** Sidebar, "Your data" → "Read the privacy notice" shows the same text.
+- [ ] **True?** Read it once as a stranger would. Anything that isn't true of how you run it (e.g. you switched
+      the AI to the fake provider, or moved the server) means the text and its version must change.
+
 ## F19: spot the error
 
 Setup: the worker running (`uv run tools/dev.py`), and a course where you have answered some questions right.

@@ -293,6 +293,7 @@ learners try harder when correcting an agent (protégé effect, Chase et al., 20
 - Measured in M7: screenshots per lecture, and the extension's memory use while capturing. **M**
 
 #### F22. Privacy notice and data controls
+**Built 26 December 2026.** One notice (`privacy-2026-12`) replaces the capture notice, in the side panel and, before first use, in the web app; "Read the privacy notice" under "Your data". It says where data is stored truthfully for today (your own computer) and that it will change before the server moves to Stockholm; it names Anthropic (United States) as the AI that reads transcripts, screenshots and notes. Screenshots were already in F16; email preferences wait for F23.
 - A plain-language privacy notice: what is captured, where it is stored (EU, Stockholm), how long, who sees it,
   how to delete it. Shown before first use; consent recorded with its version. **E**, **API**
 - Extends F16 (delete my data) to screenshots and email preferences. **API**

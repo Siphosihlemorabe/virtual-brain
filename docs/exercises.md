@@ -767,6 +767,16 @@ function and running it. (Remove them afterwards.)
   Then decide (and write in a comment) what catch rate would mean the rounds are too easy or too hard.
 - **Done when:** your tests pass, and you can say why a dropped statement should still be counted.
 
+## F22: the privacy notice
+
+### Exercise 73 ★★: Make the notice follow the settings
+- **Practise:** reading configuration, versioning text, tests first (§3.9)
+- **Look at:** `backend/src/vb/accounts/consent.py`, `core/config.py` (`llm_provider`), `tests/api/test_f22_privacy_notice.py`
+- **Do:** with `VB_LLM_PROVIDER=fake` nothing is sent to Anthropic, so the notice says something untrue. Make the
+  "Who sees it" part depend on the provider, and give each variant its own version (so switching the provider asks
+  for acceptance again). Tests first, for both settings.
+- **Done when:** your tests pass, and you can explain why the version has to change with the text.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

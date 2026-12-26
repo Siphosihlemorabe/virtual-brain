@@ -16,23 +16,27 @@ const COURSE = {
 };
 
 // A fake API with one course; anything the panels ask for beyond that is "not found", so they show nothing.
-function fakeApi() {
+function fakeApi(accepted = true) {
   const fetchImpl: typeof fetch = async (input) => {
     const path = new URL((input as Request).url).pathname;
     if (path === "/v1/me") return new Response(JSON.stringify({ id: "me", email: "me@example.com" }));
     if (path === "/v1/courses") return new Response(JSON.stringify([COURSE]));
+    if (path === "/v1/consent")
+      return new Response(
+        JSON.stringify({ notice_version: "v", notice: "Who sees it: only you.", accepted, accepted_at: null }),
+      );
     if (path.endsWith("/lectures") || path === "/v1/exams") return new Response(JSON.stringify([]));
     return new Response(JSON.stringify({ detail: "Not found" }), { status: 404 });
   };
   return createApiClient("http://api.test", fetchImpl);
 }
 
-function renderApp(search = "") {
+function renderApp(search = "", accepted = true) {
   window.history.replaceState(null, "", `/${search}`);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <App api={fakeApi()} />
+      <App api={fakeApi(accepted)} />
     </QueryClientProvider>,
   );
 }
@@ -43,6 +47,12 @@ const SLOW = { timeout: 5000 };
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("the page layout (UI)", () => {
+  it("shows the privacy notice before anything else, the first time (F22)", async () => {
+    renderApp("", false);
+    expect(await screen.findByText("Who sees it: only you.", {}, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /AWS Cloud Practitioner/ })).not.toBeInTheDocument();
+  });
+
   it("starts with the courses and a plain first step, and no course tabs", async () => {
     renderApp();
     expect(await screen.findByRole("button", { name: /AWS Cloud Practitioner/ }, SLOW)).toBeInTheDocument();

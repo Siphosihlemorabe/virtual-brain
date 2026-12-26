@@ -3,6 +3,8 @@ import type { ApiClient } from "@vb/api-client";
 import { Card } from "@vb/ui";
 import { useState } from "react";
 
+import { ReadNotice } from "./PrivacyNotice";
+
 // What the learner had, in their words; the rest (the Brain's rows, consent, and so on) goes without a mention.
 const WORDS: [table: string, one: string, many: string][] = [
   ["course", "course", "courses"],
@@ -90,6 +92,7 @@ export function DeleteMyData({ api, onDeleted }: { api: ApiClient; onDeleted: ()
           {remove.isError && <p className="text-red-700">{remove.error.message}</p>}
         </div>
       )}
+      <ReadNotice api={api} />
     </Card>
   );
 }

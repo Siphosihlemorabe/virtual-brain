@@ -13,6 +13,7 @@ import { LecturesPanel } from "./courses/LecturesPanel";
 import { LibraryPanel } from "./library/LibraryPanel";
 import { NotesPanel } from "./notes/NotesPanel";
 import { DeleteMyData } from "./privacy/DeleteMyData";
+import { NoticeGate } from "./privacy/PrivacyNotice";
 import { QuizPanel } from "./quiz/QuizPanel";
 import { SpotTheError } from "./quiz/SpotTheError";
 import { initialSelection } from "./selection";
@@ -25,7 +26,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "notes", label: "Notes & library" },
 ];
 
-// The page: your courses, who you are, and deleting your data (F16) on the left; the chosen course on the right, in three tabs:
+// The page, once the privacy notice is accepted (F22): your courses, who you are, and deleting your data (F16) on the left; the chosen course on the right, in three tabs:
 // Study (the Brain, today's reviews and "Spot the error"), Lectures (each lecture's quiz, progress, concepts and screenshots, and
 // adding one), and Notes & library (your notes, and the course's material by exam domain).
 export function App({ api }: { api: ApiClient }) {
@@ -54,68 +55,70 @@ export function App({ api }: { api: ApiClient }) {
           <p className="text-sm text-slate-500">what you know, and what to study next</p>
         </div>
       </header>
-      <div className="mx-auto max-w-6xl gap-6 px-4 py-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className="space-y-6">
-          <CoursesPanel api={api} selectedId={courseId} onSelect={chooseCourse} />
-          <MeCard api={api} />
-          <DeleteMyData
-            api={api}
-            onDeleted={() => {
-              setCourseId(null);
-              setLectureId(null);
-            }}
-          />
-        </aside>
-        <main className="mt-6 min-w-0 lg:mt-0">
-          {course ? (
-            <>
-              <h2 className="mb-3 text-2xl font-semibold text-slate-900">{course.name}</h2>
-              <Tabs label="Course" tabs={TABS} current={tab} onChange={setTab}>
-                {tab === "study" && (
-                  <>
-                    <BrainPanel api={api} courseId={course.id} />
-                    <QuizPanel key={`review-${course.id}`} api={api} reviewCourseId={course.id} />
-                    <SpotTheError api={api} courseId={course.id} />
-                  </>
-                )}
-                {tab === "lectures" && (
-                  <>
-                    <LecturesPanel
-                      api={api}
-                      courseId={course.id}
-                      selectedLectureId={lectureId}
-                      onSelect={setLectureId}
-                    />
-                    {lectureId && (
-                      <>
-                        <QuizPanel key={lectureId} api={api} lectureId={lectureId} />
-                        <ProgressPanel api={api} lectureId={lectureId} />
-                        <ConceptsPanel api={api} lectureId={lectureId} />
-                        <ScreenshotsPanel api={api} lectureId={lectureId} />
-                      </>
-                    )}
-                    <ImportForm api={api} courseId={course.id} onImported={(lecture) => setLectureId(lecture.id)} />
-                  </>
-                )}
-                {tab === "notes" && (
-                  <>
-                    <NotesPanel api={api} courseId={course.id} selectedLectureId={lectureId} />
-                    <LibraryPanel api={api} courseId={course.id} />
-                  </>
-                )}
-              </Tabs>
-            </>
-          ) : courseId !== null && courses.isPending ? null : (
-            <Card title="Start here">
-              {missing && <p className="mb-2 text-amber-800">That course isn't there any more.</p>}
-              <p>
-                Choose a course on the left, or create one. Then record a lecture with the browser extension (or add a
-                transcript), and answer the questions it makes: the Brain learns what you know from your answers.
-              </p>
-            </Card>
-          )}
-        </main>
-      </div>
+      <NoticeGate api={api}>
+        <div className="mx-auto max-w-6xl gap-6 px-4 py-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <aside className="space-y-6">
+            <CoursesPanel api={api} selectedId={courseId} onSelect={chooseCourse} />
+            <MeCard api={api} />
+            <DeleteMyData
+              api={api}
+              onDeleted={() => {
+                setCourseId(null);
+                setLectureId(null);
+              }}
+            />
+          </aside>
+          <main className="mt-6 min-w-0 lg:mt-0">
+            {course ? (
+              <>
+                <h2 className="mb-3 text-2xl font-semibold text-slate-900">{course.name}</h2>
+                <Tabs label="Course" tabs={TABS} current={tab} onChange={setTab}>
+                  {tab === "study" && (
+                    <>
+                      <BrainPanel api={api} courseId={course.id} />
+                      <QuizPanel key={`review-${course.id}`} api={api} reviewCourseId={course.id} />
+                      <SpotTheError api={api} courseId={course.id} />
+                    </>
+                  )}
+                  {tab === "lectures" && (
+                    <>
+                      <LecturesPanel
+                        api={api}
+                        courseId={course.id}
+                        selectedLectureId={lectureId}
+                        onSelect={setLectureId}
+                      />
+                      {lectureId && (
+                        <>
+                          <QuizPanel key={lectureId} api={api} lectureId={lectureId} />
+                          <ProgressPanel api={api} lectureId={lectureId} />
+                          <ConceptsPanel api={api} lectureId={lectureId} />
+                          <ScreenshotsPanel api={api} lectureId={lectureId} />
+                        </>
+                      )}
+                      <ImportForm api={api} courseId={course.id} onImported={(lecture) => setLectureId(lecture.id)} />
+                    </>
+                  )}
+                  {tab === "notes" && (
+                    <>
+                      <NotesPanel api={api} courseId={course.id} selectedLectureId={lectureId} />
+                      <LibraryPanel api={api} courseId={course.id} />
+                    </>
+                  )}
+                </Tabs>
+              </>
+            ) : courseId !== null && courses.isPending ? null : (
+              <Card title="Start here">
+                {missing && <p className="mb-2 text-amber-800">That course isn't there any more.</p>}
+                <p>
+                  Choose a course on the left, or create one. Then record a lecture with the browser extension (or add a
+                  transcript), and answer the questions it makes: the Brain learns what you know from your answers.
+                </p>
+              </Card>
+            )}
+          </main>
+        </div>
+      </NoticeGate>
     </div>
   );
 }
