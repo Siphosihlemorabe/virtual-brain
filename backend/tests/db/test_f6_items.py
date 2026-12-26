@@ -23,6 +23,7 @@ def test_f6_migrations_create_the_item_table(engine: Engine) -> None:
         "model",
         "screenshot_id",  # F21 (0032): the screenshot an image-based question rests on
         "note_id",  # F29 (0041): the learner's note a question was written from
+        "planted",  # F19 (0045): what a "Spot the error" question changed
     }
     # Untimed transcripts have no timestamps, so the cited span's times may be empty.
     assert columns["cited_start_s"]["nullable"] and columns["cited_end_s"]["nullable"]

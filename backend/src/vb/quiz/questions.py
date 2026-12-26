@@ -13,4 +13,4 @@ def as_quiz_question(item: Item) -> QuizQuestion:
     """
     options = [QuizOption(index=i, text=text) for i, text in enumerate(item.options)]
     random.shuffle(options)
-    return QuizQuestion(item_id=item.id, question=item.question, options=options)
+    return QuizQuestion(item_id=item.id, question=item.question, options=options, spot_error=item.planted is not None)

@@ -38,6 +38,9 @@ class ItemRecord(Entity):
     # F29 (0041): the learner's note a question was written from (null: from the lecture). No foreign key, for the
     # same reason: deleting the note keeps the question's history.
     note_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    # F19 (0045): a "Spot the error" question: {"wrong", "right", "statement"}. Null for every other question,
+    # and those are the only ones the quiz, reviews and practice ever show.
+    planted: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))  # None → SQL NULL, not JSON null
 
 
 class AttemptRecord(Entity):

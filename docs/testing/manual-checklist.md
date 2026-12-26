@@ -140,6 +140,21 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 
+## F19: spot the error
+
+Setup: the worker running (`uv run tools/dev.py`), and a course where you have answered some questions right.
+
+- [ ] **Asked for, not pushed.** Study tab: a "Spot the error" card explains the round; nothing happens until you
+      press "Make a round". Then "Preparing a round…", and within a minute or two the round appears.
+- [ ] **Labelled.** Its title is "Spot the error · question 1 of N"; each statement says one thing in it is wrong.
+      The lecture's quiz and the reviews never show these statements.
+- [ ] **Confidence first, then the fix.** After answering, it says "It said …; the lecture says …", the quote, and
+      "Rewatch m:ss".
+- [ ] **Only what you know.** A brand-new course with no right answers: "No round this time…".
+- [ ] **Agent log.** The worker's log shows each statement "live" or "dropped" with the Reviewer's reason. Write down
+      how many were dropped, and whether any live statement was unfair (wrong, or the quote didn't settle it): report
+      it with "This is wrong".
+
 ## F16: delete my data
 
 Do this last, or with a learner you don't mind losing: it deletes everything.

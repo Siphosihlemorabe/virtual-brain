@@ -15,8 +15,14 @@ const QUESTIONS: QuizQuestion[] = [
       { index: 3, text: "Neither" },
       { index: 1, text: "The customer" },
     ],
+    spot_error: false,
   },
-  { item_id: "item-2", question: "What does elasticity let you do?", options: [{ index: 0, text: "Scale" }] },
+  {
+    item_id: "item-2",
+    question: "What does elasticity let you do?",
+    options: [{ index: 0, text: "Scale" }],
+    spot_error: false,
+  },
 ];
 
 function result(overrides: Partial<AnswerResult>): AnswerResult {

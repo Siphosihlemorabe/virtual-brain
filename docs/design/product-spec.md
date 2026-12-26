@@ -246,6 +246,7 @@ in the step report; you have reviewed it.
 - Courses with no skeleton run in dynamic mode and are labelled "less certain". **API**
 
 #### F19. Spot the error (deliberate)
+**Built 26 December 2026.** Research §13 added three rules, marked *(R§13)* below. On request ("Make a round" on the Study tab), up to 3 statements.
 *As a learner, I strengthen my memory by catching a planted mistake.*
 Research: erroneous examples improved one-week delayed learning (McLaren, Adams & Mayer, 2015, d = 0.33);
 learners try harder when correcting an agent (protégé effect, Chase et al., 2009).
@@ -255,6 +256,9 @@ learners try harder when correcting an agent (protégé effect, Chase et al., 20
 - Where the learner has a confirmed confusion (F11), the planted error uses it (e.g. EBS in place of S3). **U**
 - Every round ends by showing the correct quote and timestamp, whether or not the learner caught it. **E**
 - Catching and correctly fixing the error counts as a correct answer in the Brain; missing it counts as wrong. **U**
+- *(R§13)* Only concepts the learner has already answered right are used; confusions first, then the ones answered longest ago. **U**
+- *(R§13)* The end also says what was changed ("It said X; the lecture says Y"). **E**
+- *(R§13)* It sits on the Study tab with the reviews, not after a lecture (the benefit is delayed). **E**
 
 #### F20. Report an error (real)
 *As a learner, I can tell the system a question is wrong, and it takes me seriously.*

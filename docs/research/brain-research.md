@@ -402,6 +402,33 @@ Checked in Chrome's documentation (20 Dec):
 | Notes + material library, used for practice | Medium-high | §12.4 | Goes further against platform terms |
 | Several tabs, ask on switch | High | §12.5 (Chrome checked; concurrent capture untested) | **Yes: F2, the notice** |
 
+## 13. Spot the error: learning from planted mistakes (F19)
+
+*Added 26 December 2026, before building F19. The spec cited two studies; they were checked here, and a recent
+meta-analysis and the main boundary condition were added.*
+
+**What helps.** In McLaren, Adams & Mayer (2015), middle-school learners who found, explained and fixed errors in
+worked decimal problems did no better than problem solvers right after the lesson, but **better a week later**
+(d = 0.33 on gains). The delayed effect, not an immediate one, is the repeated finding for erroneous examples.
+Correcting someone else also raises effort: learners try harder for a "protégé" than for themselves (Chase et al.,
+2009, the teachable-agent protégé effect).
+
+**How much.** A 2025 meta-analysis (42 papers, 177 effect sizes) finds the overall effect of erroneous examples
+**small** (g = 0.14), and larger when the error is **explained** (self-explanation prompts or an instructional
+explanation) than when it is not.
+
+**For whom.** Große & Renkl (2007): mixing correct and erroneous examples helped learners with **prior knowledge**, but
+**hurt** learners without it, unless the errors were highlighted. Errors are worth catching once the right idea is
+there; before that they can teach the wrong one.
+
+**What this means for F19.**
+- Use only concepts the learner has **already answered right** (prior knowledge), never new ones.
+- Keep it a **separate, clearly labelled** round (as the spec says), and short: the effect is small.
+- Put it with **reviews**, not straight after the lecture: the benefit is delayed.
+- **Always explain** at the end: what was changed, the lecture's words, and where they were said.
+- Where the learner has a confirmed confusion (F11), plant that one: it is the error most worth catching.
+- Measure it before relying on it: catch rate per round, and the delayed effect on reviews of those concepts.
+
 ---
 
 ## Sources
@@ -437,5 +464,9 @@ Checked in Chrome's documentation (20 Dec):
 - Chrome activeTab, which gestures grant a tab: https://developer.chrome.com/docs/extensions/develop/concepts/activeTab
 - Recording several tabs (reported to work, untested here): https://github.com/CrazyJaime/JDSamps ; https://www.recall.ai/blog/how-to-build-a-chrome-recording-extension
 - Friedman, *Notes on Note-Taking: Review of Research and Insights for Students and Instructors* (Harvard Initiative for Learning and Teaching): https://notalentgeek.github.io/note/note/project/project-independent/pi-mooc-coursera-learn-how-to-learn/document/20161213-0438-cet-2-harvard-note-taking-1.pdf
+- McLaren, Adams & Mayer (2015), *Delayed Learning Effects with Erroneous Examples: a Study of Learning Decimals with a Web-Based Tutor*, IJAIED 25: https://link.springer.com/article/10.1007/s40593-015-0064-x
+- Chase, Chin, Oppezzo & Schwartz (2009), *Teachable Agents and the Protégé Effect*, J. Science Education and Technology 18(4): https://eric.ed.gov/?id=EJ855299
+- *A Framework for Learning From Erroneous Examples and Meta-Analysis of Empirical Research* (2025): https://www.researchgate.net/publication/397802573
+- Große & Renkl (2007), errors help with prior knowledge, as summarised in Richey et al. (2019), *More confusion and frustration, better learning*: https://www.cs.cmu.edu/~bmclaren/pubs/RicheyEtAl-MoreConfusionAndFrustrationBetterLearningImpactOfErrEx-CompAndEd2019.pdf
 - Kobayashi (2005), *What limits the encoding effect of note-taking? A meta-analytic examination*, Contemporary Educational Psychology 30, 242-262 (cited in Friedman)
 - Li, Ye, Tang, Zhou & Hu (2018), self-regulation phases and academic performance, a meta-analysis: https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2018.02434/full

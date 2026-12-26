@@ -29,6 +29,7 @@ class Item(BaseModel):
     model: str
     screenshot_id: uuid.UUID | None = None  # set: image-based, resting on this screenshot (F21)
     note_id: uuid.UUID | None = None  # set: written from the learner's own note (F29)
+    planted: dict[str, str] | None = None  # set: a "Spot the error" question (F19)
 
 
 # D5: three confidence levels, chosen before the options are shown. 0.25 is chance with four options.
@@ -60,12 +61,20 @@ class QuizQuestion(BaseModel):
     item_id: uuid.UUID
     question: str
     options: list[QuizOption]  # in a fresh random order each time
+    spot_error: bool = False  # a "Spot the error" round's question (F19): one thing in its statement is wrong
 
 
 class AnswerIn(BaseModel):
     confidence: Confidence
     chosen_index: int = Field(ge=0, le=3)
     seconds_taken: float = Field(ge=0)
+
+
+class PlantedChange(BaseModel):
+    """What a "Spot the error" statement said, and what the lecture said (F19)."""
+
+    wrong: str
+    right: str
 
 
 class AnswerResult(BaseModel):
@@ -81,6 +90,14 @@ class AnswerResult(BaseModel):
     cited_end_s: float | None
     screenshot_id: uuid.UUID | None  # an image-based question (F21): its screenshot is the evidence; show it
     note_id: uuid.UUID | None = None  # a question from the learner's own note (F29): the quote is from it
+    planted: PlantedChange | None = None  # "Spot the error" (F19): what was changed, shown at the end
+
+
+class SpotRound(BaseModel):
+    """A "Spot the error" round (F19): its questions, and whether more are being prepared."""
+
+    preparing: bool
+    questions: list[QuizQuestion]
 
 
 ReportOutcome = Literal["pending", "ai_wrong", "learner_wrong", "unclear"]

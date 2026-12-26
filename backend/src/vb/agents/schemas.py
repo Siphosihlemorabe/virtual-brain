@@ -79,6 +79,25 @@ class TutorFixReply(BaseModel):
     what_changed: str = Field(description="One sentence: what was changed and why.")
 
 
+class SpotDraft(BaseModel):
+    """prompts/tutor_spot: which part of a checked quote to swap for a plausible mistake (F19)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    right_part: str = Field(description="A short part of the quote, copied exactly: the fact to change.")
+    wrong_part: str = Field(description="What to put in its place: plausible, but the quote shows it is wrong.")
+    other_fixes: list[str] = Field(description="Exactly 3 other replacements for the mistake, all wrong too.")
+
+
+class ContradictionReply(BaseModel):
+    """prompts/reviewer_contradiction: does the quote show the planted statement is wrong (F19)?"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    contradicts: bool = Field(description="True only if the quote shows the statement is wrong.")
+    reason: str = Field(description="One sentence, from the quote only.")
+
+
 class BlindSolveReply(BaseModel):
     """prompts/reviewer_blind: an answer from the quote alone, without the key."""
 

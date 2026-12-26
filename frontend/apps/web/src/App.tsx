@@ -14,6 +14,7 @@ import { LibraryPanel } from "./library/LibraryPanel";
 import { NotesPanel } from "./notes/NotesPanel";
 import { DeleteMyData } from "./privacy/DeleteMyData";
 import { QuizPanel } from "./quiz/QuizPanel";
+import { SpotTheError } from "./quiz/SpotTheError";
 import { initialSelection } from "./selection";
 import { Tabs } from "./Tabs";
 
@@ -25,7 +26,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 // The page: your courses, who you are, and deleting your data (F16) on the left; the chosen course on the right, in three tabs:
-// Study (the Brain and today's reviews), Lectures (each lecture's quiz, progress, concepts and screenshots, and
+// Study (the Brain, today's reviews and "Spot the error"), Lectures (each lecture's quiz, progress, concepts and screenshots, and
 // adding one), and Notes & library (your notes, and the course's material by exam domain).
 export function App({ api }: { api: ApiClient }) {
   const [opened] = useState(() => initialSelection(window.location.search)); // a link from the side panel (F26)
@@ -74,6 +75,7 @@ export function App({ api }: { api: ApiClient }) {
                   <>
                     <BrainPanel api={api} courseId={course.id} />
                     <QuizPanel key={`review-${course.id}`} api={api} reviewCourseId={course.id} />
+                    <SpotTheError api={api} courseId={course.id} />
                   </>
                 )}
                 {tab === "lectures" && (

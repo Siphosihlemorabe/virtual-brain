@@ -17,14 +17,15 @@ const CONFIDENCE: { value: Confidence; label: string }[] = [
 ];
 
 // A lecture's quiz (F7), or a course's due reviews (F12): how sure are you → the options → feedback with the
-// quote → next question. Give `lectureId` for the quiz, `reviewCourseId` for reviews, or `noteId` for a note's
-// quiz (F29).
+// quote → next question. Give `lectureId` for the quiz, `reviewCourseId` for reviews, `noteId` for a note's
+// quiz (F29), or `spotCourseId` for a "Spot the error" round (F19).
 export function QuizPanel({
   api,
   lectureId,
   reviewCourseId,
   noteId,
   practice,
+  spotCourseId,
   now = () => performance.now(), // the clock for seconds_taken; tests pass their own
 }: {
   api: ApiClient;
@@ -32,37 +33,46 @@ export function QuizPanel({
   reviewCourseId?: string;
   noteId?: string;
   practice?: { courseId: string; domain?: string; concept?: string }; // a library section (F29)
+  spotCourseId?: string;
   now?: () => number;
 }) {
   const reviewing = reviewCourseId !== undefined;
   const quiz = useQuery({
-    queryKey: reviewing
-      ? ["reviews", reviewCourseId]
-      : noteId
-        ? ["note-quiz", noteId]
-        : practice
-          ? ["practice", practice]
-          : ["quiz", lectureId],
-    queryFn: async () =>
-      practice
-        ? ((
-            await api.GET("/v1/courses/{course_id}/practice", {
-              params: {
-                path: { course_id: practice.courseId },
-                query: { domain: practice.domain, concept: practice.concept },
-              },
-            })
-          ).data ?? [])
+    queryKey: spotCourseId
+      ? ["spot-quiz", spotCourseId]
+      : reviewing
+        ? ["reviews", reviewCourseId]
         : noteId
-          ? ((await api.GET("/v1/notes/{note_id}/quiz", { params: { path: { note_id: noteId } } })).data ?? [])
-          : reviewing
-            ? ((await api.GET("/v1/courses/{course_id}/reviews", { params: { path: { course_id: reviewCourseId } } }))
-                .data ?? [])
-            : ((await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId! } } }))
-                .data ?? []),
+          ? ["note-quiz", noteId]
+          : practice
+            ? ["practice", practice]
+            : ["quiz", lectureId],
+    queryFn: async () =>
+      spotCourseId
+        ? ((
+            await api.GET("/v1/courses/{course_id}/spot-the-error", {
+              params: { path: { course_id: spotCourseId } },
+            })
+          ).data?.questions ?? [])
+        : practice
+          ? ((
+              await api.GET("/v1/courses/{course_id}/practice", {
+                params: {
+                  path: { course_id: practice.courseId },
+                  query: { domain: practice.domain, concept: practice.concept },
+                },
+              })
+            ).data ?? [])
+          : noteId
+            ? ((await api.GET("/v1/notes/{note_id}/quiz", { params: { path: { note_id: noteId } } })).data ?? [])
+            : reviewing
+              ? ((await api.GET("/v1/courses/{course_id}/reviews", { params: { path: { course_id: reviewCourseId } } }))
+                  .data ?? [])
+              : ((await api.GET("/v1/lectures/{lecture_id}/quiz", { params: { path: { lecture_id: lectureId! } } }))
+                  .data ?? []),
     staleTime: Infinity, // keep the shuffled order while answering; a new session shuffles again
   });
-  const name = reviewing ? "Review" : "Quiz";
+  const name = spotCourseId ? "Spot the error" : reviewing ? "Review" : "Quiz";
   const [position, setPosition] = useState(0);
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [shownAt, setShownAt] = useState(0); // when the options appeared, for seconds_taken
@@ -172,6 +182,12 @@ export function QuizPanel({
           ) : (
             <p className="font-semibold">
               {feedback.correct ? "Right." : `Not quite. The answer is ${feedback.key_text}.`}
+            </p>
+          )}
+          {feedback.planted && (
+            // F19: always say what was changed, caught or not.
+            <p>
+              It said “{feedback.planted.wrong}”; the lecture says “{feedback.planted.right}”.
             </p>
           )}
           {feedback.screenshot_id ? (

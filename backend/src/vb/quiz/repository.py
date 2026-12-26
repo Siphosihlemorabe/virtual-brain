@@ -30,6 +30,7 @@ def create_item(
     model: str,
     screenshot_id: uuid.UUID | None = None,
     note_id: uuid.UUID | None = None,
+    planted: dict[str, str] | None = None,
 ) -> Item:
     record = ItemRecord(
         concept_id=concept_id,
@@ -47,6 +48,7 @@ def create_item(
         model=model,
         screenshot_id=screenshot_id,
         note_id=note_id,
+        planted=planted,
     )
     session.add(record)
     session.flush()
@@ -65,7 +67,7 @@ def live_counts_by_concept(session: Session, concept_ids: list[uuid.UUID]) -> di
         return {}
     stmt = (
         select(ItemRecord.concept_id, func.count())
-        .where(ItemRecord.concept_id.in_(concept_ids), ItemRecord.status == "live")
+        .where(ItemRecord.concept_id.in_(concept_ids), ItemRecord.status == "live", ItemRecord.planted.is_(None))
         .group_by(ItemRecord.concept_id)
     )
     return {concept_id: count for concept_id, count in session.execute(stmt)}
@@ -88,8 +90,11 @@ def live_items_for_segments(session: Session, segment_ids: list[uuid.UUID]) -> l
     if not segment_ids:
         return []
     stmt = select(ItemRecord).where(
-        ItemRecord.segment_id.in_(segment_ids), ItemRecord.status == "live", ItemRecord.note_id.is_(None)
-    )  # questions from the learner's notes (F29) have their own quiz, not the lecture's
+        ItemRecord.segment_id.in_(segment_ids),
+        ItemRecord.status == "live",
+        ItemRecord.note_id.is_(None),
+        ItemRecord.planted.is_(None),
+    )  # questions from notes (F29) and "Spot the error" (F19) have their own rounds, not the lecture's quiz
     by_segment: dict[uuid.UUID, list[Item]] = {}
     for record in session.scalars(stmt.order_by(ItemRecord.created_at)):
         by_segment.setdefault(record.segment_id, []).append(Item.model_validate(record))
@@ -255,7 +260,7 @@ def live_items_for_concepts(session: Session, concept_ids: list[uuid.UUID]) -> d
         return {}
     stmt = (
         select(ItemRecord)
-        .where(ItemRecord.concept_id.in_(concept_ids), ItemRecord.status == "live")
+        .where(ItemRecord.concept_id.in_(concept_ids), ItemRecord.status == "live", ItemRecord.planted.is_(None))
         .order_by(ItemRecord.created_at)
     )
     by_concept: dict[uuid.UUID, list[Item]] = {}
@@ -366,6 +371,24 @@ def set_item_note(session: Session, item_id: uuid.UUID, note_id: uuid.UUID | Non
     if record is not None:
         record.note_id = note_id
         session.flush()
+
+
+# ---------------------------------------------------------------- spot the error (F19)
+
+
+def spot_items_for_concepts(
+    session: Session, concept_ids: list[uuid.UUID], learner_id: uuid.UUID, live_only: bool = True
+) -> list[Item]:
+    """The learner's "Spot the error" questions about these concepts that they haven't answered yet, oldest first."""
+    if not concept_ids:
+        return []
+    answered = select(AttemptRecord.item_id).where(AttemptRecord.learner_id == learner_id)
+    stmt = select(ItemRecord).where(
+        ItemRecord.concept_id.in_(concept_ids), ItemRecord.planted.is_not(None), ItemRecord.id.not_in(answered)
+    )
+    if live_only:
+        stmt = stmt.where(ItemRecord.status == "live")
+    return [Item.model_validate(r) for r in session.scalars(stmt.order_by(ItemRecord.created_at))]
 
 
 # ---------------------------------------------------------------- delete my data (F16)

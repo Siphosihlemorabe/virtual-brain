@@ -756,6 +756,17 @@ function and running it. (Remove them afterwards.)
   the log's first line is not visible until you click its summary.
 - **Done when:** the test passes, and you can say why `<details>` needs no `useState`.
 
+## F19: spot the error
+
+### Exercise 72 ★★★: Measure the catch rate
+- **Practise:** a read-only endpoint over existing tables, a test first, choosing what to count (§3.2)
+- **Look at:** `backend/src/vb/agents/spot_error.py`, `quiz/repository.py` (`spot_items_for_concepts`,
+  `dispute_rates` for a similar count), research §13 ("Measure it before relying on it")
+- **Do:** add `GET /v1/quality/spot-the-error`: for your "Spot the error" questions, how many were made, how many
+  dropped by the checks, how many answered, and how many caught (answered right). Tests first, with one of each.
+  Then decide (and write in a comment) what catch rate would mean the rounds are too easy or too hard.
+- **Done when:** your tests pass, and you can say why a dropped statement should still be counted.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

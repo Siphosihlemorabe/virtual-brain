@@ -457,6 +457,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses/{course_id}/spot-the-error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spot Round
+         * @description The round's statements you haven't answered yet, and whether more are coming. Answer like the quiz.
+         */
+        get: operations["spot_round_v1_courses__course_id__spot_the_error_get"];
+        put?: never;
+        /**
+         * Make Spot Round
+         * @description Start preparing a "Spot the error" round (F19), unless one is already being prepared. Read it with GET.
+         */
+        post: operations["make_spot_round_v1_courses__course_id__spot_the_error_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/courses/{course_id}/reviews": {
         parameters: {
             query?: never;
@@ -882,6 +906,7 @@ export interface components {
             screenshot_id: string | null;
             /** Note Id */
             note_id?: string | null;
+            planted?: components["schemas"]["PlantedChange"] | null;
         };
         /** Body_import_uploaded_v1_courses__course_id__lectures_upload_post */
         Body_import_uploaded_v1_courses__course_id__lectures_upload_post: {
@@ -1553,6 +1578,16 @@ export interface components {
             /** Permission Confirmed */
             permission_confirmed: boolean;
         };
+        /**
+         * PlantedChange
+         * @description What a "Spot the error" statement said, and what the lecture said (F19).
+         */
+        PlantedChange: {
+            /** Wrong */
+            wrong: string;
+            /** Right */
+            right: string;
+        };
         /** PrerequisiteLink */
         PrerequisiteLink: {
             /**
@@ -1587,6 +1622,11 @@ export interface components {
             question: string;
             /** Options */
             options: components["schemas"]["QuizOption"][];
+            /**
+             * Spot Error
+             * @default false
+             */
+            spot_error: boolean;
         };
         /** ReportIn */
         ReportIn: {
@@ -1746,6 +1786,16 @@ export interface components {
             course_id: string;
             /** Course Name */
             course_name: string;
+        };
+        /**
+         * SpotRound
+         * @description A "Spot the error" round (F19): its questions, and whether more are being prepared.
+         */
+        SpotRound: {
+            /** Preparing */
+            preparing: boolean;
+            /** Questions */
+            questions: components["schemas"]["QuizQuestion"][];
         };
         /**
          * StudySession
@@ -2597,6 +2647,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseQuizAnswerResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spot_round_v1_courses__course_id__spot_the_error_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotRound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_spot_round_v1_courses__course_id__spot_the_error_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpotRound"];
                 };
             };
             /** @description Validation Error */

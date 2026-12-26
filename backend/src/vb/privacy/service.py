@@ -89,6 +89,7 @@ def _forget_jobs(
         + [f"screenshot:{i}" for i in captured["screenshot"]]
         + [f"note:{i}" for i in note_ids]
         + [f"report:{i}" for i in answers["item_report"]]
+        + [f"spot:{i}" for i in material["course"]]
     )
     folder = capture_dir().resolve()
     for batch in _batches(subjects):

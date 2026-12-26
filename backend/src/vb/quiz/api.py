@@ -1,5 +1,5 @@
-"""HTTP routes for the quiz (F7: questions without their answers, then answering with confidence first) and for
-reporting a wrong question (F20)."""
+"""HTTP routes for the quiz (F7: questions without their answers, then answering with confidence first), for
+reporting a wrong question (F20), and for "Spot the error" rounds (F19)."""
 
 import uuid
 from typing import Annotated
@@ -26,8 +26,10 @@ from vb.quiz.schemas import (
     DisputeRate,
     Item,
     ItemReport,
+    PlantedChange,
     QuizQuestion,
     ReportIn,
+    SpotRound,
 )
 
 router = APIRouter(tags=["quiz"])
@@ -77,6 +79,7 @@ def answer(item_id: uuid.UUID, body: AnswerIn, session: SessionDep, learner: Lea
         cited_end_s=item.cited_end_s,
         screenshot_id=item.screenshot_id,
         note_id=item.note_id,
+        planted=PlantedChange(wrong=item.planted["wrong"], right=item.planted["right"]) if item.planted else None,
     )
 
 
@@ -134,3 +137,36 @@ def answer_course_quiz(
         for concept_id in found.concept_ids:
             rebuild_concept(session, learner.id, concept_id, now=utcnow())  # the Brain learns from it (F8, F9)
     return CourseQuizAnswerResult(counted=counted, concepts=len(found.concept_ids) if counted else 0)
+
+
+@router.post("/courses/{course_id}/spot-the-error", status_code=status.HTTP_202_ACCEPTED)
+def make_spot_round(course_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> SpotRound:
+    """Start preparing a "Spot the error" round (F19), unless one is already being prepared. Read it with GET."""
+    _own_course(session, course_id, learner)
+    if not _preparing(session, course_id):
+        payload = {"course_id": str(course_id), "learner_id": str(learner.id)}
+        jobs.enqueue(session, "spot_the_error", payload, subject=f"spot:{course_id}")
+    return SpotRound(preparing=True, questions=_spot_questions(session, course_id, learner))
+
+
+@router.get("/courses/{course_id}/spot-the-error")
+def spot_round(course_id: uuid.UUID, session: SessionDep, learner: LearnerDep) -> SpotRound:
+    """The round's statements you haven't answered yet, and whether more are coming. Answer like the quiz."""
+    _own_course(session, course_id, learner)
+    return SpotRound(preparing=_preparing(session, course_id), questions=_spot_questions(session, course_id, learner))
+
+
+def _own_course(session: Session, course_id: uuid.UUID, learner: Learner) -> None:
+    if courses.get_course_for(session, course_id, learner.id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Course not found.")
+
+
+def _preparing(session: Session, course_id: uuid.UUID) -> bool:
+    return any(job.status in ("queued", "running") for job in jobs.jobs_for_subject(session, f"spot:{course_id}"))
+
+
+def _spot_questions(session: Session, course_id: uuid.UUID, learner: Learner) -> list[QuizQuestion]:
+    concept_ids = [c.id for c in courses.concepts_for(session, course_id)]
+    hidden = repository.reported_item_ids(session, learner.id, ("pending", "unclear"))
+    items = repository.spot_items_for_concepts(session, concept_ids, learner.id)
+    return [as_quiz_question(item) for item in items if item.id not in hidden]
