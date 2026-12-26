@@ -4,7 +4,6 @@ Revision: 0040 (after 0039)
 Rules: one table change per migration; never drop or rename a column (docs/design/database.md §2).
 """
 
-import sqlalchemy as sa
 from alembic import op
 
 revision = "0040"
