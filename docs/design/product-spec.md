@@ -417,6 +417,83 @@ shortcut can grant a tab; recording two tabs at once is untested). **Changes F2.
 - The capture notice says that several tabs can be recorded, each only when I choose it; it gets a new version, and
   I accept it before using several-tabs mode. **E**, **API**
 
+#### AI that tutors (F31-F35)
+Added 28 December 2026, after the first real session ("it still feels static"). Research: R§14. Agreed order:
+F31, F35, F32, F34, F33. Rules for all five (R§14): the AI coaches and the learner does the thinking; it uses only the
+learner's own course material and says so when that doesn't cover something; decisions about what to study stay in
+plain code; free-text verdicts are feedback, never a Brain score; every new kind of data is in the privacy notice
+(F22) and in delete-my-data (F16).
+
+#### F31. Explain my mistake
+*As a learner, when I get a question wrong, I find out why, not only what the answer was.*
+Research: R§14 (elaborated feedback 0.49, against 0.32 for showing the right answer).
+- After a wrong answer, in any quiz (lecture, reviews, practice, a note's quiz, Spot the error), the feedback adds
+  an explanation: why my choice is wrong and why the answer is right, using the question's quote and time. It
+  appears by itself ("Explaining…" while it is written). **E**
+- If I have a confirmed confusion (F11) between the concept my choice belongs to and the question's concept, the
+  explanation names it. **U** (what the Tutor is given)
+- The Reviewer checks the explanation against the quote: it must agree with the key, and anything it quotes must be
+  in the quote word for word. A failed check shows the plain quote instead, never an unchecked explanation. **A**
+- One explanation per question and wrong option, kept and reused: the same mistake never costs a second model
+  call. **API**
+- Explanations don't change the Brain. **API**
+
+#### F35. Notes I can work with
+*As a learner, I keep what helps me in my notes, in one click, and use my notes to test myself.*
+Research: R§14, R§12.4 (notes help when you test yourself on them; rereading and AI summaries are low value).
+- "Save to my notes" on: a question's feedback (the quote, and the explanation, F31), a transcript segment, and a
+  screenshot. The note keeps where it came from (lecture and time) and is marked as saved, not written by me. **API**,
+  **E**
+- A note can be linked to a concept: a saved note gets its question's concept; I can pick one for any note. The
+  notes list shows how well I know each linked concept (from the Brain). **API**, **E**
+- "What did I miss?" for a lecture: the Tutor compares my notes on it with its transcript and writes 2-3 questions
+  about points my notes don't cover (questions, not notes). The Reviewer checks each like any question (quote in the
+  transcript, blind solve); they join that lecture's note quiz. **A**
+- The AI never writes or changes my notes. **API**
+
+#### F32. Ask the tutor
+*As a learner, I can ask about anything in my course and get help that knows my goal, where I am and what I
+struggle with, and that makes me think.*
+Research: R§14 (a guided AI tutor doubled learning gains; an unguided chatbot lowered exam scores).
+- A chat per course, optionally about one lecture or concept. Conversations are kept until I delete them (one
+  conversation, or all with F16). **API**, **E**
+- Code builds what the tutor is given: my goal and exam date, the Brain's view of the concepts in question (learned,
+  would recall today, overconfident, confusions, what is ready next), and the passages of my transcripts,
+  screenshots' text and notes that match the conversation (F29 search), each with its source. **U**
+- Grounded: the tutor's reply lists the passages it relies on; code checks each quote is in the material it was given,
+  word for word, and drops any that isn't. With none left, the reply says my lectures don't cover it. **A**, **U**
+- Coaching, not answering: it asks me a question back or gives a hint before an answer, and keeps replies short.
+  Opened from a question I haven't answered, it never gives that question's answer: code checks the reply for the
+  correct option and, if it is there, asks for a hint instead. **A**
+- "Save to my notes" on a reply (F35). **E**
+- The chat never changes the Brain. **API**
+- The privacy notice says my messages to the tutor are sent to Anthropic and kept until I delete them; new
+  version. **API**
+
+#### F34. Today's plan
+*As a learner, I open the app and know what to do today, in the time I have, and why.*
+Research: R§14, R§2 (spacing, interleaving), R§3.3 (prerequisites), R§12.6 (the goal).
+- Code builds the plan from the Brain and my goal: reviews due, a confusion to fix, an overconfident concept, the
+  next concept I'm ready for, and a Spot the error round when one is possible and none was done this week; fitted to
+  the time I choose (10, 15 or 30 minutes, default 15), with exam weight first when an exam is set (F27). **U**
+- Each item is a button that starts it. **E**
+- One or two sentences from the AI tie the plan to my goal ("23 days to your exam: …"). They can't add or change
+  items; if the AI fails, the plan shows without them. **API**
+- It is the first thing on the Study tab. **E**
+
+#### F33. Explain it in your own words
+*As a learner, I strengthen what I know by explaining it, and find out what I left out.*
+Research: R§14 (self-explanation g = 0.55; AI marking of free text only moderately reliable).
+- For a concept I've met, "Explain it in your own words" (from Today's plan and the concept list) asks me to write
+  a short explanation. **E**
+- The Tutor compares it with the lecture passages for that concept and answers: what I got right, what I missed,
+  what is wrong, each with the lecture's words and time. Code checks every quote is in the transcript and drops any
+  that isn't. **A**
+- Feedback only: nothing changes in the Brain. My explanation and the feedback are kept (I can save them to my
+  notes) until I delete them. **API**
+- I can mark the feedback fair or unfair; the share marked unfair is shown (measuring R§14's reliability concern on
+  my own course). **API**, **M**
+
 ### 6.4 Planned features (need research or discussion before building)
 
 #### P1. Cross-platform connections
