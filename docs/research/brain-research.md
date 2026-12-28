@@ -429,6 +429,47 @@ there; before that they can teach the wrong one.
 - Where the learner has a confirmed confusion (F11), plant that one: it is the error most worth catching.
 - Measure it before relying on it: catch rate per round, and the delayed effect on reviews of those concepts.
 
+## 14. Using AI to tutor, not only to write questions
+
+*Added 28 December 2026, after the first real session: "it still feels static". The learner asked for AI that knows
+what they want to learn and why, where they are, and what they struggle with, and for notes they can work with.*
+
+**A well-designed AI tutor helps a lot.** In a randomised crossover trial at Harvard (Kestin et al., 2025, 194
+physics students), a purpose-built AI tutor produced about twice the median learning gain of an excellent
+active-learning class (0.73 to 1.3 SD), in less time. Its design followed teaching research: one step at a time,
+the student does the thinking, feedback on each step, grounded in the course's own material. The authors warn it may
+not hold for tasks that need synthesis across many ideas.
+
+**An unguarded chatbot can hurt.** In a field experiment with nearly 1,000 high-school students (Bastani et al., 2025,
+PNAS), students with plain GPT-4 solved more practice problems but scored 0.19 SD *worse* on the exam taken without
+it. A version told to give teacher-style hints, not answers, removed most of the harm (-0.01 SD). Doing the work for
+the learner feels helpful and is not. A 2026 trial across 19 universities (7,200 students) found AI improved
+proctored exam results when instructors designed it for their course, unlike generic tools.
+
+**Explaining the mistake helps.** In computer-based learning, elaborated feedback (why it is right or wrong) had
+an effect of 0.49, against 0.05 for right/wrong only and 0.32 for showing the right answer (Van der Kleij et al.,
+2015, 40 studies), and more so for higher-order outcomes. Today the app shows the right answer and the quote.
+
+**Explaining in your own words helps.** Self-explanation prompts: g = 0.55 across 64 studies (Bisra et al., 2018),
+for remembering, explaining and applying, across subjects and levels.
+
+**AI marking of free text is only moderately reliable.** LLM-to-human agreement on short answers is moderate
+(QWK about 0.6 in a 2026 study) and drops for higher-level reasoning; individual criteria can disagree badly. So an
+AI's verdict on a written explanation is fine as feedback, but must not change the Brain.
+
+**What this means for the app.**
+- The AI should *coach*, with the learner doing the thinking: hints before answers, questions back, never the answer
+  to a question they are being tested on.
+- Everything it says must rest on the learner's own course material (transcripts, screenshots, notes), with the
+  timestamp, and say "your lectures don't cover this" rather than invent.
+- It should use what the Brain knows: the goal and exam date (F27), mastery and memory, due reviews, confusions,
+  overconfidence, and what is ready to learn next (prerequisites). Decisions about what to study stay in plain code;
+  the AI explains and converses.
+- Free-text answers get feedback, never a score.
+- Notes stay the learner's own (rereading and summaries are low value, §2, §12.4); the AI helps them test themselves
+  on notes, add to them, and find what they missed, rather than writing notes for them.
+- Measure: questions answered right a week later on concepts the tutor was used for, against those it wasn't.
+
 ---
 
 ## Sources
@@ -470,3 +511,9 @@ there; before that they can teach the wrong one.
 - Große & Renkl (2007), errors help with prior knowledge, as summarised in Richey et al. (2019), *More confusion and frustration, better learning*: https://www.cs.cmu.edu/~bmclaren/pubs/RicheyEtAl-MoreConfusionAndFrustrationBetterLearningImpactOfErrEx-CompAndEd2019.pdf
 - Kobayashi (2005), *What limits the encoding effect of note-taking? A meta-analytic examination*, Contemporary Educational Psychology 30, 242-262 (cited in Friedman)
 - Li, Ye, Tang, Zhou & Hu (2018), self-regulation phases and academic performance, a meta-analysis: https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2018.02434/full
+- Kestin et al. (2025), *AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting*, Scientific Reports: https://moskaliuk.com/en/evidence/kestin-2025-ki-tutor-physik/
+- Bastani et al. (2025), *Generative AI without guardrails can harm learning: Evidence from high school mathematics*, PNAS 122(26): https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4895486
+- Li et al. (2026), *Instructor-designed AI improves learning in a randomized trial across 19 universities* (preprint): https://arxiv.org/abs/2611.19099
+- Van der Kleij, Feskens & Eggen (2015), *Effects of Feedback in a Computer-Based Learning Environment on Students' Learning Outcomes: A Meta-Analysis*, Review of Educational Research: https://www.researchgate.net/publication/272923307
+- Bisra et al. (2018), *Inducing Self-Explanation: a Meta-Analysis*, Educational Psychology Review: https://gwern.net/doc/psychology/spaced-repetition/2018-bisra.pdf
+- Emirtekin (2026), *Automatic Short-Answer Grading in Sustainability Education: AI-Human Agreement*, JCAL: https://onlinelibrary.wiley.com/doi/10.1002/jcal.70160
