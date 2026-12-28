@@ -425,6 +425,7 @@ plain code; free-text verdicts are feedback, never a Brain score; every new kind
 (F22) and in delete-my-data (F16).
 
 #### F31. Explain my mistake
+**Built 28 December 2026.**
 *As a learner, when I get a question wrong, I find out why, not only what the answer was.*
 Research: R§14 (elaborated feedback 0.49, against 0.32 for showing the right answer).
 - After a wrong answer, in any quiz (lecture, reviews, practice, a note's quiz, Spot the error), the feedback adds

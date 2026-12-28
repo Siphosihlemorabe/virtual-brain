@@ -51,6 +51,7 @@ def delete_learner_data(session: Session, learner_id: uuid.UUID) -> dict[str, in
         ("attempt", quiz.erase, answers["attempt"]),
         ("confusion", learning.erase, brain["confusion"]),
         ("concept_state", learning.erase, brain["concept_state"]),
+        ("explanation", quiz.erase, answers["explanation"]),
         ("item", quiz.erase, answers["item"]),
         ("prerequisite", courses.erase, material["prerequisite"]),
         ("concept", courses.erase, material["concept"]),
@@ -90,6 +91,7 @@ def _forget_jobs(
         + [f"note:{i}" for i in note_ids]
         + [f"report:{i}" for i in answers["item_report"]]
         + [f"spot:{i}" for i in material["course"]]
+        + [f"explain:{i}" for i in answers["explanation"]]
     )
     folder = capture_dir().resolve()
     for batch in _batches(subjects):

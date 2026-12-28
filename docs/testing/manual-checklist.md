@@ -140,6 +140,16 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 
+## F31: explain my mistake
+
+- [ ] **A wrong answer explains itself.** Answer a question wrong on purpose: under the feedback, "Explaining…",
+      then 2-4 sentences on why your choice is wrong and the answer right (it can take a minute on this laptop).
+- [ ] **True to the lecture.** Does it say anything the quote below it doesn't? If so, report the question with
+      "This is wrong" and note it here.
+- [ ] **Once only.** Answer the same question wrong the same way later (e.g. in reviews): the explanation appears at
+      once (it was kept).
+- [ ] **A right answer** shows no explanation.
+
 ## F26 (added 28 Dec): what happens next
 
 - [ ] **The countdown.** Press Start: the panel says "First questions in 5:00, or press Quiz me to get them now",

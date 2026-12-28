@@ -481,6 +481,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{item_id}/explanations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Answer
+         * @description Why this wrong option is wrong (F31). Written once in the background and reused; read it with GET.
+         */
+        post: operations["explain_answer_v1_items__item_id__explanations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/items/{item_id}/explanations/{chosen_index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Explanation */
+        get: operations["get_explanation_v1_items__item_id__explanations__chosen_index__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/courses/{course_id}/reviews": {
         parameters: {
             query?: never;
@@ -1239,6 +1276,24 @@ export interface components {
             guide_version: string;
             /** Domains */
             domains: components["schemas"]["ExamDomain"][];
+        };
+        /** ExplanationIn */
+        ExplanationIn: {
+            /** Chosen Index */
+            chosen_index: number;
+        };
+        /**
+         * ExplanationView
+         * @description What the quiz shows: being written, the explanation, or none (it failed a check: the quote is shown).
+         */
+        ExplanationView: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "ready" | "unavailable";
+            /** Text */
+            text: string | null;
         };
         /** FitAnswerIn */
         FitAnswerIn: {
@@ -2709,6 +2764,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpotRound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_answer_v1_items__item_id__explanations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplanationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_explanation_v1_items__item_id__explanations__chosen_index__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                chosen_index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationView"];
                 };
             };
             /** @description Validation Error */

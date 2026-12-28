@@ -134,6 +134,8 @@ Not per learner.
 | `note_id` | Uuid, nullable | The learner's note a question was written from (F29, migration 0041); its `cited_quote` is then from the note. No foreign key, for the same reason |
 | `planted` | JSON, nullable | A "Spot the error" question (F19, migration 0045): `{"wrong", "right", "statement"}`. Null for every other question, and only those are shown by the quiz, reviews and practice. Stored as SQL NULL, not JSON null (`none_as_null`), so the filter works |
 
+**`explanation`**: why a wrong answer is wrong (F31, migration 0046): one per question (`item_id`, foreign key) and wrong option (`chosen_index`), unique together, so the same mistake is explained once. `status` is pending, ready or unavailable (failed the Reviewer's check: not shown); `text`, `prompt_version` and `model` once written.
+
 **`course_quiz_answer`**: how the learner did on a course's own quiz, in their own words (F25, migration 0036). Append-only, one per learner per quiz.
 
 | Column | Type | Notes |
@@ -308,7 +310,7 @@ runner's update can change the row, so no database-specific locking is needed (r
 ## 5. Delete my data (F16)
 
 In application code, in this order (P10): `study_session` (after its lectures) → `note` → `course_quiz_answer` → `attempt_exclusion` → `item_report` → `attempt` → `confusion` →
-`concept_state` → `item` → `prerequisite` → `concept` → `course_quiz` → `screenshot` (and its image) → `segment` → `lecture` → `course` → `consent` → `learner`.
+`concept_state` → `explanation` → `item` → `prerequisite` → `concept` → `course_quiz` → `screenshot` (and its image) → `segment` → `lecture` → `course` → `consent` → `learner`.
 Items are per learner's segments, so they go too. Jobs and LLM call records keep no learning content; their
 `payload` is cleared. One transaction per table in batches (P9).
 

@@ -106,3 +106,17 @@ class CourseQuizAnswerRecord(Entity):
     outcome: Mapped[str] = mapped_column(String(30))  # right_first_try | wrong_first_try | hint_retry_or_skip
     concept_ids: Mapped[list[Any]] = mapped_column(JSON)  # the quiz's concepts when answered (as text)
     answered_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ExplanationRecord(Entity):
+    """Why a wrong answer is wrong (F31): one per question and wrong option, written once and reused."""
+
+    __tablename__ = "explanation"
+    __table_args__ = (UniqueConstraint("item_id", "chosen_index"),)
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("item.id"))
+    chosen_index: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20))  # pending | ready | unavailable (failed a check)
+    text: Mapped[str | None] = mapped_column(Text)  # only when ready
+    prompt_version: Mapped[str | None] = mapped_column(String(100))
+    model: Mapped[str | None] = mapped_column(String(100))

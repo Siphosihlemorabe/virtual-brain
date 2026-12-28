@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { screenshotUrl } from "../api";
 import { clock } from "../courses/LecturesPanel";
+import { Explanation } from "./Explanation";
 import { ReportBox } from "./ReportBox";
 
 type Confidence = "guessing" | "fairly_sure" | "sure";
@@ -79,9 +80,11 @@ export function QuizPanel({
   const [feedback, setFeedback] = useState<AnswerResult | null>(null);
   const [right, setRight] = useState(0);
   const [reported, setReported] = useState(false); // "This is wrong" was sent for the current question
+  const [chosenIndex, setChosenIndex] = useState<number | null>(null); // the option picked, for F31
 
   const submit = useMutation({
     mutationFn: async ({ itemId, chosen }: { itemId: string; chosen: number }) => {
+      setChosenIndex(chosen);
       const seconds = Math.max(0, (now() - shownAt) / 1000);
       const { data } = await api.POST("/v1/items/{item_id}/attempts", {
         params: { path: { item_id: itemId } },
@@ -183,6 +186,10 @@ export function QuizPanel({
             <p className="font-semibold">
               {feedback.correct ? "Right." : `Not quite. The answer is ${feedback.key_text}.`}
             </p>
+          )}
+          {!feedback.correct && (
+            // F31: why the choice was wrong, from the quote, checked by the Reviewer.
+            <Explanation api={api} itemId={question.item_id} chosen={chosenIndex ?? 0} />
           )}
           {feedback.planted && (
             // F19: always say what was changed, caught or not.

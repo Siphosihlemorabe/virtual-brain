@@ -93,6 +93,31 @@ class AnswerResult(BaseModel):
     planted: PlantedChange | None = None  # "Spot the error" (F19): what was changed, shown at the end
 
 
+class Explanation(BaseModel):
+    """Why a wrong answer is wrong (F31), as stored."""
+
+    model_config = ConfigDict(from_attributes=True, frozen=True)
+
+    id: uuid.UUID
+    item_id: uuid.UUID
+    chosen_index: int
+    status: str  # pending | ready | unavailable
+    text: str | None
+    prompt_version: str | None
+    model: str | None
+
+
+class ExplanationIn(BaseModel):
+    chosen_index: int = Field(ge=0, le=3)
+
+
+class ExplanationView(BaseModel):
+    """What the quiz shows: being written, the explanation, or none (it failed a check: the quote is shown)."""
+
+    status: Literal["preparing", "ready", "unavailable"]
+    text: str | None
+
+
 class SpotRound(BaseModel):
     """A "Spot the error" round (F19): its questions, and whether more are being prepared."""
 

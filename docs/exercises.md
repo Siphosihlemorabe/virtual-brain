@@ -788,6 +788,16 @@ function and running it. (Remove them afterwards.)
   moving `clockMs` by hand.
 - **Done when:** your tests pass, and you can explain why a guess is shown only after one part has finished.
 
+## F31: explain my mistake
+
+### Exercise 75 ★★: Explain a confident mistake first
+- **Practise:** reading code you didn't write, a small change with a test first (§3.2)
+- **Look at:** `backend/src/vb/quiz/api.py` (`explain_answer`), `core/jobs/repository.py` (`next_queued_id` and
+  `LOW_PRIORITY`), research §2 (hypercorrection: mistakes made while sure are the most worth correcting)
+- **Do:** explanations for answers given with "Sure" should be written before others waiting in the queue. Find
+  how job priority works, then make it so. Test first: with two explanations queued, the "Sure" one runs first.
+- **Done when:** your test passes, and you can say where the confidence has to come from (it isn't in the request).
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

@@ -79,6 +79,25 @@ class TutorFixReply(BaseModel):
     what_changed: str = Field(description="One sentence: what was changed and why.")
 
 
+class ExplainReply(BaseModel):
+    """prompts/tutor_explain: why a wrong answer is wrong and the key right (F31)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    explanation: str = Field(description="2-4 short sentences, to the learner, from the quote only.")
+    quoted: list[str] = Field(description="Every phrase the explanation copies from the quote, exactly.")
+
+
+class ExplanationCheckReply(BaseModel):
+    """prompts/reviewer_explain: is the explanation right and faithful to the quote (F31)?"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    agrees_with_key: bool = Field(description="True if it says the key is right and the chosen option wrong.")
+    faithful_to_quote: bool = Field(description="True if everything it claims is supported by the quote.")
+    reason: str
+
+
 class SpotDraft(BaseModel):
     """prompts/tutor_spot: which part of a checked quote to swap for a plausible mistake (F19)."""
 

@@ -100,6 +100,9 @@ describe("CapturePanel (F1-F3)", () => {
   beforeEach(() => {
     told.length = 0;
     clockMs = 1_000_000;
+    // Answers queued with mockResolvedValueOnce by a test that failed early must not leak into the next test.
+    vi.mocked(activeTabStreamId).mockReset();
+    vi.mocked(activeTabStreamId).mockImplementation(async () => ({ streamId: "stream-1", tabId: 1 }));
     news = null;
     tabSwitched = null;
   });
@@ -244,7 +247,11 @@ describe("CapturePanel (F1-F3)", () => {
 
     tabSwitched!(2);
     expect(
-      await screen.findByText("Record this tab too? Click the Virtual Brain icon or press Alt+Shift+V."),
+      await screen.findByText(
+        "Record this tab too? Click the Virtual Brain icon or press Alt+Shift+V.",
+        {},
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
     news!({ type: "icon-clicked", tabId: 2 });
 

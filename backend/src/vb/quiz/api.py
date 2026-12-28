@@ -24,6 +24,9 @@ from vb.quiz.schemas import (
     CourseQuizAnswerIn,
     CourseQuizAnswerResult,
     DisputeRate,
+    Explanation,
+    ExplanationIn,
+    ExplanationView,
     Item,
     ItemReport,
     PlantedChange,
@@ -170,3 +173,32 @@ def _spot_questions(session: Session, course_id: uuid.UUID, learner: Learner) ->
     hidden = repository.reported_item_ids(session, learner.id, ("pending", "unclear"))
     items = repository.spot_items_for_concepts(session, concept_ids, learner.id)
     return [as_quiz_question(item) for item in items if item.id not in hidden]
+
+
+@router.post("/items/{item_id}/explanations", status_code=status.HTTP_202_ACCEPTED)
+def explain_answer(
+    item_id: uuid.UUID, body: ExplanationIn, session: SessionDep, learner: LearnerDep
+) -> ExplanationView:
+    """Why this wrong option is wrong (F31). Written once in the background and reused; read it with GET."""
+    item = _own_item(session, item_id, learner)
+    if body.chosen_index == item.key_index or body.chosen_index >= len(item.options):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Only a wrong option has a mistake to explain.")
+    explanation = repository.request_explanation(session, item.id, body.chosen_index)
+    subject = f"explain:{explanation.id}"
+    if explanation.status == "pending" and not jobs.jobs_for_subject(session, subject):
+        jobs.enqueue(session, "explain_mistake", {"explanation_id": str(explanation.id)}, subject=subject)
+    return _explanation_view(explanation)
+
+
+@router.get("/items/{item_id}/explanations/{chosen_index}")
+def get_explanation(item_id: uuid.UUID, chosen_index: int, session: SessionDep, learner: LearnerDep) -> ExplanationView:
+    item = _own_item(session, item_id, learner)
+    explanation = repository.get_explanation(session, item.id, chosen_index)
+    if explanation is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No explanation was asked for.")
+    return _explanation_view(explanation)
+
+
+def _explanation_view(explanation: Explanation) -> ExplanationView:
+    shown = {"pending": "preparing", "ready": "ready"}.get(explanation.status, "unavailable")
+    return ExplanationView(status=shown, text=explanation.text if shown == "ready" else None)

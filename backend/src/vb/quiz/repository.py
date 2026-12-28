@@ -8,8 +8,15 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vb.core.db import delete_ids, utcnow
-from vb.quiz.models import AttemptExclusionRecord, AttemptRecord, CourseQuizAnswerRecord, ItemRecord, ItemReportRecord
-from vb.quiz.schemas import Attempt, ConceptAttempt, DisputeRate, Item, ItemReport
+from vb.quiz.models import (
+    AttemptExclusionRecord,
+    AttemptRecord,
+    CourseQuizAnswerRecord,
+    ExplanationRecord,
+    ItemRecord,
+    ItemReportRecord,
+)
+from vb.quiz.schemas import Attempt, ConceptAttempt, DisputeRate, Explanation, Item, ItemReport
 
 
 def create_item(
@@ -391,6 +398,42 @@ def spot_items_for_concepts(
     return [Item.model_validate(r) for r in session.scalars(stmt.order_by(ItemRecord.created_at))]
 
 
+# ---------------------------------------------------------------- explain my mistake (F31)
+
+
+def get_explanation(session: Session, item_id: uuid.UUID, chosen_index: int) -> Explanation | None:
+    stmt = select(ExplanationRecord).where(
+        ExplanationRecord.item_id == item_id, ExplanationRecord.chosen_index == chosen_index
+    )
+    record = session.scalars(stmt).first()
+    return Explanation.model_validate(record) if record else None
+
+
+def get_explanation_by_id(session: Session, explanation_id: uuid.UUID) -> Explanation | None:
+    record = session.get(ExplanationRecord, explanation_id)
+    return Explanation.model_validate(record) if record else None
+
+
+def request_explanation(session: Session, item_id: uuid.UUID, chosen_index: int) -> Explanation:
+    """The explanation for this wrong option: the one already asked for, or a new one waiting to be written."""
+    found = get_explanation(session, item_id, chosen_index)
+    if found is not None:
+        return found
+    record = ExplanationRecord(item_id=item_id, chosen_index=chosen_index, status="pending")
+    session.add(record)
+    session.flush()
+    return Explanation.model_validate(record)
+
+
+def finish_explanation(
+    session: Session, explanation_id: uuid.UUID, status: str, text: str | None, prompt_version: str, model: str
+) -> None:
+    record = session.get(ExplanationRecord, explanation_id)
+    if record is not None:
+        record.status, record.text, record.prompt_version, record.model = status, text, prompt_version, model
+        session.flush()
+
+
 # ---------------------------------------------------------------- delete my data (F16)
 
 
@@ -424,7 +467,9 @@ def learner_answers(
     answers = select(CourseQuizAnswerRecord.id).where(
         (CourseQuizAnswerRecord.learner_id == learner_id) | CourseQuizAnswerRecord.course_quiz_id.in_(course_quiz_ids)
     )
+    explanations = select(ExplanationRecord.id).where(ExplanationRecord.item_id.in_(item))
     return {
+        "explanation": list(session.scalars(explanations)),
         "course_quiz_answer": list(session.scalars(answers)),
         "attempt_exclusion": list(session.scalars(exclusions)),
         "item_report": item_report,
@@ -434,6 +479,7 @@ def learner_answers(
 
 
 _ERASABLE: dict[str, Any] = {
+    "explanation": ExplanationRecord,
     "course_quiz_answer": CourseQuizAnswerRecord,
     "attempt_exclusion": AttemptExclusionRecord,
     "item_report": ItemReportRecord,
