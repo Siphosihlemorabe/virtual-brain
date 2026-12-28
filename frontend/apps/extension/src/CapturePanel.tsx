@@ -3,11 +3,12 @@ import type { ApiClient, LectureFitView } from "@vb/api-client";
 import { Card } from "@vb/ui";
 import { useEffect, useRef, useState } from "react";
 
+import { SEGMENT_SECONDS } from "./capture/session";
 import { activeTabStreamId, onRecorderNews, onTabSwitched, tellBackground } from "./chrome-api";
 import { WEB_URL } from "./config"; // where the questions and the Brain are shown (the quiz is in the web app)
 
 // The side panel (F1-F3): the capture notice first, then Start / Quiz me / Stop for the tab you're on.
-export function CapturePanel({ api }: { api: ApiClient }) {
+export function CapturePanel({ api, now = Date.now }: { api: ApiClient; now?: () => number }) {
   const queryClient = useQueryClient();
   const consent = useQuery({
     queryKey: ["consent"],
@@ -33,10 +34,10 @@ export function CapturePanel({ api }: { api: ApiClient }) {
       </Card>
     );
   }
-  return <Controls api={api} />;
+  return <Controls api={api} now={now} />;
 }
 
-function Controls({ api }: { api: ApiClient }) {
+function Controls({ api, now }: { api: ApiClient; now: () => number }) {
   const courses = useQuery({ queryKey: ["courses"], queryFn: async () => (await api.GET("/v1/courses")).data ?? [] });
   const [courseId, setCourseId] = useState<string>("");
   const [title, setTitle] = useState(`Live session ${new Date().toLocaleDateString()}`);
@@ -61,29 +62,51 @@ function Controls({ api }: { api: ApiClient }) {
   const [moveTo, setMoveTo] = useState("");
   const [newCourse, setNewCourse] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // What happens next, in words (found in a real session, 26 Dec: after Start, and after Stop, nothing said so).
+  const [partStartedAt, setPartStartedAt] = useState(0); // when the part being recorded began (the panel's clock)
+  const [firstPart, setFirstPart] = useState(true);
+  const [sendingNow, setSendingNow] = useState(false); // Quiz me pressed: this part is on its way
+  const [stopped, setStopped] = useState(false);
+  const [lastSent, setLastSent] = useState(true); // after Stop: has the last part arrived (or failed)?
+  const [inProgress, setInProgress] = useState(0); // parts sent whose questions aren't done yet
+  const [ready, setReady] = useState(0); // questions ready so far in this recording
+  const [, redraw] = useState(0);
   const chosenCourse = courseId || courses.data?.[0]?.id || "";
 
   useEffect(
     () =>
       onRecorderNews((message) => {
         const add = (text: string, quiz = false) => setEvents((e) => [...e, { text, quiz }]);
+        const finished = () => setInProgress((n) => Math.max(0, n - 1));
         if (message.type === "uploaded") {
           add(`Segment from ${clock(message.startS)} sent: transcribing…`);
+          setPartStartedAt(now());
+          setFirstPart(false);
+          setSendingNow(false);
+          setLastSent(true);
+          setInProgress((n) => n + 1);
         } else if (message.type === "upload-failed") {
           add(`Couldn't send a segment: ${message.error}`);
+          setSendingNow(false);
+          setLastSent(true);
         } else if (message.type === "transcribed") {
+          if (!message.speechFound) finished();
           const at = clock(message.startS);
           const said = message.speechFound
             ? `Segment from ${at} transcribed: questions are on their way.`
             : `Segment from ${at}: no speech was heard, so there are no questions. Was the video playing?`;
           add(said);
         } else if (message.type === "transcription-failed") {
+          finished();
           add(`Segment from ${clock(message.startS)} couldn't be transcribed: ${message.error}`);
         } else if (message.type === "questions-ready") {
           const n = message.live;
           add(`Segment from ${clock(message.startS)}: ${n} question${n === 1 ? "" : "s"} ready.`, n > 0);
+          finished();
+          setReady((r) => r + n);
           setFitChecks((c) => c + 1);
         } else if (message.type === "questions-failed") {
+          finished();
           add(`Segment from ${clock(message.startS)}: questions couldn't be prepared (${message.error}).`);
         } else if (message.type === "screenshot-read") {
           add(`Screenshot at ${clock(message.atS)}: ${KIND_WORDS[message.kind] ?? message.kind}.`);
@@ -99,8 +122,15 @@ function Controls({ api }: { api: ApiClient }) {
           add(`Couldn't keep a screenshot: ${message.error}`);
         }
       }),
-    [],
+    [now],
   );
+
+  // While recording, the countdown to the next part is redrawn every second.
+  useEffect(() => {
+    if (!capturing) return;
+    const timer = window.setInterval(() => redraw((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [capturing]);
 
   useEffect(() => {
     if (fitChecks === 0 || fitAsked || !lectureId) return;
@@ -193,6 +223,12 @@ function Controls({ api }: { api: ApiClient }) {
       setStudySession(sitting?.id ?? null);
       setCurrentTab(tabId);
       setLectureId(lecture!.id);
+      setPartStartedAt(now());
+      setFirstPart(true);
+      setSendingNow(false);
+      setStopped(false);
+      setInProgress(0);
+      setReady(0);
       setCapturing(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e)); // the message itself, without "Error:" in front
@@ -217,6 +253,13 @@ function Controls({ api }: { api: ApiClient }) {
   function stop() {
     tellBackground({ type: "stop" });
     setCapturing(false);
+    setStopped(true);
+    setLastSent(false); // the recorder sends what was recorded since the last part
+  }
+
+  function quizMe() {
+    tellBackground({ type: "quiz-me" });
+    setSendingNow(true);
   }
 
   if (!courses.data) return null; // until the courses are known, Start couldn't know where to capture into
@@ -278,11 +321,7 @@ function Controls({ api }: { api: ApiClient }) {
         <div className="space-y-2">
           <p className="font-semibold text-red-700">● Capturing this tab (you can still hear it)</p>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => tellBackground({ type: "quiz-me" })}
-              className="rounded-lg border border-slate-300 px-3 py-1"
-            >
+            <button type="button" onClick={quizMe} className="rounded-lg border border-slate-300 px-3 py-1">
               Quiz me
             </button>
             <button
@@ -296,7 +335,37 @@ function Controls({ api }: { api: ApiClient }) {
               Stop
             </button>
           </div>
+          <p className="text-sm text-slate-700">
+            {sendingNow
+              ? "Sending this part now: its questions come next."
+              : `${firstPart ? "First" : "Next"} questions in ${clock(
+                  Math.max(0, SEGMENT_SECONDS - (now() - partStartedAt) / 1000),
+                )}, or press Quiz me to get them now.`}
+          </p>
         </div>
+      )}
+      {stopped && !capturing && (
+        <p className="mt-3 rounded-lg border border-slate-300 bg-slate-50 p-2 text-sm">
+          {!lastSent ? (
+            "Stopped. Sending the last part…"
+          ) : inProgress > 0 ? (
+            <>
+              Stopped. Turning what you heard into questions: transcribing takes a few minutes on this computer. You can
+              close this panel; the questions will be in the web app under Lectures.
+            </>
+          ) : ready > 0 ? (
+            <>
+              {`All done: ${ready} question${ready === 1 ? "" : "s"} ready.`}{" "}
+              {lectureId && (
+                <a href={quizUrl(chosenCourse, lectureId)} target="_blank" rel="noreferrer" className="underline">
+                  Open the quiz
+                </a>
+              )}
+            </>
+          ) : (
+            "Done, but no questions this time: see above for why."
+          )}
+        </p>
       )}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       {askTab !== null && (

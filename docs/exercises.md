@@ -777,6 +777,17 @@ function and running it. (Remove them afterwards.)
   for acceptance again). Tests first, for both settings.
 - **Done when:** your tests pass, and you can explain why the version has to change with the text.
 
+## Saying what happens next
+
+### Exercise 74 ★★: Say how long it will take
+- **Practise:** state from events, a clock passed in for tests (§3.9)
+- **Look at:** `frontend/apps/extension/src/CapturePanel.tsx` (`inProgress`, `partStartedAt`, the status box) and
+  the three newest tests in `CapturePanel.test.tsx` (how `clockMs` moves time)
+- **Do:** after Stop, add "about N minutes left": time how long each part took from "sent" to "questions ready"
+  in this recording, and estimate the rest from the average. Before the first part finishes, say nothing. Tests first,
+  moving `clockMs` by hand.
+- **Done when:** your tests pass, and you can explain why a guess is shown only after one part has finished.
+
 ## New exercises per step
 
 Every step built from now on adds its exercises here, under its own heading.

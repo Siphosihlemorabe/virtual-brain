@@ -340,6 +340,7 @@ no calibration; quiz detection must be measured on my course before it is truste
 - The course page is never read: everything comes from the screenshot (F2's manifest check still applies). **U**
 
 #### F26. What is happening, live
+**Added 28 December 2026, from the first real session:** while recording, the panel says when the next questions come ("First questions in 4:12, or press Quiz me to get them now"); after Stop, it says what is happening until the questions are ready ("Sending the last part…", "Turning what you heard into questions…", "All done: 3 questions ready. Open the quiz").
 **Built 20 December 2026.** Not yet checked in a real browser: `docs/testing/manual-checklist.md`.
 *As a learner, I always know where my lecture is: transcribing, writing questions, ready, or stuck.*
 Added 20 December 2026. No research needed (R§12.2): it shows what the system already does.

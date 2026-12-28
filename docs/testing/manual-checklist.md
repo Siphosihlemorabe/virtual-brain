@@ -140,6 +140,15 @@ Setup: as M8b, with `VB_LLM_PROVIDER=claude_cli` (the CLI reads images; checked 
 - [ ] **Notes.** In the web app, write a note with a lecture chosen (at 1:05) and one without: the list shows
       "<lecture> · 1:05" and "Whole course"; edit one; delete one (it asks first).
 
+## F26 (added 28 Dec): what happens next
+
+- [ ] **The countdown.** Press Start: the panel says "First questions in 5:00, or press Quiz me to get them now",
+      and counts down every second.
+- [ ] **Quiz me.** Press it: "Sending this part now: its questions come next", then "Next questions in 5:00".
+- [ ] **After Stop.** "Stopped. Sending the last part…", then "Stopped. Turning what you heard into questions…",
+      then "All done: N questions ready. Open the quiz" (it can take several minutes on this laptop). Write down how
+      long it took.
+
 ## F22: the privacy notice
 
 - [ ] **Web app, first.** Open the web app: only "Before you start: your privacy" shows, with the sections What is

@@ -85,11 +85,12 @@ function fakeServer(accepted: boolean) {
   return { calls, api: createApiClient("http://api.test", fetchImpl) };
 }
 
+let clockMs = 0; // the panel's clock in these tests: moved by hand
 function renderPanel(accepted: boolean) {
   const server = fakeServer(accepted);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CapturePanel api={server.api} />
+      <CapturePanel api={server.api} now={() => clockMs} />
     </QueryClientProvider>,
   );
   return server;
@@ -98,6 +99,7 @@ function renderPanel(accepted: boolean) {
 describe("CapturePanel (F1-F3)", () => {
   beforeEach(() => {
     told.length = 0;
+    clockMs = 1_000_000;
     news = null;
     tabSwitched = null;
   });
@@ -308,5 +310,46 @@ describe("CapturePanel (F1-F3)", () => {
     expect(
       await screen.findByText("Segment from 10:00 couldn't be transcribed: the model could not be loaded"),
     ).toBeInTheDocument();
+  });
+
+  it("says when the first questions will come, and that Quiz me brings them now (F26)", async () => {
+    // Found in a real session (26 Dec): after Start, nothing said questions only come after 5 minutes.
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    expect(await screen.findByText("First questions in 5:00, or press Quiz me to get them now.")).toBeInTheDocument();
+
+    clockMs += 72_000;
+    news!({ type: "screenshot-kept", trigger: "auto", atS: 72 }); // anything that redraws the panel
+    expect(await screen.findByText("First questions in 3:48, or press Quiz me to get them now.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Quiz me" }));
+    expect(await screen.findByText("Sending this part now: its questions come next.")).toBeInTheDocument();
+    news!({ type: "uploaded", captureId: "cap-1", startS: 0 });
+    expect(await screen.findByText("Next questions in 5:00, or press Quiz me to get them now.")).toBeInTheDocument();
+  });
+
+  it("after Stop, says what is happening until the questions are ready, then links to them (F26)", async () => {
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(await screen.findByText("Stopped. Sending the last part…")).toBeInTheDocument();
+
+    news!({ type: "uploaded", captureId: "cap-1", startS: 0 });
+    expect(await screen.findByText(/Stopped. Turning what you heard into questions/)).toBeInTheDocument();
+    expect(screen.getByText(/You can close this panel/)).toBeInTheDocument();
+
+    news!({ type: "transcribed", startS: 0, speechFound: true });
+    news!({ type: "questions-ready", startS: 0, live: 3 });
+    expect(await screen.findByText("All done: 3 questions ready.")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Open the quiz" }).length).toBeGreaterThan(0);
+  });
+
+  it("after Stop, says so plainly when no questions came (F26)", async () => {
+    renderPanel(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    news!({ type: "uploaded", captureId: "cap-1", startS: 0 });
+    news!({ type: "transcribed", startS: 0, speechFound: false });
+    expect(await screen.findByText("Done, but no questions this time: see above for why.")).toBeInTheDocument();
   });
 });
